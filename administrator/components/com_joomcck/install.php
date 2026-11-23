@@ -60,6 +60,8 @@ class com_joomcckInstallerScript
 
         $this->_deleteJwPlayer();
 
+        $this->_removeDeadUpdateSites();
+
         if (version_compare($this->currentVersion, '6.3.0', '<')) {
             $this->_migrateFieldAliases();
         }
@@ -644,6 +646,33 @@ class com_joomcckInstallerScript
      * JW Player was replaced by MediaElement.js in the Audio and Video fields.
      * Remove the old library and the video layout from existing installs.
      */
+    /**
+     * Remove update sites whose server is gone (the Glossary plugin pointed at
+     * http://JoomCoder.com/updates/glossary.xml). Joomla keeps an update site after its
+     * manifest drops it, and every update check then logged an error.
+     */
+    private function _removeDeadUpdateSites()
+    {
+        try {
+            $db  = \Joomla\CMS\Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
+            $ids = $db->setQuery(
+                $db->getQuery(true)
+                    ->select($db->quoteName("update_site_id"))
+                    ->from($db->quoteName("#__update_sites"))
+                    ->where("LOWER(" . $db->quoteName("location") . ") LIKE " . $db->quote("%joomcoder.com/updates/glossary.xml%"))
+            )->loadColumn();
+
+            if ($ids) {
+                $ids = implode(",", array_map("intval", $ids));
+                $db->setQuery("DELETE FROM " . $db->quoteName("#__update_sites_extensions") . " WHERE " . $db->quoteName("update_site_id") . " IN (" . $ids . ")")->execute();
+                $db->setQuery("DELETE FROM " . $db->quoteName("#__updates") . " WHERE " . $db->quoteName("update_site_id") . " IN (" . $ids . ")")->execute();
+                $db->setQuery("DELETE FROM " . $db->quoteName("#__update_sites") . " WHERE " . $db->quoteName("update_site_id") . " IN (" . $ids . ")")->execute();
+            }
+        } catch (\Throwable $e) {
+            // Never block the update over this cleanup.
+        }
+    }
+
     private function _deleteJwPlayer()
     {
         foreach (['/media/com_joomcck/jwplayer', '/media/com_joomcck/vendors/jwplayer'] as $folder) {
