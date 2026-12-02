@@ -239,6 +239,22 @@ function _checkFilesInRecords($files)
 		$file_ids[] = $file->id;
 	}
 
+	// Comment attachments: older versions never marked them saved, so they still have
+	// saved=0 although a comment uses them.
+	$db->setQuery("SELECT record_id, attachment FROM `#__js_res_comments` WHERE attachment IS NOT NULL AND attachment != '' AND attachment != '[]'");
+	foreach ($db->loadAssocList() as $comment) {
+		$attachments = json_decode($comment['attachment'], true);
+		if (!is_array($attachments)) {
+			continue;
+		}
+
+		foreach ($attachments as $file) {
+			if (!empty($file['id']) && in_array($file['id'], $file_ids)) {
+				$file_records_map[$file['id']] = (int) $comment['record_id'];
+			}
+		}
+	}
+
 	// Get all file field types
 	$file_field_types = ['uploads', 'video', 'audio', 'gallery', 'paytodownload', 'image'];
 	$field_types_list = "'" . implode("','", $file_field_types) . "'";
