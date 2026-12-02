@@ -126,7 +126,10 @@ class JoomcckControllerComment extends MControllerForm
 		if($this->input->getCmd('view') == 'comment')
 		{
 			// The dialog is an iziModal iframe (Joomcck.editComment); reloading the parent closes it.
-			echo '<script type="text/javascript">parent.window.location.reload();</script>';
+			// Opened on its own, reload() would post the comment again in a loop: go to the record.
+			$recordUrl = \Joomla\CMS\Router\Route::_(Url::record((int) $validData['record_id']), FALSE);
+			echo '<script type="text/javascript">if (window.parent !== window) { parent.window.location.reload(); }'
+				. ' else { window.location.replace(' . json_encode($recordUrl) . '); }</script>';
 			\Joomla\CMS\Factory::getApplication()->close();
 		}
 	}
