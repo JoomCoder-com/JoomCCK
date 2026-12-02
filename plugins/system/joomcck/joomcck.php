@@ -152,7 +152,9 @@ class plgSystemJoomcck extends \Joomla\CMS\Plugin\CMSPlugin
 		$db = \Joomla\CMS\Factory::getDbo();
 
 		$db->setQuery('SELECT id FROM `#__js_res_record` WHERE user_id = ' . $userId);
-		$ids = implode(',', array_map('intval', $db->loadColumn()) ?: [0]);
+		// -1 when the user has no records: no row has that record_id. Never 0, which matches
+		// the comment tree root (id 1, record_id 0) and broke every new comment afterwards.
+		$ids = implode(',', array_map('intval', $db->loadColumn()) ?: [-1]);
 
 		// Table => WHERE clause removing the user's own rows and rows tied to the user's records.
 		$cleanup = [
@@ -161,7 +163,7 @@ class plgSystemJoomcck extends \Joomla\CMS\Plugin\CMSPlugin
 			'audit_restore'           => "record_id IN($ids)",
 			'audit_versions'          => "user_id = $userId OR record_id IN($ids)",
 			'category_user'           => "user_id = $userId",
-			'comments'                => "user_id = $userId OR record_id IN($ids)",
+			'comments'                => "id > 1 AND (user_id = $userId OR record_id IN($ids))",
 			'favorite'                => "user_id = $userId OR record_id IN($ids)",
 			'hits'                    => "user_id = $userId OR record_id IN($ids)",
 			'import'                  => "user_id = $userId",
