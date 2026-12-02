@@ -18,6 +18,8 @@ $class     = $class ? ' ' . $class : '';
 $disabled  = $disabled ? ' disabled' : '';
 $required  = $required ? ' required' : '';
 $autofocus = $autofocus ? ' autofocus' : '';
+// A ticked toggle always posts 1 ($value is the XML default, 0 for "private"); $checked is the
+// stored state.
 $checked   = $checked ? ' checked' : '';
 
 $onclick  = $onclick ? ' onclick="' . $onclick . '"' : '';
@@ -30,7 +32,7 @@ $onchange = $onchange ? ' onchange="' . $onchange . '"' : '';
 		name="<?php echo $name; ?>"
 		id="<?php echo $id; ?>"
 		class="peer hidden"
-		value="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>"
+		value="1"
 		<?php echo $checked . $disabled . $required . $autofocus . $onclick . $onchange; ?>
 	>
 	<label class="inline-flex items-center justify-center w-8 h-8 rounded-lg cursor-pointer transition-all

@@ -54,6 +54,9 @@ $class     = $class ? ' ' . $class : '';
 $disabled  = $disabled ? ' disabled' : '';
 $required  = $required ? ' required' : '';
 $autofocus = $autofocus ? ' autofocus' : '';
+// A ticked toggle always posts 1. Joomla's CheckboxField passes the XML default as $value
+// (0 for the comment "private" toggle, so ticking it used to post 0) and the stored state as
+// $checked.
 $checked   = $checked ? ' checked' : '';
 
 // Initialize JavaScript field attributes.
@@ -69,7 +72,8 @@ HTMLHelper::_('bootstrap.tooltip', '.hasTooltip');
             name="<?php echo $name; ?>"
             id="<?php echo $id; ?>"
             class="btn-check"
-            value="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>"
+            value="1"
+            <?php echo $checked . $disabled . $required . $autofocus . $onclick . $onchange; ?>
 
     >
     <label title="<?php echo "<strong>$label</strong>".'<br>'.$description ?>" class="btn hasTooltip <?php echo $class; ?>" for="<?php echo $id; ?>"><i class="<?php echo $iconLabel ?>"></i></label>
