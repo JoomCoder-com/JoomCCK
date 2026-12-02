@@ -117,6 +117,13 @@ abstract class MModelForm extends MModelBase
 
 			$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
 
+			// A guest (editing with a record's access key) has no user id to check the row out
+			// to; Joomla 5's table events also reject a null user id.
+			if (!$user->get('id'))
+			{
+				return true;
+			}
+
 			// Check if this is the user having previously checked out the row.
 			if ($table->checked_out > 0 && $table->checked_out != $user->get('id'))
 			{
