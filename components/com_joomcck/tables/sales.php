@@ -82,8 +82,9 @@ class JoomcckTableSales extends \Joomla\CMS\Table\Table
 			return FALSE;
 		}
 		
-		$fields_model = MModelBase::getInstance('Tfields', 'JoomcckModel');
-		$fields = $fields_model->getRecordFields($record);
+		$fields_model = MModelBase::getInstance('Fields', 'JoomcckModel');
+		// 'all': the order needs the type's pay field whether or not it shows on the full view.
+		$fields = $fields_model->getRecordFields($record, 'all');
 		$field_id = $item_name = 0;
 		foreach ($fields AS $field)
 		{
