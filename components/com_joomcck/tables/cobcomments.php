@@ -65,16 +65,6 @@ class JoomcckTableCobcomments extends Nested
 		$item = ItemsStore::getRecord($this->record_id);
 		$type = ItemsStore::getType($item->type_id);
 
-		$roots = $this->getPath($this->parent_id, TRUE);
-		foreach($roots as $r)
-		{
-			if($r->level == 1)
-			{
-				$this->root_id = $r->id;
-				break;
-			}
-		}
-
 		$this->type_id = $item->type_id;
 
 		$files_table = \Joomla\CMS\Table\Table::getInstance('Files', 'JoomcckTable');
@@ -140,6 +130,8 @@ class JoomcckTableCobcomments extends Nested
 
 		if($result)
 		{
+			$this->storeRootId();
+
 			$files = json_decode($this->attachment, TRUE);
 			settype($files, 'array');
 			$saved = array();
@@ -152,5 +144,36 @@ class JoomcckTableCobcomments extends Nested
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Saves root_id: the top-level comment a reply belongs to (0 for a top-level comment).
+	 *
+	 * Joomla's Nested table declares a static $root_id, so the root_id column is never a
+	 * property of this object and parent::store() leaves it out. Write it with its own query.
+	 */
+	private function storeRootId()
+	{
+		$rootId = 0;
+
+		if((int) $this->level > 1)
+		{
+			foreach($this->getPath($this->id, TRUE) as $node)
+			{
+				if((int) $node->level === 1)
+				{
+					$rootId = (int) $node->id;
+					break;
+				}
+			}
+		}
+
+		$db = $this->getDbo();
+		$db->setQuery(
+			$db->getQuery(TRUE)
+				->update('#__js_res_comments')
+				->set('root_id = ' . $rootId)
+				->where('id = ' . (int) $this->id)
+		)->execute();
 	}
 }

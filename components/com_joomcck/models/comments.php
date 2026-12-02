@@ -108,9 +108,18 @@ class JoomcckModelComments extends MModelList
 
 
 
+			// Attach each reply to the top-level comment that contains it in the tree. Not by
+			// root_id: replies saved before root_id was stored correctly have root_id 0.
 			foreach($result as $com)
 			{
-				$comments[$com->root_id]->sub_comments[] = $this->_prepareComent($com, $type, $user);
+				foreach($data as $top)
+				{
+					if($com->lft > $top->lft && $com->rgt < $top->rgt)
+					{
+						$comments[$top->id]->sub_comments[] = $this->_prepareComent($com, $type, $user);
+						break;
+					}
+				}
 			}
 		}
 
