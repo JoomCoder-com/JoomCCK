@@ -38,8 +38,23 @@ class JoomcckControllerForm extends MControllerForm
 	{
 		$this->view_list = 'records';
 
-		$record  = $this->input->get('jform', array(), 'array');
+		$record  = $this->input->post->get('jform', array(), 'array');
 		$user    = \Joomla\CMS\Factory::getApplication()->getIdentity();
+
+		// The row that gets saved is the one named by the request's "id" (see
+		// MControllerForm::save()). An existing record keeps its section and type.
+		$record['id'] = $this->input->getInt('id');
+		if($record['id'])
+		{
+			$stored = ItemsStore::getRecord($record['id']);
+			if(empty($stored->id))
+			{
+				throw new Exception(\Joomla\CMS\Language\Text::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'), 403);
+			}
+			$record['section_id'] = $stored->section_id;
+			$record['type_id']    = $stored->type_id;
+		}
+
 		$section = ItemsStore::getSection($record['section_id']);
 		$this->input->set('section_id', $section->id);
 		$type = ItemsStore::getType($record['type_id']);
@@ -64,6 +79,10 @@ class JoomcckControllerForm extends MControllerForm
 		{
 			$app->setUserState('com_joomcck.edit.form.id', $record['id']);
 		}
+
+		$record = $this->_removeForbiddenFields($record, $type);
+		$this->input->post->set('jform', $record);
+		$this->input->set('jform', $record);
 
 		$dispatcher = Factory::getApplication();
 		\Joomla\CMS\Plugin\PluginHelper::importPlugin('mint');
@@ -92,6 +111,8 @@ class JoomcckControllerForm extends MControllerForm
 
 		if(!$user->get('id') && $type->params->get('submission.public_edit'))
 		{
+			// This guest just saved the record, so the redirect may carry its edit key.
+			$this->guestKeyAllowed = TRUE;
 			$url = Url::edit($record_id . '&access_key=' . $record->access_key);
 
 			Factory::getApplication()->enqueueMessage( \Joomla\CMS\Language\Text::sprintf('CEDITRECORDLINKALERT', \Joomla\CMS\HTML\HTMLHelper::link($url, \Joomla\CMS\Language\Text::_('CEDITLINK'))), 'warning');
@@ -469,32 +490,101 @@ class JoomcckControllerForm extends MControllerForm
 		}
 	}
 
-	protected function allowSave($data = array(), $key = 'id')
-	{
-		return TRUE;
-	}
+	/**
+	 * True once this request proved it may use the record's access_key (a guest editing with
+	 * a valid key, or a guest whose own submission was just saved).
+	 */
+	private $guestKeyAllowed = FALSE;
 
+	/**
+	 * Same rule as the submission form (views/form/view.html.php): the type's submission level
+	 * or a section moderator allowed to add records, and a type the section accepts.
+	 */
 	protected function allowAdd($data = array(), $key = 'id')
 	{
-		$user  = \Joomla\CMS\Factory::getApplication()->getIdentity();
-		$allow = $user->authorise('core.create', 'com_joomcck.record');
+		$form    = $this->input->post->get('jform', array(), 'array');
+		$section = ItemsStore::getSection((int) ($data['section_id'] ?? $form['section_id'] ?? $this->input->getInt('section_id')));
+		$type    = ItemsStore::getType((int) ($data['type_id'] ?? $form['type_id'] ?? $this->input->getInt('type_id')));
+		$user    = \Joomla\CMS\Factory::getApplication()->getIdentity();
 
-		if($allow === NULL)
+		if(empty($section->id) || empty($type->id))
 		{
-			return parent::allowAdd($data);
+			return FALSE;
 		}
-		else
+
+		if(!in_array($type->id, (array) $section->params->get('general.type')))
 		{
-			return $allow;
+			return FALSE;
 		}
+
+		return in_array($type->params->get('submission.submission'), $user->getAuthorisedViewLevels())
+			|| MECAccess::allowNew($type, $section);
 	}
 
 	protected function allowEdit($data = array(), $key = 'id')
 	{
-		$record = ItemsStore::getRecord($data['id']);
+		$record = ItemsStore::getRecord((int) ($data[$key] ?? 0));
 
-		return MECAccess::allowEdit($record, ItemsStore::getType($record->type_id), ItemsStore::getSection($record->section_id));
-		//return \Joomla\CMS\Factory::getApplication()->getIdentity()->authorise('core.edit', 'com_joomcck.record');
+		if(empty($record->id))
+		{
+			return FALSE;
+		}
+
+		$type = ItemsStore::getType($record->type_id);
+
+		// Guest edit link: public_edit on and the record's own access key in the request.
+		$key_in = (string) $this->input->get('access_key', '', 'raw');
+		if($type->params->get('submission.public_edit') && $record->access_key && $key_in !== ''
+			&& hash_equals((string) $record->access_key, $key_in))
+		{
+			$this->guestKeyAllowed = TRUE;
+
+			return TRUE;
+		}
+
+		return (bool) MECAccess::allowEdit($record, $type, ItemsStore::getSection($record->section_id));
+	}
+
+	/**
+	 * Keep only the posted core fields the user may set. They follow the same per-field
+	 * access levels as the submission form (tmpl_core.form_show_<field>, see
+	 * views/form/view.html.php); a removed field keeps its stored value, or its default for
+	 * a new record.
+	 */
+	private function _removeForbiddenFields(array $record, $type)
+	{
+		$levels      = \Joomla\CMS\Factory::getApplication()->getIdentity()->getAuthorisedViewLevels();
+		$type_params = clone $type->params;
+		$tmpl_params = CTmpl::prepareTemplate('default_form_', 'properties.tmpl_articleform', $type_params);
+
+		$may_set = function ($show) use ($levels, $tmpl_params) {
+			return $show == 1 || ($show && $show == $tmpl_params->get('submission.submission')) || in_array($show, $levels);
+		};
+
+		$core = array('ctime', 'extime', 'ftime', 'langs', 'hidden', 'votes', 'votes_result', 'hits', 'ip',
+			'featured', 'user_id', 'archive', 'access', 'published');
+		foreach($core as $field)
+		{
+			if(!$may_set($tmpl_params->get('tmpl_core.form_show_' . $field)))
+			{
+				unset($record[$field]);
+			}
+		}
+
+		$meta = array('meta_descr' => 'meta_descr', 'meta_key' => 'meta_key', 'meta_index' => 'meta_robots', 'alias' => 'alias');
+		foreach($meta as $field => $setting)
+		{
+			if(!in_array($tmpl_params->get('tmpl_core.form_show_' . $setting), $levels))
+			{
+				unset($record[$field]);
+			}
+		}
+
+		// Never set from a form.
+		unset($record['access_key'], $record['asset_id'], $record['checked_out'], $record['checked_out_time'],
+			$record['mtime'], $record['ip']);
+
+		return $record;
 	}
 
 	protected function getRedirectTolistAppend()
@@ -535,7 +625,8 @@ class JoomcckControllerForm extends MControllerForm
 		if($recordId)
 		{
 			$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-			if(!$user->get('id') && $recordId)
+			// Only hand the edit key back to a guest who already proved they may use it.
+			if(!$user->get('id') && $recordId && $this->guestKeyAllowed)
 			{
 				$record = ItemsStore::getRecord($recordId);
 				$append .= '&access_key=' . $record->access_key;

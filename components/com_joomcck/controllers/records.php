@@ -38,12 +38,16 @@ class JoomcckControllerRecords extends MControllerAdmin
 			return;
 		}
 
+		// Only a file that belongs to this record can be restored into it.
+		$fid       = $this->input->getInt('fid');
+		$record_id = (int) $this->record->id;
+
 		$db = \Joomla\CMS\Factory::getDbo();
-		$db->setQuery("UPDATE `#__js_res_files` SET saved = 1 WHERE id = " . $this->input->get('fid'));
+		$db->setQuery("UPDATE `#__js_res_files` SET saved = 1 WHERE id = " . $fid . " AND record_id = " . $record_id);
 		$db->execute();
 
 		$db->setQuery('SELECT id, filename, realname, ext, size, title, description, width, height, fullpath, params
-		FROM #__js_res_files WHERE id = ' . $this->input->get('fid'));
+		FROM #__js_res_files WHERE id = ' . $fid . ' AND record_id = ' . $record_id);
 		$file = $db->loadAssoc();
 
 		if(!$file)
@@ -673,6 +677,15 @@ class JoomcckControllerRecords extends MControllerAdmin
 
 	protected function _checkAccess($control, $id)
 	{
+		// Every task behind this check changes a record; its links carry the form token
+		// (Url::task()).
+		if(!\Joomla\CMS\Session\Session::checkToken('request'))
+		{
+			Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('JINVALID_TOKEN'), 'warning');
+
+			return FALSE;
+		}
+
 		$this->record = \Joomla\CMS\Table\Table::getInstance('Record', 'JoomcckTable');
 		$this->record->load($id);
 
@@ -983,6 +996,12 @@ class JoomcckControllerRecords extends MControllerAdmin
 
 	public function reset($task)
 	{
+		// Admin list action (views/items): admins only, from the list's own form.
+		\Joomla\CMS\Session\Session::checkToken() or jexit(\Joomla\CMS\Language\Text::_('JINVALID_TOKEN'));
+		if(!MECAccess::isAdminArea())
+		{
+			throw new GenericDataException(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 403);
+		}
 
 		$ids    = $this->input->get('cid', array(), '', 'array');
 		if(empty($ids))

@@ -101,37 +101,34 @@ class JoomcckModelComment extends MModelAdmin
 		return $item;
 	}
 
+	/**
+	 * $record is the comment row being deleted (called once per id). Its own record and type
+	 * decide, never the request: the comment's author when authors may delete, or a comment
+	 * moderator (the type's moderate level, or the record's author when comments_approve_author).
+	 */
 	protected function canDelete($record)
 	{
-		$model = MModelBase::getInstance('Form', 'JoomcckModel');
-		$cmodel = MModelBase::getInstance('Comment', 'JoomcckModel');
-		$item = $model->getItem(\Joomla\CMS\Factory::getApplication()->input->getInt('record_id'));
-		$type = $model->getRecordType($item->type_id);
-		$cid = \Joomla\CMS\Factory::getApplication()->input->get('cid');
-		if(!isset($cid[0]))
+		if(empty($record->id) || $record->id == 1 || empty($record->record_id))
 		{
 			return FALSE;
 		}
-		$comment = $cmodel->getItem($cid[0]);
+
+		$item = ItemsStore::getRecord($record->record_id);
+		if(empty($item->id))
+		{
+			return FALSE;
+		}
+
+		$type = ItemsStore::getType($item->type_id);
 		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
 
-		if (($item->user_id == $user->get('id')) && $type->params->get('comments.comments_approve_author'))
+		if (MECAccess::allowCommentModer($type, $item))
 		{
 			return TRUE;
 		}
 
-		if (($comment->user_id == $user->get('id')) && $type->params->get('comments.comments_comment_author_delete'))
-		{
-			return TRUE;
-		}
-
-		if (in_array($type->params->get('comments.comments_access_moderate'), $user->getAuthorisedViewLevels()))
-		{
-			return TRUE;
-		}
-
-		return FALSE;
-		return $user->authorise('core.delete', 'com_joomcck.comment.' . (int)$record->id);
+		return $record->user_id > 0 && $record->user_id == $user->get('id')
+			&& $type->params->get('comments.comments_comment_author_delete');
 	}
 
 	protected function canEditState($record)

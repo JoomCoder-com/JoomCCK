@@ -52,29 +52,72 @@ class JoomcckControllerSale extends MControllerForm
 	}
 
 
-	protected function allowSave($data = array(), $key = 'id')
+	public function save($key = null, $urlVar = null)
 	{
-		return TRUE;
+		// An existing order keeps its product.
+		$id = $this->input->getInt('id');
+		if($id)
+		{
+			$stored = \Joomla\CMS\Table\Table::getInstance('Sales', 'JoomcckTable');
+			if($stored->load($id))
+			{
+				$form = $this->input->post->get('jform', array(), 'array');
+				$form['record_id'] = $stored->record_id;
+				$this->input->post->set('jform', $form);
+				$this->input->set('jform', $form);
+			}
+		}
+
+		return parent::save($key, $urlVar);
 	}
 
+	/**
+	 * A manual sale can be added for a product the user sells: their own record, a record in a
+	 * section where they may add sales, or any product for the menu's allowed users. Same
+	 * product list as the "Add sale" screen (models/products.php).
+	 */
 	protected function allowAdd($data = array(), $key = 'id')
 	{
 		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-		$allow = $user->authorise('core.create', 'com_joomcck.sale');
 
-		if($allow === null)
+		if(!$user->get('id'))
 		{
-			return parent::allowAdd($data);
+			return FALSE;
 		}
-		else
+
+		$form   = $this->input->post->get('jform', array(), 'array');
+		$record = ItemsStore::getRecord((int) ($data['record_id'] ?? $form['record_id'] ?? 0));
+
+		if(empty($record->id))
 		{
-			return $allow;
+			return FALSE;
 		}
+
+		return $record->user_id == $user->get('id')
+			|| in_array($record->section_id, MECAccess::allowNewSales($user))
+			|| $this->isSuperUser();
 	}
 
+	/**
+	 * Changing an order: the seller of a manual order, a section moderator allowed to change
+	 * order status, or the menu's allowed users (same people as delete() and ajax.status).
+	 */
 	protected function allowEdit($data = array(), $key = 'id')
 	{
-		return \Joomla\CMS\Factory::getApplication()->getIdentity()->authorise('core.edit', 'com_joomcck.sale');
+		$user  = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$order = \Joomla\CMS\Table\Table::getInstance('Sales', 'JoomcckTable');
+
+		if(!$user->get('id') || !$order->load((int) ($data[$key] ?? 0)))
+		{
+			return FALSE;
+		}
+
+		if($this->isSuperUser() || in_array($order->section_id, MECAccess::allowChangeSaleStatus($user)))
+		{
+			return TRUE;
+		}
+
+		return $order->saler_id == $user->get('id') && (!$order->gateway || $order->gateway == 'CMANUAL');
 	}
 
 	protected function getRedirectToItemAppend($recordId = null, $urlVar = 'id')
@@ -144,7 +187,11 @@ class JoomcckControllerSale extends MControllerForm
 		$app = \Joomla\CMS\Factory::getApplication();
 		$menu = $app->getMenu();
 		$active = $menu->getActive();
-		$allow_users = $active->params->get('allow_users', false);
+		if(!$active)
+		{
+			return FALSE;
+		}
+		$allow_users = $active->getParams()->get('allow_users', false);
 		$user_ids = explode(',', $allow_users);
 
 		$user_ids = \Joomla\Utilities\ArrayHelper::toInteger($user_ids);

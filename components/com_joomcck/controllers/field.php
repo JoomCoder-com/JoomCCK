@@ -72,6 +72,10 @@ class JoomcckControllerField extends MControllerAdmin
 		{
 			$record_model = MModelBase::getInstance('Record', 'JoomcckModel');
 			$record = $record_model->getItem($record_id);
+			if(!MECAccess::allowFieldCall($record, $field_table))
+			{
+				throw new GenericDataException(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 403);
+			}
 			$values = json_decode($record->fields, TRUE);
 			$default = @$values[$field_id];
 		}

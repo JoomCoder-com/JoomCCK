@@ -46,6 +46,31 @@ if(is_null($session->get('registry')))
 
 
 
+// The admin entry point requires core.manage before any task runs. These controllers only
+// serve the admin screens, so on the site they get the same gate as those screens (see the
+// admin view check in JoomcckController::display()).
+$joomcckTask = \Joomla\CMS\Factory::getApplication()->input->get('task', '', 'raw');
+if (is_array($joomcckTask))
+{
+	$joomcckTask = (string) array_key_last($joomcckTask);
+}
+$joomcckTask = \Joomla\CMS\Filter\InputFilter::getInstance()->clean((string) $joomcckTask, 'cmd');
+if (strpos($joomcckTask, '.') !== false)
+{
+	$adminControllers = array(
+		'app', 'apps', 'auditlog', 'cat', 'cats', 'comm', 'comms', 'cpanel', 'ctype', 'ctypes',
+		'group', 'groups', 'import', 'items', 'moderators', 'pack', 'packs', 'packsection',
+		'packsections', 'section', 'sections', 'services', 'template', 'templates', 'tfield',
+		'tfields', 'tools', 'votes',
+	);
+	$joomcckController = strtolower(strstr($joomcckTask, '.', true));
+
+	if (in_array($joomcckController, $adminControllers, true) && !MECAccess::isAdminArea())
+	{
+		throw new \Exception(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 403);
+	}
+}
+
 $controller = MControllerBase::getInstance('Joomcck');
 $controller->execute(\Joomla\CMS\Factory::getApplication()->input->get('task'));
 $controller->redirect();

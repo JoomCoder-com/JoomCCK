@@ -51,6 +51,8 @@ class JoomcckTableModerators extends \Joomla\CMS\Table\Table
 		{
 			$this->ctime = \Joomla\CMS\Factory::getDate()->toSql();
 		}
+		$this->user_id    = (int) $this->user_id;
+		$this->section_id = (int) $this->section_id;
 		$this->_db->setQuery("SELECT id FROM #__js_res_moderators WHERE user_id = {$this->user_id} AND section_id = {$this->section_id}");
 		$result = $this->_db->loadResult();
 		if(!$this->id && $result)

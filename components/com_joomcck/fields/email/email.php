@@ -148,6 +148,14 @@ class JFormFieldCEmail extends CFormField
 		$_from = $app->getCfg('mailfrom');
 		$_name = $app->getCfg('fromname');
 
+		// Same rule as the output template that shows the contact form.
+		if(!in_array($this->params->get('params.send_mail', 3), $user->getAuthorisedViewLevels()))
+		{
+			Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 'warning');
+
+			return FALSE;
+		}
+
 		$data = @$post['email'][$this->id];
 		//$data['captcha'] = $app->input->get('recaptcha_response_field');
 		if($user->id)

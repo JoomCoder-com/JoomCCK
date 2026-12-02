@@ -30,41 +30,6 @@ class JoomcckControllerFiles extends MControllerAdmin
         }
     }
 
-    public function reindex()
-    {
-        $section_id = 1;
-        $field_id   = 2;
-
-        $db = \Joomla\CMS\Factory::getDbo();
-
-        $query = $db->getQuery(true)
-            ->select($db->quoteName(['id', 'fields']))
-            ->from($db->quoteName('#__js_res_record'))
-            ->where($db->quoteName('section_id') . ' = ' . (int)$section_id);
-        $db->setQuery($query);
-        $records = $db->loadObjectList();
-
-        foreach ($records as $record) {
-            $data = json_decode($record->fields, TRUE);
-            $query = $db->getQuery(true)
-                ->select($db->quoteName(['id', 'filename', 'realname', 'ext', 'size', 'title', 'description', 'width', 'height', 'fullpath', 'params']))
-                ->from($db->quoteName('#__js_res_files'))
-                ->where($db->quoteName('record_id') . ' = ' . (int)$record->id)
-                ->where($db->quoteName('field_id') . ' = ' . (int)$field_id);
-            $db->setQuery($query);
-
-            $data[$field_id] = $db->loadAssocList();
-            $data            = json_encode($data);
-
-            $query = $db->getQuery(true)
-                ->update($db->quoteName('#__js_res_record'))
-                ->set($db->quoteName('fields') . ' = ' . $db->quote($data))
-                ->where($db->quoteName('id') . ' = ' . (int)$record->id);
-            $db->setQuery($query);
-            $db->execute();
-        }
-    }
-
     public function download()
     {
 
@@ -168,6 +133,16 @@ class JoomcckControllerFiles extends MControllerAdmin
                         'filename' => $this->input->get('file')
                     )
                 );
+            }
+
+            // The access and payment checks above were made for this record and field, so the
+            // file must belong to them.
+            if (!$files->id || (int) $files->record_id !== (int) $record->id
+                || ($files->field_id && (int) $files->field_id !== (int) $field_id)) {
+                Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 'warning');
+                $this->setRedirect($return);
+
+                return;
             }
 
             $subfolder = $fieldclass->params->get('params.subfolder', $files->ext);
@@ -281,6 +256,11 @@ class JoomcckControllerFiles extends MControllerAdmin
             return;
         }
 
+        if (!$this->_canReadCommentFile($files, $user)) {
+            Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 'warning');
+            return;
+        }
+
         $download_file = JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload') . DS . 'comment'. DS . $files->fullpath;
         if (!is_file($download_file)) {
 	        Factory::getApplication()->enqueueMessage( \Joomla\CMS\Language\Text::_('CERRNOFILEHDD'), 'warning');
@@ -321,6 +301,59 @@ class JoomcckControllerFiles extends MControllerAdmin
         $this->_readfileChunked($download_file);
 
         $files->hit();
+    }
+
+    /**
+     * A comment attachment may be downloaded by whoever can read the comment it is attached
+     * to: same rules as the comment list (models/comments.php).
+     */
+    private function _canReadCommentFile($file, $user)
+    {
+        $levels = $user->getAuthorisedViewLevels();
+        $uid    = (int) $user->get('id');
+
+        // Comments keep their attachments as JSON (tables/files.php prepareSave()); the file's
+        // own record_id is not reliable for comment attachments.
+        $db  = Factory::getDbo();
+        $id  = (int) $file->id;
+        $db->setQuery($db->getQuery(true)
+            ->select('*')
+            ->from('#__js_res_comments')
+            ->where('(attachment LIKE ' . $db->quote('%"id":"' . $id . '"%') . ' OR attachment LIKE ' . $db->quote('%"id":' . $id . ',%') . ')'));
+
+        foreach ($db->loadObjectList() as $comment) {
+            $record = ItemsStore::getRecord((int) $comment->record_id);
+            if (empty($record->id)) {
+                continue;
+            }
+
+            $type  = ItemsStore::getType($record->type_id);
+            $moder = MECAccess::allowCommentModer($type, $record);
+
+            if ($moder) {
+                return true;
+            }
+
+            if (!in_array($record->access, $levels) && !($record->user_id > 0 && $record->user_id == $uid)) {
+                continue;
+            }
+
+            $author = $comment->user_id > 0 && $comment->user_id == $uid;
+
+            if (!$author && (!$comment->published || !in_array($comment->access, $levels))) {
+                continue;
+            }
+
+            if ($comment->private && !$author
+                && !in_array($type->params->get('comments.comments_hide_access'), $levels)
+                && !($record->user_id > 0 && $record->user_id == $uid && $type->params->get('comments.comments_hide_access_author'))) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
     }
     public function upload()
     {

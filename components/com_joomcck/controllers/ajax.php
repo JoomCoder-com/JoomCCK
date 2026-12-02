@@ -284,6 +284,14 @@ class JoomcckControllerAjax extends MControllerAdmin
 
 		$record = ItemsStore::getRecord($record_id);
 
+		// Only the Disqus comment callback (library/js/main.js trackComment) uses this, on a
+		// record the visitor can see.
+		if(empty($record->id) || !$this->_canSeeRecord($record)
+			|| ItemsStore::getType($record->type_id)->params->get('comments.comments') != 'disqus')
+		{
+			\Joomla\CMS\Factory::getApplication()->close();
+		}
+
 		CEventsHelper::notify('record', CEventsHelper::_COMMENT_NEW, $record->id, $record->section_id, 0, 0, 0, array());
 
 		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
@@ -716,6 +724,10 @@ class JoomcckControllerAjax extends MControllerAdmin
 
 		$record = \Joomla\CMS\Table\Table::getInstance('Record', 'JoomcckTable');
 		$record->load($this->input->getInt('record_id'));
+		if(!$record->id || !$this->_canSeeRecord($record))
+		{
+			AjaxHelper::error(Text::_('JERROR_ALERTNOAUTHOR'));
+		}
 
 		$data  = array(
 			'host_id'   => $user->get('id'),
@@ -766,6 +778,12 @@ class JoomcckControllerAjax extends MControllerAdmin
 		);
 		$table = \Joomla\CMS\Table\Table::getInstance('Favorites', 'JoomcckTable');
 		$table->load($data);
+
+		// Removing an existing bookmark is always fine; adding one needs a visible record.
+		if(!$table->id && (!$record->id || !$this->_canSeeRecord($record)))
+		{
+			AjaxHelper::error(Text::_('JERROR_ALERTNOAUTHOR'));
+		}
 
 		if($table->id)
 		{
@@ -824,7 +842,8 @@ class JoomcckControllerAjax extends MControllerAdmin
 				$query = $db->getQuery(true)
 					->update($db->quoteName('#__js_res_category_user'))
 					->set($db->quoteName('icon') . ' = ' . $db->quote(''))
-					->where($db->quoteName('id') . ' = ' . (int)$id);
+					->where($db->quoteName('id') . ' = ' . (int)$id)
+					->where($db->quoteName('user_id') . ' = ' . (int) $user->get('id'));
 				$db->setQuery($query);
 				$db->execute();
 				AjaxHelper::send(1);
@@ -1050,11 +1069,17 @@ class JoomcckControllerAjax extends MControllerAdmin
 
 		$db = \Joomla\CMS\Factory::getDbo();
 
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+
 		$sql = $db->getQuery(TRUE);
-		$sql->select('*');
+		// Only display columns: never access_key (the guest edit key), ip or raw field values.
+		$sql->select($db->quoteName(array('id', 'title', 'alias', 'section_id', 'type_id', 'user_id', 'ctime',
+			'mtime', 'extime', 'featured', 'hits', 'comments', 'votes', 'votes_result', 'favorite_num', 'categories', 'langs')));
 		$sql->from('#__js_res_record');
 		$sql->where('published = 1');
 		$sql->where('hidden = 0');
+		$sql->where('(access IN (' . implode(',', array_map('intval', $user->getAuthorisedViewLevels())) . ')'
+			. ($user->get('id') ? ' OR user_id = ' . (int) $user->get('id') : '') . ')');
 		$now = $db->quote(\Joomla\CMS\Factory::getDate()->toSql());
 		$sql->where($db->quoteName('ctime') . ' < ' . $now);
 		$sql->where('(' . $db->quoteName('extime') . ' = ' . $db->quote('0000-00-00 00:00:00') . ' OR ISNULL(' . $db->quoteName('extime') . ') OR ' . $db->quoteName('extime') . ' > ' . $now . ')');
@@ -1285,6 +1310,10 @@ class JoomcckControllerAjax extends MControllerAdmin
 		{
 			$record_model = MModelBase::getInstance('Record', 'JoomcckModel');
 			$record       = $record_model->getItem($record_id);
+			if(!MECAccess::allowFieldCall($record, $field_table))
+			{
+				AjaxHelper::error(Text::_('JERROR_ALERTNOAUTHOR'));
+			}
 			$values       = json_decode($record->fields, TRUE);
 			$default      = @$values[$id];
 		}
@@ -1606,6 +1635,7 @@ class JoomcckControllerAjax extends MControllerAdmin
 	}
 	public function loadcommentparams()
 	{
+		$this->_requireAdminArea();
 		$folder = $this->input->get('adp');
 
 		if(!$folder)
@@ -1641,6 +1671,7 @@ class JoomcckControllerAjax extends MControllerAdmin
 	}
 	public function loadfieldparams()
 	{
+		$this->_requireAdminArea();
 		$dir = $this->input->getString('dir');
 		$value = $this->input->getCmd('value');
 		$xml = \Joomla\Filesystem\Path::clean(JPATH_ROOT . $dir . DIRECTORY_SEPARATOR . str_replace('.php', '.xml', $value));
@@ -1668,6 +1699,7 @@ class JoomcckControllerAjax extends MControllerAdmin
 	}
 	public function loadfieldform()
 	{
+		$this->_requireAdminArea();
 
 		echo MModelBase::getInstance('TField', 'JoomcckModel')->getFieldForm($this->input->get('field'));
 		\Joomla\CMS\Factory::getApplication()->close();
@@ -1675,6 +1707,7 @@ class JoomcckControllerAjax extends MControllerAdmin
 
 	public function loadcommerce()
 	{
+		$this->_requireAdminArea();
 		$gateway = $this->input->get('gateway');
 		if($gateway == '')
 		{
@@ -1706,6 +1739,7 @@ class JoomcckControllerAjax extends MControllerAdmin
 
 	public function loadpacksection()
 	{
+		$this->_requireAdminArea();
 		echo MModelBase::getInstance('Packsection', 'JoomcckModel')->getSectionForm($this->input->get('id'));
 		\Joomla\CMS\Factory::getApplication()->close();
 	}
@@ -1745,5 +1779,32 @@ class JoomcckControllerAjax extends MControllerAdmin
 
 		echo \Joomla\CMS\HTML\HTMLHelper::_('select.options', $types, 'value', 'text', $selected);
 		\Joomla\CMS\Factory::getApplication()->close();
+	}
+
+	/**
+	 * For the forms of the admin screens (field, type, pack and payment settings), which
+	 * show saved settings including payment gateway secrets.
+	 */
+	/**
+	 * A published record in one of the user's access levels, or their own record.
+	 */
+	private function _canSeeRecord($record)
+	{
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+
+		if($record->user_id > 0 && $record->user_id == $user->get('id'))
+		{
+			return TRUE;
+		}
+
+		return $record->published == 1 && in_array($record->access, $user->getAuthorisedViewLevels());
+	}
+
+	private function _requireAdminArea()
+	{
+		if(!MECAccess::isAdminArea())
+		{
+			throw new Exception(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 403);
+		}
 	}
 }

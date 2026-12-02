@@ -23,37 +23,61 @@ class JoomcckControllerModerator extends MControllerForm
 		}
 	}
 
-	protected function allowSave($data, $key = 'id')
+	public function save($key = NULL, $urlVar = NULL)
 	{
-		return TRUE;
+		// An existing moderator row stays in its section.
+		$id = $this->input->getInt('id');
+		if($id)
+		{
+			$stored = $this->_loadStored($id);
+			if($stored)
+			{
+				$form = $this->input->post->get('jform', array(), 'array');
+				$form['section_id'] = $stored->section_id;
+				$this->input->post->set('jform', $form);
+				$this->input->set('jform', $form);
+			}
+		}
+
+		return parent::save($key, $urlVar);
+	}
+
+	/**
+	 * Same rule as the moderators screens (views/moderator(s)): the component's main moderator,
+	 * a JoomCCK admin, or a moderator of that section who may manage moderators.
+	 */
+	private function _canManage($section_id)
+	{
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+
+		if(!$user->get('id') || !$section_id)
+		{
+			return FALSE;
+		}
+
+		return MECAccess::isAdmin() || $user->authorise('core.manage', 'com_joomcck')
+			|| MECAccess::isModerator($user->get('id'), $section_id);
+	}
+
+	private function _loadStored($id)
+	{
+		$table = \Joomla\CMS\Table\Table::getInstance('Moderators', 'JoomcckTable');
+
+		return ($id && $table->load($id)) ? $table : NULL;
 	}
 
 	protected function allowAdd($data = array())
 	{
-		return TRUE;
-		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-		$allow = $user->authorise('core.create', 'com_joomcck.moderator');
+		$form = $this->input->post->get('jform', array(), 'array');
 
-		if($allow === NULL)
-		{
-			return parent::allowAdd($data);
-		} else
-		{
-			return $allow;
-		}
+		return $this->_canManage((int) ($data['section_id'] ?? $form['section_id'] ?? $this->input->getInt('section_id')));
 	}
 
 	protected function allowEdit($data = array(), $key = 'id')
 	{
-		return TRUE;
-		$recordId = (int)isset($data[$key]) ? $data[$key] : 0;
-		$asset = 'com_joomcck.moderator.' . $recordId;
+		$stored = $this->_loadStored((int) ($data[$key] ?? 0));
 
-		// Check general edit permission first.
-		if(\Joomla\CMS\Factory::getApplication()->getIdentity()->authorise('core.edit', $asset))
-		{
-			return TRUE;
-		}
+		return $stored ? $this->_canManage((int) $stored->section_id) : FALSE;
 	}
 
 	protected function getRedirectToItemAppend($recordId = NULL, $urlVar = 'id')

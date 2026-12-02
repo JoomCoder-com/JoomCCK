@@ -48,30 +48,57 @@ class JoomcckControllerUsercategory extends MControllerForm
 		parent::add();
 	}
 
-	protected function allowSave($data = [], $key = 'id')
+	private function _loadStored($id)
 	{
+		$table = \Joomla\CMS\Table\Table::getInstance('Usercategory', 'JoomcckTable');
+
+		return ($id && $table->load($id)) ? $table : NULL;
+	}
+
+	/**
+	 * A logged-in user may create personal categories in a section that allows them, up to the
+	 * section's limit (the same limit add() shows).
+	 */
+	protected function allowAdd($data = array())
+	{
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$form = $this->input->post->get('jform', array(), 'array');
+		$section_id = (int) ($data['section_id'] ?? $form['section_id'] ?? $this->input->getInt('section_id'));
+		$section = ItemsStore::getSection($section_id);
+
+		if(!$user->get('id') || empty($section->id) || !$section->params->get('personalize.personalize'))
+		{
+			return FALSE;
+		}
+
+		if(!in_array($section->params->get('personalize.pcat_submit'), $user->getAuthorisedViewLevels()))
+		{
+			return FALSE;
+		}
+
+		$limit = (int) $section->params->get('personalize.pcat_limit');
+		if($limit)
+		{
+			$db = \Joomla\CMS\Factory::getDbo();
+			$db->setQuery('SELECT COUNT(id) FROM #__js_res_category_user WHERE user_id = ' . (int) $user->get('id') . ' AND section_id = ' . (int) $section->id);
+			if((int) $db->loadResult() >= $limit)
+			{
+				return FALSE;
+			}
+		}
+
 		return TRUE;
 	}
 
-	protected function allowAdd($data = array())
-	{
-		return true;
-		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-		$allow = $user->authorise('core.create', 'com_joomcck.usercategory');
-
-		if($allow === null)
-		{
-			return parent::allowAdd($data);
-		}
-		else
-		{
-			return $allow;
-		}
-	}
-
+	/**
+	 * Only the owner edits a personal category (the table makes the saving user its owner).
+	 */
 	protected function allowEdit($data = array(), $key = 'id')
 	{
-		return \Joomla\CMS\Factory::getApplication()->getIdentity()->authorise('core.edit', 'com_joomcck.userscategory');
+		$user   = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$stored = $this->_loadStored((int) ($data[$key] ?? 0));
+
+		return $stored && $user->get('id') && $stored->user_id == $user->get('id');
 	}
 
 	protected function getRedirectToItemAppend($recordId = null, $urlVar = 'id')
@@ -160,7 +187,14 @@ class JoomcckControllerUsercategory extends MControllerForm
 		$form = $this->input->get('jform', array(), 'array');
 		
 		$form['description'] = \Joomla\CMS\Filter\InputFilter::getInstance()->clean($form['description']);
-		
+
+		// An existing personal category stays in its section.
+		$stored = $this->_loadStored($this->input->getInt('id'));
+		if($stored)
+		{
+			$form['section_id'] = $stored->section_id;
+		}
+
 		$this->input->post->set('jform', $form);
 		
 		parent::save($key, $urlVar);

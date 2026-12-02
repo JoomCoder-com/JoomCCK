@@ -668,6 +668,60 @@ class MECAccess
 		return FALSE;
 	}
 
+	/**
+	 * May the current user call a field's method for this record (ajax.field_call, field.call)?
+	 * Only when they can see the record and that field, the same as on the record page:
+	 * the record is published in one of their access levels, or they own or may edit it,
+	 * and the field's view access level is one of theirs.
+	 */
+	public static function allowFieldCall($record, $field_table)
+	{
+		if(empty($record->id))
+		{
+			return FALSE;
+		}
+
+		$user    = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$levels  = $user->getAuthorisedViewLevels();
+		$type    = ItemsStore::getType($record->type_id);
+		$section = ItemsStore::getSection($record->section_id);
+		$owner   = $record->user_id > 0 && $record->user_id == $user->get('id');
+		$editor  = $owner || self::allowEdit($record, $type, $section);
+
+		if(!$editor && !($record->published == 1 && in_array($record->access, $levels)))
+		{
+			return FALSE;
+		}
+
+		$params = new \Joomla\Registry\Registry($field_table->params);
+		$view   = $params->get('core.field_view_access');
+
+		return $editor || $view === NULL || $view === '' || in_array($view, $levels);
+	}
+
+	/**
+	 * May the current user use JoomCCK's admin screens and tasks? True in the administrator
+	 * application (its entry point already requires core.manage), for the JoomCCK admin
+	 * (isAdmin()), and for users with core.manage on com_joomcck.
+	 */
+	public static function isAdminArea()
+	{
+		$app  = \Joomla\CMS\Factory::getApplication();
+		$user = $app->getIdentity();
+
+		if($app->isClient('administrator'))
+		{
+			return TRUE;
+		}
+
+		if(!$user->get('id'))
+		{
+			return FALSE;
+		}
+
+		return self::isAdmin() || $user->authorise('core.manage', 'com_joomcck');
+	}
+
 	public static function getModeratorProperty($user_id, $section_id, $property = NULL)
 	{
 		$moderators = self::_getmoderators();

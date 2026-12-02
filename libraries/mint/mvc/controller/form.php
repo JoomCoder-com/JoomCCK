@@ -663,8 +663,9 @@ class MControllerForm extends MControllerBase
 			$task = 'apply';
 		}
 
-		// Access check.
-		if (!$this->allowSave($data, $key))
+		// Access check. Changing an existing row always needs allowEdit() for that row, even
+		// when a subclass's allowSave() is more permissive.
+		if (!$this->allowSave($data, $key) || (!empty($data[$key]) && !$this->allowEdit($data, $key)))
 		{
 			$this->setError(\Joomla\CMS\Language\Text::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
 			$this->setMessage($this->getError(), 'error');

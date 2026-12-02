@@ -35,10 +35,16 @@ class  JoomcckTableFiles extends \Joomla\CMS\Table\Table
 	{
 		$query	= $this->_db->getQuery(true);
 
-		$in = "'".implode("', '", $ids)."'";
+		$key = in_array($key, array('id', 'filename'), TRUE) ? $key : 'id';
+		$ids = (array) $ids;
+		if(!$ids)
+		{
+			return array();
+		}
+		$in = implode(', ', array_map(array($this->_db, 'quote'), array_map('strval', $ids)));
 		$query->select('*');
 		$query->from('#__js_res_files');
-		$query->where($key." IN ({$in})");
+		$query->where($this->_db->quoteName($key) . " IN ({$in})");
 		
 		$this->_db->setQuery($query);
 
@@ -50,11 +56,15 @@ class  JoomcckTableFiles extends \Joomla\CMS\Table\Table
 		if(!$files) return;
 
 		settype($files, 'array');
+		$files = array_filter($files, 'is_scalar');
+		if(!$files)
+		{
+			return;
+		}
 
-		
 		$this->_db->setQuery("SELECT `id`, `filename`, `realname`, `ext`, `size`, `title`, `description`, `width`, `height`, `fullpath`, `params`, `default`
 			FROM `#__js_res_files`
-			WHERE filename IN('".implode("','", $files)."')");
+			WHERE filename IN(" . implode(',', array_map(array($this->_db, 'quote'), array_map('strval', $files))) . ")");
 
 		return json_encode($this->_db->loadAssocList());
 	}

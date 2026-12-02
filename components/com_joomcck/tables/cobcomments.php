@@ -122,9 +122,18 @@ class JoomcckTableCobcomments extends Nested
 	public function store($updateNulls = FALSE)
 	{
 
-		// check user id
+		// The author of a comment is the user who posted it and never changes afterwards.
 		if(!$this->id)
+		{
 			$this->user_id = \Joomla\CMS\Factory::getApplication()->getIdentity()->get('id');
+		}
+		else
+		{
+			$db = $this->getDbo();
+			$this->user_id = (int) $db->setQuery(
+				$db->getQuery(TRUE)->select('user_id')->from('#__js_res_comments')->where('id = ' . (int) $this->id)
+			)->loadResult();
+		}
 
 
 		$result = parent::store();

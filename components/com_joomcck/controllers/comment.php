@@ -27,14 +27,36 @@ class JoomcckControllerComment extends MControllerForm
 		$this->view_list = 'record';
 		$this->view_item = 'record';
 
-		$form = $this->input->get('jform', array(), 'array');
-
+		$form = $this->input->post->get('jform', array(), 'array');
 		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-		$record = MModelBase::getInstance('Record', 'JoomcckModel')->getItem($form['record_id']);
+		$id   = (int) ($form['id'] ?? 0);
+
+		// An existing comment always keeps its record, parent and author: take them from the
+		// stored row, never from the request.
+		$stored = NULL;
+		if ($id)
+		{
+			$stored = $this->_loadStoredComment($id);
+			if (!$stored)
+			{
+				throw new Exception(\Joomla\CMS\Language\Text::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'), 403);
+			}
+			$form['record_id'] = $stored->record_id;
+		}
+
+		$record = MModelBase::getInstance('Record', 'JoomcckModel')->getItem((int) ($form['record_id'] ?? 0));
+		if (empty($record->id))
+		{
+			throw new Exception(\Joomla\CMS\Language\Text::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'), 403);
+		}
 		$section = MModelBase::getInstance('Section', 'JoomcckModel')->getItem($record->section_id);
 		$type = MModelBase::getInstance('Form', 'JoomcckModel')->getRecordType($record->type_id);
 
 		CEmeraldHelper::allowType('comment', $type, $user->id, $section, true, '', $record->user_id);
+
+		$form = $this->_sanitizeData($form, $stored, $record, $type, $section);
+		$this->input->post->set('jform', $form);
+		$this->input->set('jform', $form);
 
 		if (!empty($form['id']) || $this->input->getCmd('view') == 'comment')
 		{
@@ -114,29 +136,155 @@ class JoomcckControllerComment extends MControllerForm
 		parent::cancel($key);
 	}
 
-	protected function allowSave($data = array(), $key = 'id')
-	{
-		return TRUE;
-	}
-
+	/**
+	 * A new comment (or reply) may be posted by anyone the record's type lets comment.
+	 */
 	protected function allowAdd($data = array())
 	{
-		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-		$allow = $user->authorise('core.create', 'com_joomcck.comment');
+		$form   = $this->input->post->get('jform', array(), 'array');
+		$record = ItemsStore::getRecord((int) ($data['record_id'] ?? $form['record_id'] ?? 0));
 
-		if ($allow === null)
+		if (empty($record->id))
 		{
-			return parent::allowAdd($data);
+			return FALSE;
 		}
-		else
+
+		$type = ItemsStore::getType($record->type_id);
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+
+		if (!$type->params->get('comments.comments'))
 		{
-			return $allow;
+			return FALSE;
 		}
+
+		// The record itself must be visible to the commenter.
+		if (!in_array($record->access, $user->getAuthorisedViewLevels())
+			&& !($record->user_id && $record->user_id == $user->get('id'))
+			&& !MECAccess::allowCommentModer($type, $record))
+		{
+			return FALSE;
+		}
+
+		if (!($record->params instanceof \Joomla\Registry\Registry))
+		{
+			$record         = clone $record;
+			$record->params = new \Joomla\Registry\Registry($record->params);
+		}
+
+		return (bool) MECAccess::allowCommentPost($type, $record);
 	}
 
+	/**
+	 * An existing comment may only be changed by its author (when the type allows authors to
+	 * edit) or by a comment moderator. Same rules as JoomcckModelComment::_prepareComent().
+	 */
 	protected function allowEdit($data = array(), $key = 'id')
 	{
-		return \Joomla\CMS\Factory::getApplication()->getIdentity()->authorise('core.edit', 'com_joomcck.comment');
+		$comment = $this->_loadStoredComment((int) ($data[$key] ?? 0));
+
+		if (!$comment)
+		{
+			return FALSE;
+		}
+
+		return $this->_canEditComment($comment);
+	}
+
+	private function _canEditComment($comment)
+	{
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$type = ItemsStore::getType($comment->type_id ?: ItemsStore::getRecord($comment->record_id)->type_id);
+
+		if (MECAccess::allowCommentModer($type, $comment->record_id))
+		{
+			return TRUE;
+		}
+
+		if ($comment->user_id > 0 && $comment->user_id == $user->get('id')
+			&& ($type->params->get('comments.comments_comment_author_edit') || $type->params->get('comments.comments_approve_author')))
+		{
+			return TRUE;
+		}
+
+		return FALSE;
+	}
+
+	private function _loadStoredComment($id)
+	{
+		if ($id <= 1)
+		{
+			// 0 = new, 1 = the tree root, which is never a real comment.
+			return NULL;
+		}
+
+		$table = \Joomla\CMS\Table\Table::getInstance('Cobcomments', 'JoomcckTable');
+
+		return $table->load($id) && $table->record_id ? $table : NULL;
+	}
+
+	/**
+	 * Remove or overwrite everything in the posted form that the user may not set.
+	 */
+	private function _sanitizeData(array $form, $stored, $record, $type, $section)
+	{
+		$user   = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$levels = $user->getAuthorisedViewLevels();
+		$moder  = MECAccess::allowCommentModer($type, $record);
+
+		// Set by the table, never by the request.
+		unset($form['ip'], $form['published'], $form['langs'], $form['root_id'], $form['level'],
+			$form['lft'], $form['rgt'], $form['rate'], $form['rate_num'], $form['attach_hit'],
+			$form['type_id'], $form['section_id']);
+
+		if (!in_array($type->params->get('comments.comments_access_access'), $levels))
+		{
+			unset($form['access']);
+		}
+
+		if (!in_array($type->params->get('comments.comments_private'), $levels))
+		{
+			unset($form['private']);
+		}
+
+		if ($stored)
+		{
+			$form['id']        = (int) $stored->id;
+			$form['record_id'] = (int) $stored->record_id;
+			$form['parent_id'] = (int) $stored->parent_id;
+			$form['user_id']   = (int) $stored->user_id;
+
+			// The author shown on a comment only changes when a moderator edits it.
+			if (!$moder)
+			{
+				$form['name']  = $stored->name;
+				$form['email'] = $stored->email;
+			}
+
+			return $form;
+		}
+
+		$form['id']      = 0;
+		$form['user_id'] = (int) $user->get('id');
+
+		if ($user->get('id'))
+		{
+			$form['name']  = CCommunityHelper::getName($user->get('id'), $section, array('nohtml' => 1));
+			$form['email'] = $user->get('email');
+		}
+
+		// A reply must hang under a comment of the same record.
+		$parent_id = (int) ($form['parent_id'] ?? 1);
+		if ($parent_id > 1)
+		{
+			$parent = $this->_loadStoredComment($parent_id);
+			if (!$parent || $parent->record_id != $record->id)
+			{
+				$parent_id = 1;
+			}
+		}
+		$form['parent_id'] = $parent_id < 1 ? 1 : $parent_id;
+
+		return $form;
 	}
 
 	protected function getRedirectToItemAppend($recordId = null, $urlVar = 'id')

@@ -76,7 +76,7 @@ class JoomcckModelComments extends MModelList
 		{
 			$private = 'TRUE';
 		}
-		if(($user->get('id') == $item->user_id) && $type->params->get('comments.comments_hide_access_author'))
+		if(($user->get('id') == $item->user_id && $item->user_id > 0) && $type->params->get('comments.comments_hide_access_author'))
 		{
 			$private = 'TRUE';
 		}
@@ -94,7 +94,7 @@ class JoomcckModelComments extends MModelList
 			{
 				$query_childs->where('(c.access IN(' . implode(',', $user->getAuthorisedViewLevels()) . ') OR (c.user_id != 0 AND c.user_id = ' . $user->get('id') . ' ))');
 			}
-			$query_childs->where("(c.private < 1 OR (c.private = 1 AND ({$private} OR c.user_id = {$user->id})))");
+			$query_childs->where("(c.private < 1 OR (c.private = 1 AND ({$private} OR (c.user_id > 0 AND c.user_id = " . (int) $user->id . "))))");
 			$query_childs->order('c.lft ASC');
 			$this->_db->setQuery($query_childs);
 
@@ -237,7 +237,7 @@ class JoomcckModelComments extends MModelList
 			$private = 'TRUE';
 		}
 
-		$query->where("(c.private < 1 OR (c.private = 1 AND ({$private} OR c.user_id = {$user->id})))");
+		$query->where("(c.private < 1 OR (c.private = 1 AND ({$private} OR (c.user_id > 0 AND c.user_id = " . (int) $user->id . "))))");
 
 		$orderCol = $this->state->get('list.ordering');
 		$orderDirn = $this->state->get('list.direction');
