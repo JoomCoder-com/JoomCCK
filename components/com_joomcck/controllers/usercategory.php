@@ -253,7 +253,9 @@ class JoomcckControllerUsercategory extends MControllerForm
 			}
 		}
 
-		if($this->getTask() == 'save')
+		// Go back to the return page only when there is one: without it Url::get_back() gives
+		// the site root and the user lost the categories list after every save.
+		if($this->getTask() == 'save' && $this->input->getString('return'))
 		{
 			$return = Url::get_back('return');
 			if(! \Joomla\CMS\Uri\Uri::isInternal($return))
