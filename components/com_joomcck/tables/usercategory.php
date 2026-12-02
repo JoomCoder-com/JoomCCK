@@ -45,6 +45,13 @@ class JoomcckTableUsercategory extends \Joomla\CMS\Table\Table
 		
 		$this->alias = \Joomla\CMS\Application\ApplicationHelper::stringURLSafe($this->name);
 
+		// The form sends params only when the section shows the meta fields (pcat_meta), and
+		// the column has no default.
+		if(empty($this->params))
+		{
+			$this->params = '{}';
+		}
+
 		return true;
 	}
 }
