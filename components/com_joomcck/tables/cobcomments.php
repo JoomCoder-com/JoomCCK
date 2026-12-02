@@ -135,9 +135,10 @@ class JoomcckTableCobcomments extends Nested
 			$files = json_decode($this->attachment, TRUE);
 			settype($files, 'array');
 			$saved = array();
+			// markSaved() matches files by filename, not id.
 			foreach($files as $file)
 			{
-				$saved[] = $file['id'];
+				$saved[] = $file['filename'];
 			}
 			$files_table = \Joomla\CMS\Table\Table::getInstance('Files', 'JoomcckTable');
 			$files_table->markSaved($saved, array('id' => $this->record_id));
