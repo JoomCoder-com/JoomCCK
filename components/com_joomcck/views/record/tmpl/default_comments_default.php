@@ -46,7 +46,7 @@ if($this->comment->canmoderate)
 $replay = '';
 if($params->get('tmpl_core.comments_nested') > $this->comment->level)
 {
-	$replay = '<button class="btn btn-sm btn-primary" type="button" onclick="Joomcck.editComment(0,,\''. Text::_("CEDITCOMMENT").'\', '.$this->comment->id.', '.$this->item->id.')"><i class="icon-comments-2"></i> ' . Text::_('CREPLY') . '</button>';
+	$replay = '<button class="btn btn-sm btn-primary" type="button" onclick="Joomcck.editComment(0,\''. Text::_("CREPLY").'\', '.$this->comment->id.', '.$this->item->id.')"><i class="icon-comments-2"></i> ' . Text::_('CREPLY') . '</button>';
 }
 
 if(!$this->comment->canmoderate && !$this->comment->published)
