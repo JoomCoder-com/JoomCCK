@@ -22,7 +22,8 @@ class JoomcckViewAuditlog extends MViewBase
 		$doc  = \Joomla\CMS\Factory::getDocument();
 		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
 		$app  = \Joomla\CMS\Factory::getApplication();
-		$this->params = Factory::getApplication()->getMenu()->getActive()->getParams();
+		// Component params merged with the active menu item's; works without a menu item too.
+		$this->params = $app->getParams('com_joomcck');
 
 		$model = MModelBase::getInstance('Auditlog', 'JoomcckModel');
 		$this->state = $this->get('State');
