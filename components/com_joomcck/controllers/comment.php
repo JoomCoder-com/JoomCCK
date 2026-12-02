@@ -125,7 +125,8 @@ class JoomcckControllerComment extends MControllerForm
 		// close popup and reoad page after reply/edit comment
 		if($this->input->getCmd('view') == 'comment')
 		{
-			echo '<script type="text/javascript">parent.window.jQuery("#commentmodal").modal("toggle");parent.window.location.reload();</script>';
+			// The dialog is an iziModal iframe (Joomcck.editComment); reloading the parent closes it.
+			echo '<script type="text/javascript">parent.window.location.reload();</script>';
 			\Joomla\CMS\Factory::getApplication()->close();
 		}
 	}

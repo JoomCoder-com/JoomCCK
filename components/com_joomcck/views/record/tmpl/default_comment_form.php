@@ -20,18 +20,6 @@ $this->comment_form->setFieldAttribute('comment','editor', $this->tmpl_params['c
 ?>
 
 
-<div style="width:900px; margin-left: -450px" class="modal hide fade" id="commentmodal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
-	<div class="modal-header">
-		<button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-		<h3 id="commentlabel"><?php echo \Joomla\CMS\Language\Text::_('CEDITCOMMENT');?></h3>
-	</div>
-
-	<div id="commentframe" class="modal-body" style="overflow-x: hidden; max-height:650px; padding:0;">
-
-	</div>
-</div>
-
-
 <a name="comment-form" id="form-starts"></a>
 <div class="card form-horizontal">
 
