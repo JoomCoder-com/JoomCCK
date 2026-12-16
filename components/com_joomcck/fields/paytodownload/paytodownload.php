@@ -14,6 +14,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/commerce/mintpay.
 class JFormFieldCPaytodownload extends CFormFieldUpload implements CFormFieldCommerce
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'call' => array('onReceivePayment', 'onAdaptivePayment')
+		));
+	}
+
+
 	function __construct($field, $default)
 	{
 		parent::__construct($field, $default);

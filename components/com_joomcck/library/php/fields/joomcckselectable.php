@@ -14,6 +14,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckfie
 class CFormFieldSelectable extends CFormField
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('onFilterGetValues')
+		));
+	}
+
+
 	public function onJSValidate()
 	{
     }
@@ -407,6 +419,8 @@ class CFormFieldSelectable extends CFormField
 		$query->where("`field_key` = " . $db->quote($this->key));
 		$query->group('field_value');
 		$query->where("record_id NOT IN(SELECT r.id FROM #__js_res_record AS r WHERE r.section_id = " . (int)$post['section_id'] . " AND (r.published = 0 OR r.hidden = 1 OR r.archive = 1))");
+		// Only values from records the caller may see (access level, start/expiry too).
+		$query->where($this->visibleRecordsCondition());
 
 		if($this->params->get('params.filter_show_number', 1))
 		{

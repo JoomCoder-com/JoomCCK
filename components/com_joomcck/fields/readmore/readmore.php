@@ -80,16 +80,16 @@ class JFormFieldCReadmore extends CFormFieldRelate
 		// if autocomplete
 		$titleAlias = $this->params->get('params.input_mode') == 2 ? 'title as text' : 'title';
 
+		if(!$section_id || !ItemsStore::getSection($section_id))
+		{
+			return array();
+		}
+
 		$query = $db->getQuery(TRUE);
 		$query->select('id, '.$titleAlias);
 		$query->from('#__js_res_record');
-		if(CStatistics::hasUnPublished($section_id))
-		{
-			$query->where('published = 1');
-		}
-		$query->where('hidden = 0');
-		$query->where('section_id = ' . $section_id);
-		$query->where('type_id IN (' . implode(',', $this->_getTypes()) . ')');
+		// Same visibility as the child/parent pickers (was published-only).
+		$this->_applyVisibility($query, $section_id, $this->_getTypes());
 		if($this->params->get('params.user_strict'))
 		{
 			$user_id = \Joomla\CMS\Factory::getApplication()->getIdentity()->get('id');

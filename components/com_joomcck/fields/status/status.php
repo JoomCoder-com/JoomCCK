@@ -14,6 +14,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckfie
 class JFormFieldCStatus extends CFormField
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('_changeStatus')
+		));
+	}
+
+
 	public $out;
 	public $statuses;
 	public $color;
@@ -306,19 +318,32 @@ class JFormFieldCStatus extends CFormField
 		return $this->_display_output($client, $record, $type, $section);
 	}
 
-	public function _changeStatus($post)
+	public function _changeStatus($post, $record = null)
 	{
-		$to     = $post['to'];
-		$params = $this->params;
-
-		if(!$this->checkStatus($params->get('params.access' . $to)))
+		// Acts on the record the dispatcher has access-checked, never on ids from the
+		// request (the section used for the moderator check came from the request,
+		// so a moderator of one section could change statuses in another), and
+		// needs the CSRF token.
+		if(empty($record->id) || !FieldDispatch::checkToken())
 		{
 			$this->setError(\Joomla\CMS\Language\Text::_('ST_STATUSNORIGHTS'));
 
 			return;
 		}
-		$record_id  = $post['record_id'];
-		$section_id = $post['section_id'];
+
+		$to     = (int) @$post['to'];
+		$params = $this->params;
+
+		$this->record = $record;
+
+		if(!$params->get('params.status' . $to) || !$this->checkStatus($params->get('params.access' . $to)))
+		{
+			$this->setError(\Joomla\CMS\Language\Text::_('ST_STATUSNORIGHTS'));
+
+			return;
+		}
+		$record_id  = (int) $record->id;
+		$section_id = (int) $record->section_id;
 		$user       = \Joomla\CMS\Factory::getApplication()->getIdentity();
 
 		$table_rec = \Joomla\CMS\Table\Table::getInstance('Record', 'JoomcckTable');
@@ -392,9 +417,9 @@ class JFormFieldCStatus extends CFormField
 
 		$this->_sendAlert($to);
 
-		if($post['ajax'])
+		if(!empty($post['ajax']))
 		{
-			$type         = $post['view_type'];
+			$type         = in_array(@$post['view_type'], array('full', 'list'), true) ? $post['view_type'] : 'list';
 			$out          = array();
 			$value        = explode('^', $params->get('params.status' . $to));
 			$status       = (isset($value[1])) ? '<span style="color: ' . $value[1] . '">' . $value[0] . '</span>' : $value[0];
@@ -474,7 +499,8 @@ class JFormFieldCStatus extends CFormField
 			return TRUE;
 		}
 
-		if(MECAccess::allowRestricted($user, ItemsStore::getSection($app->input->get('section_id'))))
+		$section_id = !empty($this->record->section_id) ? (int) $this->record->section_id : $app->input->getInt('section_id');
+		if($section_id && MECAccess::allowRestricted($user, ItemsStore::getSection($section_id)))
 		{
 			return TRUE;
 		}

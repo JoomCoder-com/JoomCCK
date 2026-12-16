@@ -1263,79 +1263,30 @@ class JoomcckControllerAjax extends MControllerAdmin
 
 	public function field_call()
 	{
-		$id = $this->input->getInt('field_id');
-		if(!$id)
+		$func   = $this->input->get('func');
+		$params = $this->input->getArray();
+
+		// All validation (field published, method public & allow-listed for this
+		// dispatcher, record/field access) lives in FieldDispatch::resolve so the
+		// three dispatchers behave identically and fail closed. GHSA-3q68-fh9w-c9m9.
+		try
 		{
-			AjaxHelper::error(Text::_('AJAX_NOFIELDID'));
+			$gate = FieldDispatch::resolve(
+				$this->input->getInt('field_id'),
+				$func,
+				$this->input->getInt('record_id'),
+				'ajax'
+			);
+		}
+		catch (\Throwable $e)
+		{
+			AjaxHelper::error(Text::_($e->getMessage()));
+
+			return;
 		}
 
-		\Joomla\CMS\Table\Table::addIncludePath(JPATH_COMPONENT_ADMINISTRATOR . 'tables/field.php');
-		$field_table = \Joomla\CMS\Table\Table::getInstance('Field', 'JoomcckTable');
-		$field_table->load($id);
-
-		$field     = $field_table->field_type;
-		$func      = $this->input->get('func');
-		$record_id = $this->input->getInt('record_id');
-		$params    = $this->input->getArray();
-
-		if(!$field)
-		{
-			AjaxHelper::error(Text::_('AJAX_NOFIELDNAME'));
-		}
-
-		if(!$func)
-		{
-			AjaxHelper::error(Text::_('AJAX_NOFUNCNAME'));
-		}
-
-		$field_path = JPATH_ROOT . '/components/com_joomcck/fields' . DIRECTORY_SEPARATOR . $field . DIRECTORY_SEPARATOR . $field . '.php';
-		$classname  = 'JFormFieldC' . ucfirst($field);
-
-		if($field == 'upload')
-		{
-			$field_path = JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckupload.php';
-			$classname  = 'CFormFieldUpload';
-		}
-
-		if(!is_file($field_path))
-		{
-			AjaxHelper::error(Text::_('AJAX_FIELDNOTFOUND' . $id));
-		}
-
-		require_once $field_path;
-
-		$default = array();
-		$record  = NULL;
-		if($record_id)
-		{
-			$record_model = MModelBase::getInstance('Record', 'JoomcckModel');
-			$record       = $record_model->getItem($record_id);
-			if(!MECAccess::allowFieldCall($record, $field_table))
-			{
-				AjaxHelper::error(Text::_('JERROR_ALERTNOAUTHOR'));
-			}
-			$values       = json_decode($record->fields, TRUE);
-			$default      = @$values[$id];
-		}
-
-		if(!class_exists($classname))
-		{
-			AjaxHelper::error(Text::_('CCLASSNOTFOUND'));
-		}
-
-		$fieldclass = new $classname($field_table, $default);
-
-		if(!method_exists($fieldclass, $func))
-		{
-			AjaxHelper::error(Text::_('AJAX_METHODNOTFOUND'));
-		}
-
-		// GHSA-whf2-8p4w-v6xv: the field class decides whether $func may be reached
-		// through this public dispatcher (blocks record-pipeline hooks by default).
-		if(!$fieldclass->isDispatchable($func))
-		{
-			AjaxHelper::error(Text::_('JERROR_ALERTNOAUTHOR'));
-		}
+		$fieldclass = $gate['fieldclass'];
+		$record     = $gate['record'];
 
 		$result = $fieldclass->$func($params, $record);
 

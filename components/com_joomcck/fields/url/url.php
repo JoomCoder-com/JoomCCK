@@ -16,6 +16,19 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckfie
 class JFormFieldCUrl extends CFormField
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('_gettitle', 'onFilterData'),
+			'call' => array('_redirect')
+		));
+	}
+
+
 	public $labels;
 	public $author;
 	public $url;
@@ -192,38 +205,117 @@ class JFormFieldCUrl extends CFormField
 		return $this->_display_output($client, $record, $type, $section);
 	}
 
+	/**
+	 * Fetch a page's <title> for the URL field's "get title" button (assets/url.js).
+	 * Hardened against server-side request forgery: logged-in users with the CSRF
+	 * token only, http(s) on the standard ports only, the host must resolve to
+	 * public addresses only (no loopback, private, link-local or reserved ranges)
+	 * and the request is pinned to the checked address, no redirects, short
+	 * timeout, limited read. Before, any visitor could make the
+	 * site fetch any URL (internal services included) and read back its title.
+	 */
 	public function _gettitle($post)
 	{
-		if(strpos($post['url'], 'https://') === FALSE)
-		{
-			$url  = str_replace('http://', '', $post['url']);
-			$file = @fopen("http://$url", "r");
-		}
-		else
-		{
-			$url  = str_replace('https://', '', $post['url']);
-			$file = @fopen("https://$url", "r");
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
 
+		if(!$user->get('id') || !FieldDispatch::checkToken())
+		{
+			$this->setError(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'));
+
+			return '';
 		}
-		if(!$file)
+
+		$url = trim((string) @$post['url']);
+		if($url !== '' && !preg_match('#^https?://#i', $url))
+		{
+			$url = 'http://' . $url;
+		}
+
+		$parts = parse_url($url);
+		if(empty($parts['host']) || !in_array(strtolower(@$parts['scheme']), array('http', 'https'), true) || !empty($parts['user']) || !empty($parts['pass']))
 		{
 			return 'Could not open URL';
 		}
 
-		$line = '';
-		while(!feof($file))
+		$port = isset($parts['port']) ? (int) $parts['port'] : (strtolower($parts['scheme']) === 'https' ? 443 : 80);
+		if(!in_array($port, array(80, 443), true) || !function_exists('curl_init'))
 		{
-			$line .= fgets($file, 1024);
-			/* this only works if the title and its tags are on one line */
-			if(preg_match("/<title>(.*)<\/title>/iU", $line, $out))
+			return 'Could not open URL';
+		}
+
+		// Resolve once, require every address to be public, then make cURL connect to
+		// exactly that checked address (CURLOPT_RESOLVE). Letting the HTTP client look
+		// the name up again would allow DNS rebinding: a public answer for the check,
+		// an internal one for the request.
+		$host = trim($parts['host'], '[]');
+		$ips  = $this->_publicIps($host);
+		if(!$ips)
+		{
+			return 'Could not open URL';
+		}
+		$ip = $ips[0];
+
+		$body = '';
+		$ch   = curl_init();
+		curl_setopt_array($ch, array(
+			CURLOPT_URL            => $url,
+			CURLOPT_RESOLVE        => array($host . ':' . $port . ':' . (strpos($ip, ':') !== false ? '[' . $ip . ']' : $ip)),
+			CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+			CURLOPT_FOLLOWLOCATION => false,
+			CURLOPT_CONNECTTIMEOUT => 5,
+			CURLOPT_TIMEOUT        => 8,
+			CURLOPT_USERAGENT      => 'JoomCCK',
+			CURLOPT_SSL_VERIFYPEER => true,
+			CURLOPT_SSL_VERIFYHOST => 2,
+			CURLOPT_WRITEFUNCTION  => function($ch, $chunk) use (&$body) {
+				$body .= $chunk;
+
+				// Stop reading once the title is in or 256 KB have arrived.
+				return (stripos($body, '</title>') !== false || strlen($body) > 262144) ? 0 : strlen($chunk);
+			},
+		));
+		curl_exec($ch);
+		curl_close($ch);
+
+		if(!preg_match("/<title[^>]*>(.*)<\\/title>/isU", $body, $out))
+		{
+			return $body === '' ? 'Could not open URL' : '';
+		}
+
+		return trim(html_entity_decode(strip_tags($out[1]), ENT_QUOTES, 'UTF-8'));
+	}
+
+	/**
+	 * The host's addresses, or an empty array if it does not resolve or if ANY
+	 * address is loopback, private, link-local or otherwise reserved.
+	 */
+	private function _publicIps($host)
+	{
+		$ips = filter_var($host, FILTER_VALIDATE_IP) ? array($host) : array();
+
+		if(!$ips)
+		{
+			$records = @dns_get_record($host, DNS_A + DNS_AAAA);
+			foreach((array) $records as $r)
 			{
-				$title = $out[1];
-				break;
+				if(!empty($r['ip']))   $ips[] = $r['ip'];
+				if(!empty($r['ipv6'])) $ips[] = $r['ipv6'];
+			}
+			if(!$ips)
+			{
+				$ips = (array) @gethostbynamel($host);
 			}
 		}
-		fclose($file);
 
-		return $title;
+		foreach($ips as $ip)
+		{
+			if(!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE))
+			{
+				return array();
+			}
+		}
+
+		return array_values($ips);
 	}
 
 	public function onFilterData($post)
@@ -239,6 +331,7 @@ class JFormFieldCUrl extends CFormField
 		$query->from('#__js_res_record_values');
 		$query->where("field_key = " . $db->quote($this->key));
 		$query->where("field_value LIKE " . $db->quote('%' . $db->escape($q, true) . '%', false));
+		$query->where($this->visibleRecordsCondition());
 		$query->group('field_value');
 		$db->setQuery($query, 0, 10);
 		$result = $db->loadObjectList();

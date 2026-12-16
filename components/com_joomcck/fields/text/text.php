@@ -55,6 +55,8 @@ class JFormFieldCtext extends CFormFieldSelectable
 
 		// Exclude unpublished records
 		$query->where("record_id NOT IN(SELECT r.id FROM #__js_res_record AS r WHERE r.section_id = " . (int)$post['section_id'] . " AND (r.published = 0 OR r.hidden = 1 OR r.archive = 1))");
+		// Only values from records the caller may see (access level, start/expiry too).
+		$query->where($this->visibleRecordsCondition());
 
 		// Add search term if provided
 		if (!empty($post['term'])) {

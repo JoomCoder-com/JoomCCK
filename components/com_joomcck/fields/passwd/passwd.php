@@ -13,6 +13,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckfie
 class JFormFieldCPasswd extends CFormField
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('onShowPassword')
+		));
+	}
+
+
 	public $encrypt;
 
 	public function getInput()
@@ -22,17 +34,7 @@ class JFormFieldCPasswd extends CFormField
 		$value  = '';
 		if($this->value && ($params->get('params.show_edit', 0) || in_array($params->get('params.allow_view', 0), $user->getAuthorisedViewLevels())))
 		{
-			$secret_word = $params->get('params.secret_word');
-			if($secret_word || !$secret_word == 'joomla!')
-			{
-				$pass = $secret_word;
-			}
-			else
-			{
-				$config = \Joomla\CMS\Factory::getConfig();
-				$pass   = $config->getValue('config.secret');
-			}
-			$value = $this->_md5_decrypt($this->value, $pass);
+			$value = $this->_md5_decrypt((string) $this->value, $this->getKey());
 		}
 		$this->encrypt = $value;
 
@@ -52,19 +54,7 @@ class JFormFieldCPasswd extends CFormField
 	{
 		if($value)
 		{
-			$secret_word = $this->params->get('params.secret_word');
-			if($secret_word || !$secret_word == 'joomla!')
-			{
-				$pass = $secret_word;
-			}
-			else
-			{
-				$config = \Joomla\CMS\Factory::getConfig();
-				$pass   = $config->getValue('config.secret');
-			}
-			$value = $this->_md5_encrypt($value, $pass);
-
-			return $value;
+			return $this->_md5_encrypt($value, $this->getKey());
 		}
 	}
 
@@ -78,43 +68,59 @@ class JFormFieldCPasswd extends CFormField
 		return $this->_render('list', $record, $type, $section);
 	}
 
-	private function _render($client, $record, $type, $section)
+	/**
+	 * "Show password" link (tmpl/output/default.php, task=ajax.field_call).
+	 * Returns the plaintext only to the users the field shows it to on the record
+	 * page: the "allow view" access level or the record's author. The dispatcher has
+	 * already checked the record is visible to the caller. GHSA-3q68-fh9w-c9m9.
+	 */
+	public function onShowPassword($params, $record)
+	{
+		if(!$this->value || empty($record->id) || !$this->canView($record))
+		{
+			$this->setError(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'));
+
+			return '';
+		}
+
+		return $this->_md5_decrypt((string) $this->value, $this->getKey());
+	}
+
+	private function canView($record)
 	{
 		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-		if(!$this->value)
-		{
-			return;
-		}
-		if(!in_array($this->params->get('params.allow_view', 0), $user->getAuthorisedViewLevels()) && !($user->id && $user->id == $record->user_id))
+
+		return in_array($this->params->get('params.allow_view', 0), $user->getAuthorisedViewLevels())
+			|| ($user->id && $user->id == $record->user_id);
+	}
+
+	private function _render($client, $record, $type, $section)
+	{
+		if(!$this->value || !$this->canView($record))
 		{
 			return;
 		}
 
-		$secret_word = $this->params->get('params.secret_word');
-		if($secret_word)
-		{
-			$pass = $secret_word;
-		}
-		else
-		{
-			$config = \Joomla\CMS\Factory::getConfig();
-			$pass   = $config->getValue('config.secret');
-		}
-		$this->value = str_repeat('*', strlen($this->_md5_decrypt($this->value, $pass)));
+		$this->value = str_repeat('*', strlen($this->_md5_decrypt((string) $this->value, $this->getKey())));
 
 		return $this->_display_output($client, $record, $type, $section);
+	}
+
+	/**
+	 * Encryption key: the field's secret word, else the site secret.
+	 * (Factory::getConfig()->getValue() used before does not exist on Joomla 4+.)
+	 */
+	private function getKey()
+	{
+		$secret_word = (string) $this->params->get('params.secret_word');
+
+		return $secret_word !== '' ? $secret_word : (string) \Joomla\CMS\Factory::getApplication()->get('secret');
 	}
 
 	//encode - decode passwd
 	private function _get_rnd_iv($iv_len)
 	{
-		$iv = '';
-		while($iv_len-- > 0)
-		{
-			$iv .= chr(mt_rand() & 0xff);
-		}
-
-		return $iv;
+		return random_bytes($iv_len);
 	}
 
 	private function _md5_encrypt($plain_text, $password, $iv_len = 16)
@@ -139,20 +145,19 @@ class JFormFieldCPasswd extends CFormField
 		return base64_encode($enc_text);
 	}
 
-	public function _md5_decrypt($params, $record)
+	/**
+	 * Ciphertext is opaque binary: decode it strictly. The old JoomcckFilter::base64()
+	 * ran strip_tags() on the decoded bytes and returned '' whenever they happened to
+	 * contain a "<...>" sequence, so some stored passwords randomly failed to decrypt.
+	 */
+	private function _md5_decrypt($enc, $password, $iv_len = 16)
 	{
-		$iv_len   = 16;
-		$password = $this->params->get('params.secret_word');
-		if($password)
+		$enc_text = base64_decode($enc, true);
+		if($enc_text === false || strlen($enc_text) <= $iv_len)
 		{
-			$pass = $password;
+			return '';
 		}
-		else
-		{
-			$config = \Joomla\CMS\Factory::getConfig();
-			$pass   = $config->getValue('config.secret');
-		}
-		$enc_text   = JoomcckFilter::base64($this->value);
+
 		$n          = strlen($enc_text);
 		$i          = $iv_len;
 		$plain_text = '';
@@ -165,6 +170,6 @@ class JFormFieldCPasswd extends CFormField
 			$i += 16;
 		}
 
-		return preg_replace('/\\x13\\x00*$/', '', $plain_text);
+		return preg_replace('/\x13\x00*$/', '', $plain_text);
 	}
 }

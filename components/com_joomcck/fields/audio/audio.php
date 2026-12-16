@@ -15,6 +15,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckupl
 class JFormFieldCAudio extends CFormFieldUpload
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('onConvert')
+		));
+	}
+
+
 
 	public $tracks;
 	public $el;
@@ -73,41 +85,88 @@ class JFormFieldCAudio extends CFormFieldUpload
 		return $this->_display_input();
 	}
 
+	/**
+	 * Convert a just-uploaded audio file to the other format (ffmpeg).
+	 * Hardened: the file name from the request is only used to look the file up in
+	 * #__js_res_files; it must belong to this field and be the current user's own
+	 * unsaved upload, and the path handed to the shell comes from the database row,
+	 * with every argument escaped. Before, the request's upload_name was put into
+	 * the proc_open() command line as is (unauthenticated command injection).
+	 */
 	public function onConvert($params)
 	{
-		$name   = $params['file']['upload_name'];
-		$ext = pathinfo($name,PATHINFO_EXTENSION);
-		$parts  = explode("_", $name);
-		$params = \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck');
-		$root   =\Joomla\Filesystem\Path::clean(JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload'));
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
 
-		$dir  = $root . DIRECTORY_SEPARATOR . $ext . DIRECTORY_SEPARATOR . date($params->get('folder_format'), $parts[0]) . DIRECTORY_SEPARATOR;
-		$from = $dir . $name;
+		if(!$this->params->get('params.convert') || !$user->get('id'))
+		{
+			$this->setError(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'));
 
-		switch(strtolower($ext))
+			return 0;
+		}
+
+		$name = isset($params['file']['upload_name']) ? (string) $params['file']['upload_name'] : '';
+		$name = basename($name);
+
+		if($name === '')
+		{
+			return 0;
+		}
+
+		$db    = \Joomla\CMS\Factory::getDbo();
+		$query = $db->getQuery(true)
+			->select($db->quoteName('fullpath'))
+			->from($db->quoteName('#__js_res_files'))
+			->where($db->quoteName('filename') . ' = ' . $db->quote($name))
+			->where($db->quoteName('field_id') . ' = ' . (int) $this->id)
+			->where($db->quoteName('user_id') . ' = ' . (int) $user->get('id'))
+			->where($db->quoteName('saved') . ' = 0');
+		$fullpath = (string) $db->setQuery($query, 0, 1)->loadResult();
+
+		if($fullpath === '')
+		{
+			$this->setError(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'));
+
+			return 0;
+		}
+
+		$com_params = \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck');
+		$root       = \Joomla\Filesystem\Path::clean(JPATH_ROOT . DIRECTORY_SEPARATOR . $com_params->get('general_upload'));
+		$from       = \Joomla\Filesystem\Path::clean(JPATH_ROOT . DIRECTORY_SEPARATOR . $fullpath);
+
+		if(strpos($from, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($from))
+		{
+			return 0;
+		}
+
+		switch(strtolower(pathinfo($from, PATHINFO_EXTENSION)))
 		{
 			case 'mp3':
-				$this->_convert($from, '-acodec libvorbis', 'ogg');
+				$this->_convert($from, array('-acodec', 'libvorbis'), 'ogg');
 				break;
 			case 'ogg':
 			case 'wav':
-				$this->_convert($from, '-acodec libmp3lame', 'mp3');
+				$this->_convert($from, array('-acodec', 'libmp3lame'), 'mp3');
 				break;
 		}
 
 		return 1;
 	}
 
-	private function _convert($src, $codec, $ext)
+	private function _convert($src, array $codec, $ext)
 	{
 		$descriptorspec = array(0 => array("file", JPATH_ROOT . '/logs/convertion_in.txt', "a"), 1 => array("file", JPATH_ROOT . '/logs/convertion_out.txt', "a"), 2 => array("file", JPATH_ROOT . '/logs/convertion_err.txt', "a"));
 
-		$_ext    = pathinfo($src,PATHINFO_EXTENSION);
-		$command = sprintf('%s -i "%s" %s "%s"',
-			$this->params->get('params.command', 'ffmpeg'), $src, $codec, str_replace('.' . $_ext, '.' . $ext, $src));
+		$dest    = substr($src, 0, -strlen(pathinfo($src, PATHINFO_EXTENSION))) . $ext;
+		$command = escapeshellcmd((string) $this->params->get('params.command', 'ffmpeg'))
+			. ' -i ' . escapeshellarg($src)
+			. ' ' . implode(' ', array_map('escapeshellarg', $codec))
+			. ' ' . escapeshellarg($dest);
 
-		$p = proc_open($command, $descriptorspec, $pipes,\Joomla\Filesystem\Path::clean(JPATH_ROOT . DIRECTORY_SEPARATOR . \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck')->get('general_upload')));
-		proc_close($p);
+		$p = proc_open($command, $descriptorspec, $pipes, \Joomla\Filesystem\Path::clean(JPATH_ROOT . DIRECTORY_SEPARATOR . \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck')->get('general_upload')));
+		if(is_resource($p))
+		{
+			proc_close($p);
+		}
 	}
 
 	/**

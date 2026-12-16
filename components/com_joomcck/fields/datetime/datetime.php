@@ -14,6 +14,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/cdate.php';
 
 class JFormFieldCDatetime extends CFormField
 {
+
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('getCalendarEvents')
+		));
+	}
+
 	public $format;
 	public $filter_format;
 	public $is_range;
@@ -596,8 +608,8 @@ class JFormFieldCDatetime extends CFormField
         $section        = ItemsStore::getSection($this->request->getInt('section_id'));
         $model          = MModelBase::getInstance('Records', 'JoomcckModel');
         $model->section = $section;
-        $model->section->params->set('general.show_past_records', 1);
-        $model->section->params->set('general.show_future_records', 1);
+        // The section's own "show future / past records" settings apply here too
+        // (they were forced on, so scheduled and expired records showed to everyone).
 
         $model->_id_limit = $ids;
 
@@ -651,6 +663,15 @@ class JFormFieldCDatetime extends CFormField
             }
             unset($event['fields']);
         }
+        unset($event);
+
+        // Only what the calendar draws. The full record row used to be returned,
+        // including access_key (guest edit key), ip, fieldsdata and params.
+        $keep = array('id', 'title', 'url', 'class', 'start', 'end');
+        foreach ($list as &$event) {
+            $event = array_intersect_key($event, array_flip($keep));
+        }
+        unset($event);
 
         return $list;
     }

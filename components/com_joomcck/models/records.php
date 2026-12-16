@@ -183,6 +183,11 @@ class JoomcckModelRecords extends MModelList
 
 	public function getListQuery()
 	{
+		// Make sure the model state exists (runs populateState once). Callers that build
+		// the query directly without going through getItems() first (the calendar's
+		// getCalendarEvents, the geo map markers list) crashed on $this->state->get().
+		$this->getState();
+
 		$app       = \Joomla\CMS\Factory::getApplication();
 		$db        = $this->getDbo();
 		$user      = \Joomla\CMS\Factory::getApplication()->getIdentity();
@@ -651,6 +656,16 @@ class JoomcckModelRecords extends MModelList
 		$isme         = ((int)$user_id === (int)$user->get('id', NULL) && $user_id);
 		$filters      = TRUE;
 		$include_lang = TRUE;
+
+		// Lists of private records are only for the user's own list. The records view
+		// redirects anyone else away (views/records/view.html.php), but field calls
+		// that build their list from this model directly (calendar events, map
+		// markers) used to honour view_what=unpublished|hidden|expired from any
+		// visitor, listing unpublished records to guests.
+		if(in_array($view_what, array('unpublished', 'hidden', 'expired'), TRUE) && !$isme)
+		{
+			$view_what = NULL;
+		}
 
 		if($app->getUserState('com_joomcck.skip_record'))
 		{

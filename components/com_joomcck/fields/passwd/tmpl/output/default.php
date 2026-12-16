@@ -22,7 +22,7 @@ function ajax_getPasswd<?php echo $this->id;?>()
 		dataType:'json',
 		data:{
 			field_id: <?php echo $this->id;?>,
-			func: "_md5_decrypt",
+			func: "onShowPassword",
 			field: "passwd",
 			record_id: <?php echo $record->id;?>
 		}
@@ -32,7 +32,7 @@ function ajax_getPasswd<?php echo $this->id;?>()
 			alert(json.error);
 			return;
 		}
-		jQuery("#field_val<?php echo $this->id;?>").html(json.result);
+		jQuery("#field_val<?php echo $this->id;?>").text(json.result);
 		setTimeout(function(){jQuery("#field_val<?php echo $this->id;?>").html('<?php echo $this->value; ?>')}, 10000);
 	});
 }

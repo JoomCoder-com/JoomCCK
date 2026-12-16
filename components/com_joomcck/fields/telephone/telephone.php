@@ -12,6 +12,18 @@ require_once JPATH_ROOT. '/components/com_joomcck/library/php/fields/joomcckfiel
 
 class JFormFieldCTelephone extends CFormField
 {
+
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('onGetCountriesCode', 'onFilterData')
+		));
+	}
+
 	public function getInput()
 	{
 		$document = \Joomla\CMS\Factory::getDocument();
@@ -226,38 +238,39 @@ class JFormFieldCTelephone extends CFormField
 
 	public function onFilterData($post, $record)
 	{
+		// Suggestions from THIS field only (the field type used to come from the
+		// request, so any field type's values could be listed), on records the
+		// caller may see. Also fixes the PHP 8 fatal on $data[$k]->value.
 		$db = \Joomla\CMS\Factory::getDbo();
-		$q = $this->request->get('q');
-		$q = $db->escape($q);
+		$q  = (string) $this->request->get('q');
 
-		$field = $this->request->get('field');
-		$section = $this->request->get('section');
-		$where = "REPLACE(field_value, '.', '' ) LIKE " . $db->quote('%' . $db->escape($q, true) . '%', false) . " AND type_id = " . (int)$this->type_id . " AND section_id = " . (int)$section . " AND field_type = " . $db->quote($field);
 		$query = $db->getQuery(true);
-		$query->select("*, COUNT(record_id) as num");
+		$query->select('field_value, COUNT(record_id) as num');
 		$query->from('#__js_res_record_values');
-		$query->where($where);
-		$db->setQuery($query);
-		$result = $db->loadObjectList();
-		if(!$result[0]->id)
+		$query->where("REPLACE(field_value, '.', '') LIKE " . $db->quote('%' . $db->escape($q, true) . '%', false));
+		$query->where('field_key = ' . $db->quote((string) $this->key));
+		if($section = $this->request->getInt('section'))
 		{
-			$result = array();
+			$query->where('section_id = ' . (int) $section);
 		}
+		$query->where($this->visibleRecordsCondition());
+		$query->group('field_value');
+		$db->setQuery($query, 0, 10);
+		$result = (array) $db->loadObjectList();
+
 		$data = array();
-		foreach($result as $k => $val)
+		foreach($result as $val)
 		{
-			//$data[$k]->label = $val->field_value;
-			$data[$k]->value = $val->field_value;
 			$vals = explode('.', $val->field_value);
 			ArrayHelper::clean_r($vals);
-			$value['country'] = @$vals[0];
-			$value['region'] = @$vals[1];
-			$value['tel'] = @$vals[2];
-			$value['ext'] = @$vals[3];
+			$value = array('country' => @$vals[0], 'region' => @$vals[1], 'tel' => @$vals[2], 'ext' => @$vals[3]);
 
-			$data[$k]->value = $val->field_value;
- 			$data[$k]->label .= $this->_getFormated($value).($this->params->get('params.filter_show_number') ? " <span class=\"badge\">{$val->num}</span>" : '');
+			$item        = new \stdClass();
+			$item->value = $val->field_value;
+			$item->label = $this->_getFormated($value) . ($this->params->get('params.filter_show_number') ? ' <span class="badge">' . (int) $val->num . '</span>' : '');
+			$data[]      = $item;
 		}
+
 		return $data;
 	}
 

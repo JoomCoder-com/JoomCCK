@@ -16,6 +16,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckfie
 
 class JFormFieldCImage extends CFormField
 {
+
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('deleteImage')
+		));
+	}
+
 	public static $loaded = FALSE;
 	public $directory;
 	public $script_loaded;
@@ -342,6 +354,17 @@ class JFormFieldCImage extends CFormField
 		$record_table = \Joomla\CMS\Table\Table::getInstance('Record', 'JoomcckTable');
 
 		$files_table->load(array('fullpath' => $file));
+
+		// Only the uploader (unsaved upload) or someone who may edit the record the
+		// image belongs to, with the CSRF token. Before, any visitor could delete
+		// any uploaded file by path.
+		if(!FieldDispatch::checkToken() || !$this->canManageFile($files_table))
+		{
+			echo json_encode(array('success' => 0, 'error' => \Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR')));
+			\Joomla\CMS\Factory::getApplication()->close();
+
+			return;
+		}
 
 		$record_table->load($files_table->record_id);
 		$type   = ItemsStore::getType($files_table->type_id);

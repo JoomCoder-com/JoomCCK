@@ -168,72 +168,39 @@ class JoomcckViewElements extends MViewBase
 	}
 	private function _field($tpl)
 	{
-		$app = \Joomla\CMS\Factory::getApplication();
+		$app        = \Joomla\CMS\Factory::getApplication();
 		$section_id = $app->input->get('section_id');
-		$func = $app->input->get('func');
-		$id = $app->input->getInt('id');
-		$record_id = $app->input->getInt('record');
-		$params = $app->input->post;
+		$func       = $app->input->get('func');
 
-		if(! $id)
+		// Shared gate: field published, method public & allow-listed for the
+		// 'elements' dispatcher, and record/field access. Before GHSA-3q68-fh9w-c9m9
+		// this view had NO access check at all, so a guest could read any record's
+		// field values (e.g. a passwd field's plaintext) by id.
+		try
 		{
-			throw new Exception( \Joomla\CMS\Language\Text::_('AJAX_NOFIELDID'),500);
+			$gate = FieldDispatch::resolve(
+				$app->input->getInt('id'),
+				$func,
+				$app->input->getInt('record'),
+				'elements'
+			);
+		}
+		catch (\Throwable $e)
+		{
+			$code = $e->getCode() ?: 500;
 
+			throw new Exception($e->getMessage(), $code);
 		}
 
-		\Joomla\CMS\Table\Table::addIncludePath(JPATH_COMPONENT_ADMINISTRATOR . 'tables/field.php');
-		$field_table = \Joomla\CMS\Table\Table::getInstance('Field', 'JoomcckTable');
-		$field_table->load($id);
-		$field_path =  JPATH_ROOT . '/components/com_joomcck/fields' . DIRECTORY_SEPARATOR . $field_table->field_type . DIRECTORY_SEPARATOR . $field_table->field_type . '.php';
-		if(! is_file($field_path))
-		{
-			throw new Exception( \Joomla\CMS\Language\Text::_('AJAX_FIELDNOTFOUND'),500);
+		$fieldclass = $gate['fieldclass'];
+		$record     = $gate['record'];
 
-		}
-
-		if(! $func)
-		{
-			throw new Exception( \Joomla\CMS\Language\Text::_('AJAX_NOFUNCNAME'),500);
-
-		}
-
-		require_once $field_path;
-
-		$default = array();
-		$record = null;
-		if($record_id)
-		{
-			$record_model = MModelBase::getInstance('Record', 'JoomcckModel');
-			$record = $record_model->getItem($record_id);
-			$values = json_decode($record->fields, TRUE);
-			$default = @$values[$id];
-		}
 		$section = null;
 		if($section_id)
 		{
 			$section = ItemsStore::getSection($section_id);
 		}
 
-		$classname = 'JFormFieldC' . ucfirst($field_table->field_type);
-		if(! class_exists($classname))
-		{
-			throw new Exception( \Joomla\CMS\Language\Text::_('CCLASSNOTFOUND'),500);
-
-		}
-
-		$fieldclass = new $classname($field_table, $default);
-
-		if(! method_exists($fieldclass, $func))
-		{
-			throw new Exception( \Joomla\CMS\Language\Text::_('AJAX_METHODNOTFOUND').$func,500);
-
-		}
-		// GHSA-whf2-8p4w-v6xv: the field class decides whether $func may be reached
-		// through this public dispatcher (blocks record-pipeline hooks by default).
-		if(!$fieldclass->isDispatchable($func))
-		{
-			throw new Exception(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 403);
-		}
 		$this->context = $fieldclass->$func($record, $section);
 
 		parent::display($tpl);

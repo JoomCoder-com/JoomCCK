@@ -18,6 +18,19 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckfie
 class JFormFieldCEmail extends CFormField
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('onFilterData'),
+			'elements' => array('_getForm')
+		));
+	}
+
+
 	public $author;
 	public $url;
 	public $url_form;
@@ -455,6 +468,15 @@ class JFormFieldCEmail extends CFormField
 
 	public function onFilterData()
 	{
+		// Addresses are only suggested to users the field shows addresses to
+		// ("view e-mail" level), and only from records they may see. Before, every
+		// stored address of the field leaked to anyone, unpublished records included.
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		if(!in_array($this->params->get('params.view_mail', 1), $user->getAuthorisedViewLevels()))
+		{
+			return array();
+		}
+
 		$db = \Joomla\CMS\Factory::getDbo();
 
 		$q = $this->request->get('q');
@@ -466,6 +488,7 @@ class JFormFieldCEmail extends CFormField
 		$query->from('#__js_res_record_values');
 		$query->where("field_key = " . $db->quote($this->key));
 		$query->where("field_value LIKE " . $db->quote('%' . $db->escape($q, true) . '%', false));
+		$query->where($this->visibleRecordsCondition());
 		$query->group('field_value');
 		$db->setQuery($query, 0, 10);
 		$result = $db->loadObjectList();

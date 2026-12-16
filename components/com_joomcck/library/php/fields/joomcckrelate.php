@@ -26,6 +26,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/api.php';
 #[\AllowDynamicProperties]
 class  CFormFieldRelate extends CFormField
 {
+
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('onGetList', 'onAttachExisting')
+		));
+	}
+
 	public $isFilter = FALSE;
 	public $user_strict = TRUE;
 

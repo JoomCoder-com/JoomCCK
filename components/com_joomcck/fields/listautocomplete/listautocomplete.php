@@ -15,6 +15,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomccksel
 class JFormFieldCListautocomplete extends CFormFieldSelectable
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('onGetSqlValues')
+		));
+	}
+
+
 	public function getInput()
 	{
 
@@ -81,6 +93,16 @@ class JFormFieldCListautocomplete extends CFormFieldSelectable
 
 	public function onGetSqlValues($post)
 	{
+		// The option list feeds the record form: only for users who may fill in
+		// this field (submit or edit access). It runs the administrator's SQL.
+		$levels = \Joomla\CMS\Factory::getApplication()->getIdentity()->getAuthorisedViewLevels();
+		if(!in_array($this->params->get('core.field_submit_access', 1), $levels) && !in_array($this->params->get('core.field_edit_access', 1), $levels))
+		{
+			$this->setError(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'));
+
+			return array();
+		}
+
 		if ($this->params->get('params.sql_source'))
 		{
 			$db   = \Joomla\CMS\Factory::getDbo();

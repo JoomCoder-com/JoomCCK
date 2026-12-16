@@ -31,40 +31,121 @@ class CFormField extends \Joomla\CMS\Form\FormField{
 	);
 
 	/**
-	 * Optional strict allow-list. When a field type declares a non-empty list, the
-	 * dispatchers enforce default-deny: ONLY these methods may be called through the
-	 * public field dispatchers. Leave empty to fall back to the pipeline-hook
-	 * blacklist above (the safe default that keeps every existing field AJAX call and
-	 * the payment IPN callbacks working without per-field enumeration).
+	 * Strict per-dispatcher allow-list of the methods this field type exposes to the
+	 * public field dispatchers, keyed by dispatcher ('ajax' = task=ajax.field_call,
+	 * 'call' = task=field.call, 'elements' = view=elements&layout=field). The base
+	 * exposes nothing: a field type opts in by overriding dispatchWhitelist() and
+	 * merging its own methods onto parent::dispatchWhitelist(). An empty list means
+	 * deny, so a method is reachable only where a real front-end caller needs it.
+	 * This replaces the earlier blacklist-only default (GHSA-whf2-8p4w-v6xv), which
+	 * left every other public method callable (GHSA-3q68-fh9w-c9m9 and siblings).
 	 *
-	 * @var string[] method names (case-insensitive)
+	 * @return  array  ['ajax'=>string[], 'call'=>string[], 'elements'=>string[]]
 	 */
-	protected static $dispatchWhitelist = array();
+	protected function dispatchWhitelist()
+	{
+		// Payment gateway callbacks (PayPal IPN / adaptive, 2Checkout return) reach the
+		// field through task=field.call. They stay open for every field so a site whose
+		// JoomCCK Extended is older than its core keeps receiving payments; the gateway
+		// check inside these methods is their security boundary, as before.
+		return array('ajax' => array(), 'call' => array('onReceivePayment', 'onAdaptivePayment'), 'elements' => array());
+	}
 
 	/**
 	 * Policy check used by the public field dispatchers: may $func be invoked on this
-	 * field via an anonymous frontend request? The field class owns this decision, so
-	 * a field can tighten it (declare $dispatchWhitelist) without touching the
-	 * dispatchers. GHSA-whf2-8p4w-v6xv.
+	 * field through $dispatcher by the current (possibly anonymous) request? Deny by
+	 * default; the field class owns the allow-list. The pipeline-hook blacklist stays
+	 * as a backstop so a save/delete hook can never be reached even if mis-listed.
 	 *
 	 * @param   string  $func
+	 * @param   string  $dispatcher  'ajax' | 'call' | 'elements'
 	 * @return  bool
 	 */
-	public function isDispatchable($func)
+	public function isDispatchable($func, $dispatcher = 'ajax')
 	{
 		$func = strtolower((string) $func);
 
-		if ($func === '')
+		if ($func === '' || strncmp($func, '__', 2) === 0)
 		{
 			return false;
 		}
 
-		if (!empty(static::$dispatchWhitelist))
+		if (in_array($func, static::$dispatchBlacklist, true))
 		{
-			return in_array($func, array_map('strtolower', static::$dispatchWhitelist), true);
+			return false;
 		}
 
-		return !in_array($func, static::$dispatchBlacklist, true);
+		$allowed = $this->dispatchWhitelist();
+		$list    = isset($allowed[$dispatcher]) ? array_map('strtolower', (array) $allowed[$dispatcher]) : array();
+
+		return in_array($func, $list, true);
+	}
+
+	/**
+	 * May the current user change or delete this uploaded file (a #__js_res_files
+	 * row) through a field method? The file must belong to this field, and either
+	 * be attached to a record the user may edit, or be an upload not attached yet
+	 * that this user made (guests: same IP, as recorded by JoomcckTableFiles).
+	 * Used by deleteImage / onMakeDefault / onSaveDetails, which used to act on any
+	 * file id or path a visitor sent.
+	 *
+	 * @param   object  $file  a loaded files row (JoomcckTableFiles or stdClass)
+	 * @return  bool
+	 */
+	protected function canManageFile($file)
+	{
+		if(empty($file->id) || (int) $file->field_id !== (int) $this->id)
+		{
+			return false;
+		}
+
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+
+		if((int) $file->record_id > 0)
+		{
+			$record = \Joomla\CMS\Table\Table::getInstance('Record', 'JoomcckTable');
+			if(!$record->load((int) $file->record_id))
+			{
+				return false;
+			}
+
+			$type    = ItemsStore::getType($record->type_id);
+			$section = ItemsStore::getSection($record->section_id);
+
+			return $type && $section && MECAccess::allowEdit($record, $type, $section);
+		}
+
+		if($user->get('id'))
+		{
+			return (int) $file->user_id === (int) $user->get('id');
+		}
+
+		return (int) $file->user_id === 0 && !empty($file->ip) && $file->ip === \Joomla\CMS\Factory::getApplication()->input->server->getString('REMOTE_ADDR');
+	}
+
+	/**
+	 * SQL condition limiting a #__js_res_record_values query to records the current
+	 * user may see in a list: published, not hidden or archived, in one of their
+	 * access levels (or their own), already started and not expired. Used by the
+	 * filter/autocomplete value lists, which used to suggest values taken from
+	 * unpublished and access-restricted records as well.
+	 *
+	 * @param   string  $column  the record id column of the values query
+	 * @return  string
+	 */
+	protected function visibleRecordsCondition($column = 'record_id')
+	{
+		$db     = \Joomla\CMS\Factory::getDbo();
+		$user   = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$levels = array_map('intval', $user->getAuthorisedViewLevels()) ?: array(1);
+		$now    = $db->quote(\Joomla\CMS\Factory::getDate()->toSql());
+
+		$own = $user->get('id') ? ' OR vr.user_id = ' . (int) $user->get('id') : '';
+
+		return $column . ' IN (SELECT vr.id FROM #__js_res_record AS vr WHERE vr.published = 1 AND vr.hidden = 0 AND vr.archive = 0'
+			. ' AND (vr.access IN (' . implode(',', $levels) . ')' . $own . ')'
+			. ' AND (vr.ctime IS NULL OR vr.ctime <= ' . $now . ')'
+			. " AND (vr.extime IS NULL OR vr.extime = '0000-00-00 00:00:00' OR vr.extime > " . $now . '))';
 	}
 
 	public $layoutFolder;

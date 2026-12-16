@@ -14,6 +14,18 @@ require_once JPATH_ROOT . '/components/com_joomcck/library/php/fields/joomcckfie
 class CFormFieldUpload extends CFormField
 {
 
+	/**
+	 * Methods the public field dispatchers may call on this field (see
+	 * CFormField::dispatchWhitelist(); everything else is denied).
+	 */
+	protected function dispatchWhitelist()
+	{
+		return array_merge_recursive(parent::dispatchWhitelist(), array(
+			'ajax' => array('onMakeDefault', 'onSaveDetails')
+		));
+	}
+
+
 	public $options;
 	public $upload;
 	public $subscriptions;
@@ -480,9 +492,17 @@ class CFormFieldUpload extends CFormField
         $app = \Joomla\CMS\Factory::getApplication();
         $db  = \Joomla\CMS\Factory::getDbo();
 
-        $record_id = $app->input->getInt('record_id', 0);
-        $field_id  = $app->input->getInt('field_id', 0);
-        $id        = $app->input->getInt('id', 0);
+        $id   = $app->input->getInt('id', 0);
+        $file = \Joomla\CMS\Table\Table::getInstance('Files', 'JoomcckTable');
+
+        // The file must be this field's and the user's to manage (see canManageFile);
+        // record and field come from the file row, not the request.
+        if (!FieldDispatch::checkToken() || !$id || !$file->load($id) || !$this->canManageFile($file)) {
+            return AjaxHelper::error(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'));
+        }
+
+        $record_id = (int) $file->record_id;
+        $field_id  = (int) $this->id;
 
         $sql = "UPDATE `#__js_res_files` SET `default` = 1 WHERE id = " . $id;
         $db->setQuery($sql);
@@ -523,8 +543,14 @@ class CFormFieldUpload extends CFormField
         $title       = CensorHelper::cleanText($app->input->getString('text'));
         $description = CensorHelper::cleanText($app->input->getString('descr', $default = null, $hash = 'default', $type = 'none', $mask = 4));
 
-        $record_id = $app->input->getInt('record_id', 0);
-        $field_id  = $app->input->getInt('field_id', 0);
+        $file = \Joomla\CMS\Table\Table::getInstance('Files', 'JoomcckTable');
+
+        if (!FieldDispatch::checkToken() || !$id || !$file->load($id) || !$this->canManageFile($file)) {
+            return AjaxHelper::error(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'));
+        }
+
+        $record_id = (int) $file->record_id;
+        $field_id  = (int) $this->id;
 
         if ($record_id && $field_id) {
             $record_table = \Joomla\CMS\Table\Table::getInstance('Record', 'JoomcckTable');
@@ -550,7 +576,7 @@ class CFormFieldUpload extends CFormField
 
         }
         $db = \Joomla\CMS\Factory::getDbo();
-        $db->setQuery("UPDATE `#__js_res_files` SET title = '" . $db->escape(htmlentities($title, ENT_QUOTES, 'UTF-8')) . "', description = '" . $db->escape(htmlentities($description, ENT_QUOTES, 'UTF-8')) . "' WHERE id = {$id}");
+        $db->setQuery("UPDATE `#__js_res_files` SET title = '" . $db->escape(htmlentities($title, ENT_QUOTES, 'UTF-8')) . "', description = '" . $db->escape(htmlentities($description, ENT_QUOTES, 'UTF-8')) . "' WHERE id = " . (int) $id);
 
         if (!$db->execute()) {
             AjaxHelper::error('DB save error');
@@ -590,7 +616,7 @@ class CFormFieldUpload extends CFormField
 
     }
     $db = \Joomla\CMS\Factory::getDbo();
-    $db->setQuery("UPDATE #__js_res_files SET title = '" . $db->escape($text) . "' WHERE id = {$id}");
+    $db->setQuery("UPDATE #__js_res_files SET title = '" . $db->escape($text) . "' WHERE id = " . (int) $id);
 
     if (!$db->execute()) {
     AjaxHelper::error('DB save error');
@@ -629,7 +655,7 @@ class CFormFieldUpload extends CFormField
 
     }
     $db = \Joomla\CMS\Factory::getDbo();
-    $db->setQuery("UPDATE #__js_res_files SET description = '{$text}' WHERE id = {$id}");
+    $db->setQuery("UPDATE #__js_res_files SET description = '{$text}' WHERE id = " . (int) $id);
 
     if (!$db->execute()) {
     AjaxHelper::error('DB save error');

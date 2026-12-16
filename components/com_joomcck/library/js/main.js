@@ -893,7 +893,7 @@ var _gaq = _gaq || [];
 
 	};
 
-	Joomcck.field_call_url =  Joomla.getOptions('system.paths').rootFull+'index.php?option=com_joomcck&task=ajax.field_call&tmpl=component';
+	Joomcck.field_call_url =  Joomla.getOptions('system.paths').rootFull+'index.php?option=com_joomcck&task=ajax.field_call&tmpl=component&<?php echo \Joomla\CMS\Session\Session::getFormToken(); ?>=1';
 
 
 
