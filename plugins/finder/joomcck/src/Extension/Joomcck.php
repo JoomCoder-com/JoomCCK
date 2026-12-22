@@ -748,6 +748,26 @@ final class Joomcck extends Adapter implements SubscriberInterface
     }
 
     /**
+     * Method to get the number of content items available to index.
+     *
+     * The list query is grouped by record, so the parent's COUNT(*) on it returns the size of
+     * the first group instead of the number of records, and indexing stopped after one batch.
+     *
+     * @return  integer  The number of content items available to index.
+     *
+     * @since   6.4.7
+     */
+    protected function getContentCount()
+    {
+        $db    = $this->getDatabase();
+        $query = $db->createQuery()
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__js_res_record'));
+
+        return (int) $db->setQuery($query)->loadResult();
+    }
+
+    /**
      * Method to get the SQL query used to retrieve the list of content items.
      *
      * @param   mixed  $query  A DatabaseQuery object or null.

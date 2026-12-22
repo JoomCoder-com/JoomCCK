@@ -32,7 +32,8 @@ class JoomcckModelRecord extends MModelItem
 		// Initialise variables.
 		$pk = (!empty($pk)) ? $pk : (int)$this->getState('com_joomcck.record.id');
 
-		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		// The command line (finder:index) has no user: treat it as a guest.
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity() ?: new \Joomla\CMS\User\User();
 
 		if(isset($this->_item[$pk]))
 		{
@@ -83,7 +84,7 @@ class JoomcckModelRecord extends MModelItem
 				else
 				{
 					// For guests based on IP
-					$ip = $db->quote($_SERVER['REMOTE_ADDR']);
+					$ip = $db->quote($_SERVER['REMOTE_ADDR'] ?? '');
 					$query->select("CASE 
                     WHEN (SELECT id FROM #__js_res_hits WHERE record_id = r.id AND ip = " . $ip . " LIMIT 1) IS NULL 
                         THEN (CASE WHEN r.ctime >= " . $cutoffDate . " THEN 1 ELSE 0 END)
