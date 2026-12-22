@@ -46,6 +46,11 @@ class pkg_joomcckInstallerScript
 	 */
 	public function postflight($type, $parent)
 	{
+		if ($type !== 'uninstall')
+		{
+			$this->normalisePackageElement();
+		}
+
 		$app = Factory::getApplication();
 
 		// don't enable plugins if action type is update
@@ -76,5 +81,41 @@ class pkg_joomcckInstallerScript
 			$application->enqueueMessage('Failed to Enable plugins som plugins', 'error');
 		}
 
+	}
+
+	/**
+	 * Up to 6.4.6 the package was called "JoomCCK". On Linux, Joomla then looks for its manifest as
+	 * pkg_JoomCCK.xml while the file is pkg_joomcck.xml, so it could not be uninstalled.
+	 *
+	 * @return void
+	 *
+	 * @since  6.4.7
+	 */
+	private function normalisePackageElement()
+	{
+		try
+		{
+			$db    = Factory::getDbo();
+			$query = $db->getQuery(true)
+				->update($db->quoteName('#__extensions'))
+				->set($db->quoteName('element') . ' = ' . $db->quote('pkg_joomcck'))
+				->where($db->quoteName('type') . ' = ' . $db->quote('package'))
+				->where('LOWER(' . $db->quoteName('element') . ') = ' . $db->quote('pkg_joomcck'));
+			$db->setQuery($query)->execute();
+
+			// On a case-insensitive file system both names are the same folder: delete the old one
+			// only when the listing shows two folders.
+			$packages = JPATH_MANIFESTS . '/packages';
+			$entries  = is_dir($packages) ? (scandir($packages) ?: []) : [];
+
+			if (in_array('JoomCCK', $entries, true) && in_array('joomcck', $entries, true))
+			{
+				\Joomla\Filesystem\Folder::delete($packages . '/JoomCCK');
+			}
+		}
+		catch (\Throwable $e)
+		{
+			\Joomla\CMS\Log\Log::add('JoomCCK: could not fix the package name: ' . $e->getMessage(), \Joomla\CMS\Log\Log::WARNING, 'jerror');
+		}
 	}
 }

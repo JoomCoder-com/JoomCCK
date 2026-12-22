@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <extension type="package" version="3.4" method="upgrade">
     <name>JoomCCK</name>
-    <packagename>JoomCCK</packagename>
+    <packagename>joomcck</packagename>
     <version>##VERSION##</version>
     <url>https://www.joomcoder.com</url>
     <creationDate>27/03/2023</creationDate>
