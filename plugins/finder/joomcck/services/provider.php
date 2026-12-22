@@ -16,6 +16,7 @@ use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
+use Joomla\Event\DispatcherInterface;
 
 // Manually load the class until namespace is registered in autoloader
 require_once \dirname(__DIR__) . '/src/Extension/Joomcck.php';
@@ -37,9 +38,15 @@ return new class () implements ServiceProviderInterface {
         $container->set(
             PluginInterface::class,
             function (Container $container) {
-                $plugin = new Joomcck(
-                    (array) PluginHelper::getPlugin('finder', 'joomcck')
-                );
+                $config = (array) PluginHelper::getPlugin('finder', 'joomcck');
+
+                // Joomla 5 and later take the config alone; Joomla 4 takes the dispatcher first, by reference.
+                if (version_compare(JVERSION, '5.0', '>=')) {
+                    $plugin = new Joomcck($config);
+                } else {
+                    $dispatcher = $container->get(DispatcherInterface::class);
+                    $plugin     = new Joomcck($dispatcher, $config);
+                }
 
                 $plugin->setApplication(Factory::getApplication());
                 $plugin->setDatabase($container->get(DatabaseInterface::class));

@@ -11,7 +11,6 @@
 namespace Joomla\Plugin\Finder\Joomcck\Extension;
 
 use Joomla\CMS\Component\ComponentHelper;
-use Joomla\CMS\Event\Finder as FinderEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Router\Route;
 use Joomla\Component\Finder\Administrator\Indexer\Adapter;
@@ -21,6 +20,7 @@ use Joomla\Component\Finder\Administrator\Indexer\Result;
 use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Database\ParameterType;
 use Joomla\Database\QueryInterface;
+use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
 
@@ -110,13 +110,38 @@ final class Joomcck extends Adapter implements SubscriberInterface
      */
     public static function getSubscribedEvents(): array
     {
-        return array_merge(parent::getSubscribedEvents(), [
+        // The first four are handled by the Adapter class, which only lists them itself since Joomla 5.
+        return [
+            'onBeforeIndex'               => 'onBeforeIndex',
+            'onBuildIndex'                => 'onBuildIndex',
+            'onFinderGarbageCollection'   => 'onFinderGarbageCollection',
+            'onStartIndex'                => 'onStartIndex',
             'onFinderCategoryChangeState' => 'onFinderCategoryChangeState',
             'onFinderChangeState'         => 'onFinderChangeState',
             'onFinderAfterDelete'         => 'onFinderAfterDelete',
             'onFinderBeforeSave'          => 'onFinderBeforeSave',
             'onFinderAfterSave'           => 'onFinderAfterSave',
-        ]);
+        ];
+    }
+
+    /**
+     * Read an event's values. Joomla 5 and later send an event class with getters, Joomla 4 a
+     * plain event with the values in the same order.
+     *
+     * @param   Event   $event    The event instance.
+     * @param   string  $getters  The getters of the Joomla 5 event class.
+     *
+     * @return  array
+     */
+    private function getEventValues(Event $event, string ...$getters): array
+    {
+        if (!method_exists($event, $getters[0])) {
+            return array_values($event->getArguments());
+        }
+
+        return array_map(static function ($getter) use ($event) {
+            return $event->$getter();
+        }, $getters);
     }
 
     /**
@@ -160,34 +185,35 @@ final class Joomcck extends Adapter implements SubscriberInterface
      * changed. This is fired when the item category is published or unpublished
      * from the list view.
      *
-     * @param   FinderEvent\AfterCategoryChangeStateEvent   $event  The event instance.
+     * @param   Event   $event  The event instance.
      *
      * @return  void
      *
      * @since   5.0.0
      */
-    public function onFinderCategoryChangeState(FinderEvent\AfterCategoryChangeStateEvent $event): void
+    public function onFinderCategoryChangeState(Event $event): void
     {
         // Handle JoomCCK category state changes
-        if ($event->getExtension() === 'com_joomcck') {
-            $this->joomcckCategoryStateChange($event->getPks(), $event->getValue());
+        [$extension, $pks, $value] = $this->getEventValues($event, 'getExtension', 'getPks', 'getValue');
+
+        if ($extension === 'com_joomcck') {
+            $this->joomcckCategoryStateChange($pks, $value);
         }
     }
 
     /**
      * Method to remove the link information for items that have been deleted.
      *
-     * @param   FinderEvent\AfterDeleteEvent   $event  The event instance.
+     * @param   Event   $event  The event instance.
      *
      * @return  void
      *
      * @since   5.0.0
      * @throws  \Exception on database error.
      */
-    public function onFinderAfterDelete(FinderEvent\AfterDeleteEvent $event): void
+    public function onFinderAfterDelete(Event $event): void
     {
-        $context = $event->getContext();
-        $table   = $event->getItem();
+        [$context, $table] = $this->getEventValues($event, 'getContext', 'getItem');
 
         if ($context === 'com_joomcck.record' || $context === 'com_joomcck.records') {
             $id = $table->id;
@@ -205,18 +231,16 @@ final class Joomcck extends Adapter implements SubscriberInterface
      * Smart Search after save content method.
      * Reindexes the link information for a record that has been saved.
      *
-     * @param   FinderEvent\AfterSaveEvent   $event  The event instance.
+     * @param   Event   $event  The event instance.
      *
      * @return  void
      *
      * @since   5.0.0
      * @throws  \Exception on database error.
      */
-    public function onFinderAfterSave(FinderEvent\AfterSaveEvent $event): void
+    public function onFinderAfterSave(Event $event): void
     {
-        $context = $event->getContext();
-        $row     = $event->getItem();
-        $isNew   = $event->getIsNew();
+        [$context, $row, $isNew] = $this->getEventValues($event, 'getContext', 'getItem', 'getIsNew');
 
         // Handle JoomCCK records
         if ($context === 'com_joomcck.record' || $context === 'com_joomcck.form') {
@@ -242,18 +266,16 @@ final class Joomcck extends Adapter implements SubscriberInterface
      * Smart Search before content save method.
      * This event is fired before the data is actually saved.
      *
-     * @param   FinderEvent\BeforeSaveEvent   $event  The event instance.
+     * @param   Event   $event  The event instance.
      *
      * @return  void
      *
      * @since   5.0.0
      * @throws  \Exception on database error.
      */
-    public function onFinderBeforeSave(FinderEvent\BeforeSaveEvent $event): void
+    public function onFinderBeforeSave(Event $event): void
     {
-        $context = $event->getContext();
-        $row     = $event->getItem();
-        $isNew   = $event->getIsNew();
+        [$context, $row, $isNew] = $this->getEventValues($event, 'getContext', 'getItem', 'getIsNew');
 
         // Handle JoomCCK records
         if ($context === 'com_joomcck.record' || $context === 'com_joomcck.form') {
@@ -275,17 +297,15 @@ final class Joomcck extends Adapter implements SubscriberInterface
      * from outside the edit screen. This is fired when the item is published,
      * unpublished, archived, or unarchived from the list view.
      *
-     * @param   FinderEvent\AfterChangeStateEvent   $event  The event instance.
+     * @param   Event   $event  The event instance.
      *
      * @return  void
      *
      * @since   5.0.0
      */
-    public function onFinderChangeState(FinderEvent\AfterChangeStateEvent $event): void
+    public function onFinderChangeState(Event $event): void
     {
-        $context = $event->getContext();
-        $pks     = $event->getPks();
-        $value   = $event->getValue();
+        [$context, $pks, $value] = $this->getEventValues($event, 'getContext', 'getPks', 'getValue');
 
         // Handle JoomCCK records
         if ($context === 'com_joomcck.record' || $context === 'com_joomcck.form') {
