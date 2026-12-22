@@ -52,7 +52,7 @@ class JoomcckViewGroup extends MViewBase
 		}
 		if($isNew)
 		{
-			$bar = JToolBar::getInstance();
+			$bar = \Joomla\CMS\Toolbar\Toolbar::getInstance();
 			$bar->appendButton('Custom', '<a class="btn btn-sm btn-light border" href="'.\Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&view=groups').'"><i class="icon-cancel "></i> '.\Joomla\CMS\Language\Text::_('JTOOLBAR_CANCEL').'</a>', 'cancel');
 		}
 		else

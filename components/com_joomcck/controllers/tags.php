@@ -59,7 +59,7 @@ class JoomcckControllerTags extends MControllerBase
 		}
 		else
 		{
-			throw new GenericDataException($model->_error_msg, 500);
+			throw new \Joomla\CMS\MVC\View\GenericDataException($model->_error_msg, 500);
 			$this->setRedirect('index.php?option=com_joomcck&view=tags');
 		}
 	}

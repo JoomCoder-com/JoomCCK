@@ -19,7 +19,7 @@ class JoomcckViewCompare extends MViewBase
 
 		if (! $app->input->getInt('section_id'))
 		{
-			throw new GenericDataException(\Joomla\CMS\Language\Text::_('CNOSECTION'), 500);
+			throw new \Joomla\CMS\MVC\View\GenericDataException(\Joomla\CMS\Language\Text::_('CNOSECTION'), 500);
 			return FALSE;
 		}
 

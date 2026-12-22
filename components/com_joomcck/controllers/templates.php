@@ -83,7 +83,7 @@ class JoomcckControllerTemplates extends MControllerForm
 
 			if($matches[1] == 'default')
 			{
-				throw new GenericDataException(\Joomla\CMS\Language\Text::_('C_MSG_DEAFULEUNINSTALL'), 500);
+				throw new \Joomla\CMS\MVC\View\GenericDataException(\Joomla\CMS\Language\Text::_('C_MSG_DEAFULEUNINSTALL'), 500);
 				unset($tmpls[$k]);
 			}
 		}

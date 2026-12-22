@@ -427,7 +427,16 @@ class JoomcckControllerImport extends MControllerAdmin
 				\Joomla\Filesystem\Folder::create($dir);
 			}
 
-			if(!JArchive::extract($upload, $dir))
+			try
+			{
+				$extracted = (new \Joomla\Archive\Archive(['tmp_path' => \Joomla\CMS\Factory::getApplication()->get('tmp_path')]))->extract($upload, $dir);
+			}
+			catch(\Exception $e)
+			{
+				$extracted = FALSE;
+			}
+
+			if(!$extracted)
 			{
 				$this->_error('CIMPORTCANNOTEXTRACT');
 			}

@@ -108,7 +108,14 @@ function parseXMLTemplateFile($path)
 
 		jimport('joomla.filesystem.archive');
 
-		$result = JArchive::extract( $archivename, $extractdir);
+		try
+		{
+			$result = (new \Joomla\Archive\Archive(['tmp_path' => \Joomla\CMS\Factory::getApplication()->get('tmp_path')]))->extract($archivename, $extractdir);
+		}
+		catch(\Exception $e)
+		{
+			$result = false;
+		}
 
 		if ( $result === false ) {
 			Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('C_MASG_TMPLEXTRACTFAIL'),'warning');

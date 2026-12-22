@@ -235,7 +235,7 @@ class JoomcckApi
 		if(!is_file($field_path))
 		{
 
-			throw new GenericDataException(implode(\Joomla\CMS\Language\Text::_('CERRNOFILEHDD')), 500);
+			throw new GenericDataException(\Joomla\CMS\Language\Text::_('CERRNOFILEHDD'), 500);
 
 
 			return;
@@ -256,7 +256,7 @@ class JoomcckApi
 		$classname = 'JFormFieldC' . ucfirst($field_table->field_type);
 		if(!class_exists($classname))
 		{
-			throw new GenericDataException(implode(\Joomla\CMS\Language\Text::_('CCLASSNOTFOUND')), 500);
+			throw new GenericDataException(\Joomla\CMS\Language\Text::_('CCLASSNOTFOUND'), 500);
 
 			return;
 		}
@@ -287,7 +287,7 @@ class JoomcckApi
 
 		if(!method_exists($fieldclass, $func))
 		{
-			throw new GenericDataException(implode(\Joomla\CMS\Language\Text::_('AJAX_METHODNOTFOUND')), 500);
+			throw new GenericDataException(\Joomla\CMS\Language\Text::_('AJAX_METHODNOTFOUND'), 500);
 
 			return;
 		}

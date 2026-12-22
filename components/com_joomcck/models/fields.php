@@ -93,7 +93,7 @@ class JoomcckModelFields extends MModelList
 		$id	.= ':'.$this->getState('list.direction');
 		if(\Joomla\CMS\Factory::getApplication()->input->get('skipfield'))
 		{
-			$id	.= ':'.J\Joomla\CMS\Factory::getApplication()->input->get('skipfield');
+			$id	.= ':'.\Joomla\CMS\Factory::getApplication()->input->get('skipfield');
 		}
 
 
