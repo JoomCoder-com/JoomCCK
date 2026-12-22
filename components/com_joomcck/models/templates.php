@@ -93,11 +93,30 @@ function parseXMLTemplateFile($path)
 	{
 		$app = \Joomla\CMS\Factory::getApplication();
 
-		$userfile = \Joomla\CMS\Factory::getApplication()->input->files->get('install_package', null, 'array');
+		$userfile = \Joomla\CMS\Factory::getApplication()->input->files->get('install_package', null, 'raw');
+
+		// 'raw' as in Joomla's own installer: other filters reject every ZIP with PHP files in it, so every
+		// template. Only Super Users reach this task (see the controller).
+		if(empty($userfile['tmp_name']) || strtolower(pathinfo($userfile['name'], PATHINFO_EXTENSION)) != 'zip')
+		{
+			Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('C_MASG_TMPLUPLOADFAIL'),'warning');
+			return false;
+		}
+
+		$userfile['name'] = \Joomla\Filesystem\File::makeSafe(basename($userfile['name']));
 		$tmp_dest 	= $app->getCfg('tmp_path'). DIRECTORY_SEPARATOR .$userfile['name'];
 		$tmp_src	= $userfile['tmp_name'];
 
-		if(!\Joomla\Filesystem\File::upload( $tmp_src, $tmp_dest ) ) {
+		try
+		{
+			$uploaded = \Joomla\Filesystem\File::upload($tmp_src, $tmp_dest, false, true);
+		}
+		catch(\Exception $e)
+		{
+			$uploaded = false;
+		}
+
+		if(!$uploaded) {
 			Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('C_MASG_TMPLUPLOADFAIL'),'warning');
 			return false;
 		}
@@ -118,6 +137,11 @@ function parseXMLTemplateFile($path)
 		}
 
 		if ( $result === false ) {
+			\Joomla\Filesystem\File::delete($archivename);
+			if(is_dir($extractdir))
+			{
+				\Joomla\Filesystem\Folder::delete($extractdir);
+			}
 			Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('C_MASG_TMPLEXTRACTFAIL'),'warning');
 			return false;
 		}
@@ -134,7 +158,6 @@ function parseXMLTemplateFile($path)
 			if($files)
 			{
 				foreach( $files as $file ) {
-					echo 'copy: '.$file.'-'.JoomcckTmplHelper::getTmplPath( $type ).strrchr($file, DIRECTORY_SEPARATOR).'<br />';
 					\Joomla\Filesystem\File::copy( $file, JoomcckTmplHelper::getTmplPath( $type ).strrchr($file, DIRECTORY_SEPARATOR) );
 				}
 			}

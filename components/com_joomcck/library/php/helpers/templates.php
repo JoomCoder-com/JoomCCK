@@ -11,7 +11,7 @@ defined('_JEXEC') or die;
 
 class JoomcckTmplHelper
 {
-	function getTmplTypes()
+	static public function getTmplTypes()
 	{
 		return array('itemlist', 'filters', 'comments', 'article', 'rating', 'articleform', 'categoryselect', 'category', 'user_menu');
 	}
