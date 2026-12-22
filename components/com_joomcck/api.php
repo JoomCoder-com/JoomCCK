@@ -10,6 +10,10 @@
 
 defined('_JEXEC') or die();
 
+// Plugins and the installer include this file without the component's entry point, so load the
+// Joomcck\ classes here: the helpers below start the "mint" plugins, which need them (#454).
+require_once __DIR__ . '/libraries/vendor/autoload.php';
+
 jimport('joomla.database.table');
 jimport('joomla.form.form');
 jimport('joomla.filesystem.file');
