@@ -197,7 +197,7 @@ $this->_filters = true;
                                         <span class="label"><?php echo $params->field; ?></span>
 									<?php endif; ?>
                                     <a href="<?php echo \Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&task=files.download&id=' . @$params->file->id . '&fid=' . $params->field_id . '&rid=' . $item->record_id) ?>">
-										<?php echo @$params->file->realname; ?></a>
+										<?php echo htmlspecialchars((string) (@$params->file->realname), ENT_QUOTES, 'UTF-8', false); ?></a>
                                 </small>
 							<?php endif; ?>
                         </td>

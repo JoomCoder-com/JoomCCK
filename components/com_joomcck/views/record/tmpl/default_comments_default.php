@@ -143,7 +143,7 @@ if($this->comment->rate > 10) $bc = 'bg-success';
 				<ul>
 					<?php foreach ($this->comment->attachment as $attach):?>
 						<li>
-							<a href="<?php echo $attach->url?>"><?php echo $attach->realname;?></a>
+							<a href="<?php echo $attach->url?>"><?php echo htmlspecialchars((string) ($attach->realname), ENT_QUOTES, 'UTF-8', false);?></a>
 							<?php if($this->type->params->get('comments.comments_attachment_hit')):?>
 								<span class="small"><b><?php echo Text::_('CHITS');?>:</b> <span style="color:purple"><?php echo $attach->hits;?></span></span>
 							<?php endif;?>

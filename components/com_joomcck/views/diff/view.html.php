@@ -35,6 +35,22 @@ class JoomcckViewDiff extends MViewBase
 			return;
 		}
 		
+		// Check before loading the version, so a refusal does not tell which versions exist.
+		$this->record  = ItemsStore::getRecord($record_id);
+		$this->section = ItemsStore::getSection($this->record->section_id);
+		$record_type   = ItemsStore::getType($this->record->type_id);
+
+		if(!MECAccess::allowRecordView($this->record, $record_type, $this->section)
+			|| !(MECAccess::allowCompare($this->record, $record_type, $this->section)
+				|| MECAccess::allowRollback($this->record, $record_type, $this->section)
+				|| MECAccess::allowAuditLog($this->section)))
+		{
+			\Joomla\CMS\Factory::getApplication()->setHeader('status', 403, TRUE);
+			\Joomla\CMS\Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 'warning');
+
+			return;
+		}
+
 		$item = $model->getItem($version, $record_id);
 		
 		if(!$item)
@@ -43,8 +59,6 @@ class JoomcckViewDiff extends MViewBase
 		}
 		$this->item = $item;
 
-		$this->record = ItemsStore::getRecord($record_id);
-		$this->section = ItemsStore::getSection($this->record->section_id);
 		$this->current_fields = json_decode($this->record->fields, true);
 		$this->version_fields = json_decode($item->record->fields, true);
 		$vers = MModelBase::getInstance('Auditversions', 'JoomcckModel');

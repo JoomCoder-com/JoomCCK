@@ -34,7 +34,7 @@ $descr = in_array($this->params->get('params.show_descr'), array( 3,  $this->cli
 		<tr>
 			<td width="1%"><?php echo $i+1;?></td>
 			<td>
-				<a <?php if($this->params->get('params.show_in_browser', 0)){ echo ' target="_blank" '; } ?> href="<?php echo $file->url;?>"><?php echo $file->title ? $file->title : $file->realname;?></a>
+				<a <?php if($this->params->get('params.show_in_browser', 0)){ echo ' target="_blank" '; } ?> href="<?php echo $file->url;?>"><?php echo htmlspecialchars((string) ($file->title ? $file->title : $file->realname), ENT_QUOTES, 'UTF-8', false);?></a>
 				<?php if($descr && $file->description):?>
 					<p><?php echo $file->description;?></p>
 				<?php endif;?>

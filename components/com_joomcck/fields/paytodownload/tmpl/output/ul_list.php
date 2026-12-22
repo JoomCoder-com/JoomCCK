@@ -17,7 +17,7 @@ $descr = in_array($this->params->get('params.show_descr'), array( 3,  $this->cli
 	<?php foreach ($this->files AS $file):?>
 		<li>
 			<a <?php if($this->params->get('params.show_in_browser', 0)){ echo ' target="_blank" '; } ?> href="<?php echo $file->url;?>">
-				<?php echo $file->title ? $file->title : $file->realname;?>
+				<?php echo htmlspecialchars((string) ($file->title ? $file->title : $file->realname), ENT_QUOTES, 'UTF-8', false);?>
 			</a>
 			<?php if($hits):?>
 				<b><?php echo \Joomla\CMS\Language\Text::_('CHITS');?>: <span style="color:purple"><?php echo (int)$file->hits?></span></b>

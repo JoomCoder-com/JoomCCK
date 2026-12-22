@@ -62,21 +62,29 @@ class JoomcckControllerAjax extends MControllerAdmin
 		$db    = \Joomla\CMS\Factory::getDbo();
 		$input = \Joomla\CMS\Factory::getApplication()->input;
 
-		if($input->get('id'))
+		$user  = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$q     = trim($input->getString('q', ''));
+
+		// Only signed-in users, only for a field that has mentions on, and only what they typed:
+		// never the whole user list.
+		$db->setQuery('SELECT params FROM `#__js_res_fields` WHERE published = 1 AND id = ' . (int) $input->getInt('id'));
+		$params = new \Joomla\Registry\Registry((string) $db->loadResult());
+
+		if(!$user->get('id') || !$params->get('params.mention') || $q === '')
 		{
-			$db->setQuery('SELECT params FROM `#__js_res_fields` WHERE id = ' . $input->getInt('id'));
-			$params = new \Joomla\Registry\Registry($db->loadResult());
-			if(!$params->get('params.mention'))
-			{
-				return;
-			}
+			header('Content-Type: application/json');
+			echo '[]';
+			\Joomla\CMS\Factory::getApplication()->close();
 		}
 
-		$searchTerm = $db->quote('%' . $db->escape($input->getString('q', ''), true) . '%', false);
+		$searchTerm = $db->quote('%' . $db->escape($q, true) . '%', false);
 		$query = $db->getQuery(true)
 			->select($db->quoteName(['name', 'username']))
 			->from($db->quoteName('#__users'))
-			->where($db->quoteName('username') . ' LIKE ' . $searchTerm . ' OR ' . $db->quoteName('name') . ' LIKE ' . $searchTerm);
+			->where($db->quoteName('block') . ' = 0')
+			->where('(' . $db->quoteName('username') . ' LIKE ' . $searchTerm . ' OR ' . $db->quoteName('name') . ' LIKE ' . $searchTerm . ')')
+			->order($db->quoteName('name'))
+			->setLimit(10);
 		$db->setQuery($query);
 		$list = $db->loadObjectList();
 

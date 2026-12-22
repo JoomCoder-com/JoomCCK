@@ -409,7 +409,7 @@ class JFormFieldCGallery extends CFormFieldUpload
 			{
 				$url_to_original = sprintf('%s/index.php?option=com_joomcck&task=files.show&id=%d&user_id='.$this->record->user_id.'&fldr=gallery'.$f_key.'&file_key=%s&tmpl=component', \Joomla\CMS\Uri\Uri::root(TRUE), $file['id'], $key);
 			}
-			$out[] = sprintf($patern_img, $url, $file['realname'], $url_to_original, $url);
+			$out[] = sprintf($patern_img, $url, htmlspecialchars($file['realname'], ENT_QUOTES, 'UTF-8', false), $url_to_original, $url);
 		}
 
 		$result['text']  = implode('', $out);

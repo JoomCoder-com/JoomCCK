@@ -152,7 +152,7 @@ endif;
 		});
 	</script>
 <?php endif; ?>
-<?php if($this->params->get('params.mention')): ?>
+<?php if($this->params->get('params.mention') && \Joomla\CMS\Factory::getApplication()->getIdentity()->get('id')): ?>
 	<?php
 	\Joomla\CMS\Factory::getDocument()->addStyleSheet(\Joomla\CMS\Uri\Uri::root(TRUE) . '/media/com_joomcck/vendors/At.js/dist/css/jquery.atwho.min.css');
 	\Joomla\CMS\Factory::getDocument()->addScript(\Joomla\CMS\Uri\Uri::root(TRUE) . '/media/com_joomcck/vendors/At.js/dist/js/jquery.atwho.min.js');
@@ -163,9 +163,16 @@ endif;
 			$("#field_<?php echo $this->id;?>").atwho({
 				at: '@',
 				limit: 10,
-				data: '<?php echo \Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&task=ajax.usermention', FALSE);  ?>',
 				dispayTpl: "<li>${name} <small>${username}</small></li>",
-				insertTpl: ':${name}:'
+				insertTpl: ':${name}:',
+				callbacks: {
+					remoteFilter: function(query, callback) {
+						if (!query) {
+							return callback([]);
+						}
+						$.getJSON('<?php echo \Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&task=ajax.usermention&id=' . (int) $this->id, FALSE); ?>', {q: query}, callback);
+					}
+				}
 			});
 		}(jQuery));
 	</script>

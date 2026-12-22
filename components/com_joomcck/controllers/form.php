@@ -533,9 +533,7 @@ class JoomcckControllerForm extends MControllerForm
 		$type = ItemsStore::getType($record->type_id);
 
 		// Guest edit link: public_edit on and the record's own access key in the request.
-		$key_in = (string) $this->input->get('access_key', '', 'raw');
-		if($type->params->get('submission.public_edit') && $record->access_key && $key_in !== ''
-			&& hash_equals((string) $record->access_key, $key_in))
+		if(MECAccess::hasEditKey($record, $type))
 		{
 			$this->guestKeyAllowed = TRUE;
 

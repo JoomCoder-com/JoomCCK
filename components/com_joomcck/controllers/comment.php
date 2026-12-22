@@ -148,34 +148,7 @@ class JoomcckControllerComment extends MControllerForm
 		$form   = $this->input->post->get('jform', array(), 'array');
 		$record = ItemsStore::getRecord((int) ($data['record_id'] ?? $form['record_id'] ?? 0));
 
-		if (empty($record->id))
-		{
-			return FALSE;
-		}
-
-		$type = ItemsStore::getType($record->type_id);
-		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-
-		if (!$type->params->get('comments.comments'))
-		{
-			return FALSE;
-		}
-
-		// The record itself must be visible to the commenter.
-		if (!in_array($record->access, $user->getAuthorisedViewLevels())
-			&& !($record->user_id && $record->user_id == $user->get('id'))
-			&& !MECAccess::allowCommentModer($type, $record))
-		{
-			return FALSE;
-		}
-
-		if (!($record->params instanceof \Joomla\Registry\Registry))
-		{
-			$record         = clone $record;
-			$record->params = new \Joomla\Registry\Registry($record->params);
-		}
-
-		return (bool) MECAccess::allowCommentPost($type, $record);
+		return MECAccess::allowCommentAdd($record);
 	}
 
 	/**

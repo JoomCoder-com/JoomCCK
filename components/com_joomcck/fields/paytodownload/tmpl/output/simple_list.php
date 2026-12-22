@@ -25,7 +25,7 @@ $descr = in_array($this->params->get('params.show_descr'), array( 3,  $this->cli
 	<?php if($descr && $file->description):?>
 		<?php $tip[] ='<p>'.$file->description.'</p>'; ?>
 	<?php endif;?>
-	<a <?php if($tip) {echo 'class="hasTip" title="::'.htmlspecialchars(implode('<br />', $tip), ENT_COMPAT, 'UTF-8').'"';}?> <?php if($this->params->get('params.show_in_browser', 0)){ echo ' target="_blank" '; } ?> href="<?php echo $file->url;?>"><?php echo $file->title ? $file->title : $file->realname;?></a><?php if(isset($files[$i + 1])):?>, <?php endif;?>
+	<a <?php if($tip) {echo 'class="hasTip" title="::'.htmlspecialchars(implode('<br />', $tip), ENT_COMPAT, 'UTF-8').'"';}?> <?php if($this->params->get('params.show_in_browser', 0)){ echo ' target="_blank" '; } ?> href="<?php echo $file->url;?>"><?php echo htmlspecialchars((string) ($file->title ? $file->title : $file->realname), ENT_QUOTES, 'UTF-8', false);?></a><?php if(isset($files[$i + 1])):?>, <?php endif;?>
 <?php endforeach;?>
 
 <?php if($this->params->get('params.all_sales_link') && $this->is_seler && !$this->is_free):?>

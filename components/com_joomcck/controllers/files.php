@@ -386,8 +386,17 @@ class JoomcckControllerFiles extends MControllerAdmin
         }
 
         if($this->input->getInt('iscomment')){
+            // For comments the request's field_id is the id of the commented record.
             $record = ItemsStore::getRecord($this->input->getInt('field_id'));
+            if (!MECAccess::allowCommentAdd($record)
+                || !in_array(ItemsStore::getType($record->type_id)->params->get('comments.comment_attach'), $user->getAuthorisedViewLevels())) {
+                $this->_refuseUpload();
+                return;
+            }
             $type = ItemsStore::getType($record->type_id);
+            $this->input->set('record_id', (int) $record->id);
+            $this->input->set('section_id', (int) $record->section_id);
+            $this->input->set('type_id', (int) $record->type_id);
 
             $field = new stdClass();
             $field->id = $this->input->getInt('field_id');
@@ -407,6 +416,11 @@ class JoomcckControllerFiles extends MControllerAdmin
                 return;
             }
             $field->params = new \Joomla\Registry\Registry((string)$field->params);
+
+            if (!$this->_canUploadToField($field, $user)) {
+                $this->_refuseUpload();
+                return;
+            }
         }
 
 
@@ -429,7 +443,10 @@ class JoomcckControllerFiles extends MControllerAdmin
             return;
         }
 
-        $filename =  $request->getFileName();
+        // The name comes from the browser: keep only its last part, without markup characters.
+        $parts    = explode('/', str_replace('\\', '/', urldecode((string) $request->getFileName())));
+        $filename = end($parts);
+        $filename = trim(preg_replace('/[\x00-\x1F\x7F<>"]/', '', $filename));
         $ext  = StringHelper::strtolower(pathinfo($filename,PATHINFO_EXTENSION));
 		$allowedExts =  StringHelper::strtolower($field->params->get('params.file_formats', 'zip, jpg, png, jpeg, gif, txt, md, bmp'));
         $exts    = explode(',', str_replace(' ', '', $allowedExts));
@@ -449,17 +466,17 @@ class JoomcckControllerFiles extends MControllerAdmin
         }
 
 
-        $src = JPATH_ROOT . '/tmp/' . $request->getFileName();
         $time = time();
-        $upload_name = $time . "_" . md5($request->getFileName() . $request->getTotalSize()) . "." . $ext;
+        $upload_name = $time . "_" . md5($user->get('id') . $request->getIdentifier() . $filename . $request->getTotalSize()) . "." . $ext;
+        $src = JPATH_ROOT . '/tmp/' . $upload_name;
 
         if (Flow\Basic::save($src, $config, $request)) {
-            $save = $this->savefile($request->getFileName(), $src, $upload_name, $field);
+            $save = $this->savefile($filename, $src, $upload_name, $field);
             if ($save['id']) {
                 \Joomla\Filesystem\File::delete($src);
-                if($this->input->get('record_id') && !$this->input->getInt('iscomment')) {
+                if($this->input->getInt('record_id') && !$this->input->getInt('iscomment')) {
                     $record = \Joomla\CMS\Table\Table::getInstance('Record', 'JoomcckTable');
-                    $record->load($this->input->get('record_id'));
+                    $record->load($this->input->getInt('record_id'));
                     if($record->id) {
                         $fields = json_decode($record->fields, TRUE);
                         $fields[$field->id][] = $save;
@@ -487,58 +504,57 @@ class JoomcckControllerFiles extends MControllerAdmin
         \Joomla\CMS\Factory::getApplication()->close();
     }
 
-    public function mooupload()
+    /**
+     * May this user upload a file to this field, for the record named in the request?
+     *
+     * The file is added to the record at once, so an existing record must be one the user may
+     * edit (same rule as saving its form). A new record has no id yet: the user must be allowed
+     * to fill in the field.
+     */
+    private function _canUploadToField($field, $user)
     {
-        \Joomla\CMS\Session\Session::checkToken('request') or jexit(\Joomla\CMS\Language\Text::_('JINVALID_TOKEN'));
+        $path  = JPATH_ROOT . '/components/com_joomcck/fields/' . $field->field_type . '/' . $field->field_type . '.php';
+        $class = 'JFormFieldC' . ucfirst($field->field_type);
 
-        $user = \Joomla\CMS\Factory::getApplication()->getIdentity();
-        if (!$user->get('id')) {
-            header('Content-Type: application/json');
-            echo json_encode(['error' => 1, 'msg' => \Joomla\CMS\Language\Text::_('JGLOBAL_YOU_MUST_LOGIN_FIRST')]);
-            \Joomla\CMS\Factory::getApplication()->close();
-            return;
+        if ((int) $field->published !== 1 || !is_file($path)) {
+            return false;
         }
 
-        require_once JPATH_ROOT . '/media/com_joomcck/js/mooupload/mooupload.php';
+        require_once $path;
 
-        $upload   = new Mooupload();
-        $response = $upload->upload();
-        if ($response['finish']) {
-
-            $ext       = StringHelper::strtolower(pathinfo($response['upload_name'],PATHINFO_EXTENSION));
-
-            // Block dangerous extensions
-            $dangerousExts = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'phps', 'pht', 'phar', 'cgi', 'pl', 'py', 'jsp', 'asp', 'aspx', 'sh', 'bash', 'exe', 'bat', 'cmd', 'com', 'htaccess'];
-            if (in_array($ext, $dangerousExts)) {
-                header('Content-Type: application/json');
-                echo json_encode(['error' => 1, 'msg' => 'File type not permitted for security reasons']);
-                \Joomla\CMS\Factory::getApplication()->close();
-                return;
-            }
-
-            $subfolder = $ext;
-            if ($field_id = $this->input->getInt('field_id')) {
-                $field = \Joomla\CMS\Table\Table::getInstance('Field', 'JoomcckTable');
-                $field->load($field_id);
-                $field->params = new \Joomla\Registry\Registry($field->params);
-                $subfolder     = $field->params->get('params.subfolder', $field->field_type);
-            }
-
-            $src = JPATH_ROOT . '/tmp' . DIRECTORY_SEPARATOR . $response['upload_name'];
-            $data = $this->savefile($response['name'], $src, $response['upload_name'], $field);
-            if (!empty($data['id'])) {
-                $response['row_id'] = $data['id'];
-                \Joomla\Filesystem\File::delete($src);
-            }
+        if (!is_subclass_of($class, 'CFormFieldUpload')) {
+            return false;
         }
 
+        $levels    = $user->getAuthorisedViewLevels();
+        $record_id = $this->input->getInt('record_id');
 
-        header('Cache-Control: no-cache, must-revalidate');
-	    header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
-	    header('Content-Type: application/json');
+        if (!$record_id) {
+            return in_array($field->params->get('core.field_submit_access', 1), $levels);
+        }
 
-        echo json_encode($response);
+        $record = ItemsStore::getRecord($record_id);
+        if (empty($record->id) || (int) $record->type_id !== (int) $field->type_id) {
+            return false;
+        }
 
+        $type    = ItemsStore::getType($record->type_id);
+        $section = ItemsStore::getSection($record->section_id);
+
+        if (!MECAccess::allowEdit($record, $type, $section) && !MECAccess::hasEditKey($record, $type)) {
+            return false;
+        }
+
+        $this->input->set('record_id', (int) $record->id);
+        $this->input->set('section_id', (int) $record->section_id);
+        $this->input->set('type_id', (int) $record->type_id);
+
+        return in_array($field->params->get('core.field_edit_access', 1), $levels);
+    }
+
+    private function _refuseUpload()
+    {
+        echo json_encode(['error' => 1, 'msg' => \Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR')]);
         \Joomla\CMS\Factory::getApplication()->close();
     }
 
@@ -572,7 +588,7 @@ class JoomcckControllerFiles extends MControllerAdmin
         $data = array(
             'id'         => NULL,
             'filename'   => $upload_name,
-            'realname'   => urldecode($realname),
+            'realname'   => $realname,
             'section_id' => $this->input->getInt('section_id'),
             'record_id'  => $this->input->getInt('record_id'),
             'type_id'    => $this->input->getInt('type_id'),
@@ -687,6 +703,13 @@ class JoomcckControllerFiles extends MControllerAdmin
         // own (or that they may moderate). Unsaved/unlinked temp files belong to
         // the current submission flow and are handled below.
         if ($files_table->record_id && $files_table->saved && $record_table->user_id != $user->get('id') && !MECAccess::isAdmin()) {
+            echo json_encode(array('success' => 0, 'msg' => \Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR')));
+            $app->close();
+            return;
+        }
+
+        // An unsaved file is only its uploader's to remove.
+        if (!$files_table->id || (!$files_table->saved && (int) $files_table->user_id !== (int) $user->get('id') && !MECAccess::isAdmin())) {
             echo json_encode(array('success' => 0, 'msg' => \Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR')));
             $app->close();
             return;

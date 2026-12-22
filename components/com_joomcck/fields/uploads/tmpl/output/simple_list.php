@@ -58,7 +58,7 @@ defined('_JEXEC') or die;
 		echo ' class="'.$class.'"';
 	?>  
 	>
-	<?php echo ($this->params->get('params.allow_edit_title', 0) && $file->title ? $file->title : $file->realname);?>
+	<?php echo htmlspecialchars((string) ($this->params->get('params.allow_edit_title', 0) && $file->title ? $file->title : $file->realname), ENT_QUOTES, 'UTF-8', false);?>
 	</a>
 	<?php if(isset($this->files[$i + 1])):?>, <?php endif;?>
 <?php endforeach;?>

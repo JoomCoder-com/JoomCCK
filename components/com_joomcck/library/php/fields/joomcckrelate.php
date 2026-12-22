@@ -667,7 +667,68 @@ class  CFormFieldRelate extends CFormField
 			}
 		}
 
+		if($this->_hasForbiddenRelation($value, (int) (is_array($record) ? ($record['id'] ?? 0) : ($record->id ?? 0))))
+		{
+			$this->setError($this->label . ': ' . Text::_('JERROR_ALERTNOAUTHOR'));
+		}
+
 		return parent::validateField($value, $record, $type, $section);
+	}
+
+	/**
+	 * Does the posted value add a relation to a record the user could not pick in the form?
+	 * A relation may open restricted records (show_relate), so it must not be made up: a new one
+	 * needs a record the user can see in the related section, or their own. Relations the record
+	 * already has are kept.
+	 */
+	protected function _hasForbiddenRelation($value, $record_id)
+	{
+		$ids = array_unique(array_filter(\Joomla\Utilities\ArrayHelper::toInteger((array) $value)));
+
+		if(!$ids || !in_array($this->type, ['child', 'parent'], true))
+		{
+			return false;
+		}
+
+		$db = Factory::getDbo();
+
+		if($this->type == 'child')
+		{
+			$field_id = (int) $this->id;
+			$section  = (int) $this->params->get('params.parent_section');
+			$types    = [$this->params->get('params.parent_type')];
+			$current  = "SELECT field_value FROM #__js_res_record_values WHERE record_id = {$record_id} AND field_id = {$field_id}";
+		}
+		else
+		{
+			$field_id = (int) $this->params->get('params.child_field');
+			$section  = (int) $this->params->get('params.child_section');
+			$types    = [MModelBase::getInstance('Fields', 'JoomcckModel')->getFieldTypeId($field_id)];
+			$current  = "SELECT record_id FROM #__js_res_record_values WHERE field_value = '{$record_id}' AND field_id = {$field_id}";
+		}
+
+		if($record_id)
+		{
+			$db->setQuery($current);
+			$ids = array_diff($ids, \Joomla\Utilities\ArrayHelper::toInteger($db->loadColumn()));
+		}
+
+		$user_id = (int) Factory::getApplication()->getIdentity()->get('id');
+
+		if($ids && $user_id)
+		{
+			$db->setQuery('SELECT id FROM #__js_res_record WHERE user_id = ' . $user_id . ' AND id IN (' . implode(',', $ids) . ')');
+			$ids = array_diff($ids, \Joomla\Utilities\ArrayHelper::toInteger($db->loadColumn()));
+		}
+
+		if(!$ids)
+		{
+			return false;
+		}
+
+		$visible = array_map(static fn($item) => (int) $item->value, $this->_loadRecords($ids, $section, $types));
+
+		return (bool) array_diff($ids, $visible);
 	}
 
 	public function onJSValidate()
@@ -987,30 +1048,6 @@ class  CFormFieldRelate extends CFormField
 		}
 
 		return $values;
-	}
-
-	public static function getFieldParams($id)
-	{
-		static $out = array();
-
-		if(isset($out[$id]))
-		{
-			return $out[$id];
-		}
-
-        if(empty($id))
-            return false;
-
-		$db  = Factory::getDbo();
-		$sql = "SELECT params FROM `#__js_res_fields` WHERE id = " . $id;
-
-
-		$db->setQuery($sql);
-		$params = new \Joomla\Registry\Registry($db->loadResult());
-
-		$out[$id] = $params;
-
-		return $out[$id];
 	}
 
 	public function onImportForm($heads, $defaults)

@@ -77,7 +77,7 @@ HTMLHelper::_('bootstrap.modal');
 										<?php if ($field->params->get('params.allow_edit_title') || $field->params->get('params.allow_add_descr')): ?>
                                             <a href="javascript:void(0);" class="btn-edit text-primary"
                                                data-id="<?php echo $f['id'] ?>"
-                                               data-json='<?php echo json_encode($f) ?>'><i class="fas fa-edit"></i></a>
+                                               data-json='<?php echo htmlspecialchars(json_encode($f), ENT_QUOTES, 'UTF-8') ?>'><i class="fas fa-edit"></i></a>
 										<?php endif; ?>
 										<?php if ($field->params->get('params.flow_default', 1)): ?>
                                             <a href="javascript:void(0);" class="hasTooltip btn-make-default"
@@ -92,7 +92,7 @@ HTMLHelper::_('bootstrap.modal');
                                       title="<?php echo strlen($f['description']) > 100 ? (substr($f['description'], 0, 100)) . ' ...' : $f['description'] ?>"><i
                                             class="fas fa-file-alt"></i></span>
 
-                                <span class="flow-file-name"><?php echo !empty($f['title']) ? html_entity_decode($f['title']) : $f['realname']; ?></span>
+                                <span class="flow-file-name"><?php echo htmlspecialchars((string) (!empty($f['title']) ? $f['title'] : $f['realname']), ENT_QUOTES, 'UTF-8', false); ?></span>
                                 <input type="hidden" name="<?php echo $name ?>[]" value="<?php echo $f['filename'] ?>">
                             </td>
                             <td class="flow-size" nowrap><?php echo $f['size'] ?></td>
@@ -277,7 +277,7 @@ HTMLHelper::_('bootstrap.modal');
                     <?php endif; ?>
 
                     <span class="flow-has-descr hasTooltip hide" title=""><i class="fas fa-file-alt"></i></span>
-                    <span class="flow-file-name">${file.name}</span>
+                    <span class="flow-file-name">${$('<div>').text(file.name).html()}</span>
                     <span id="upload_input_<?php echo $field->id; ?>_${file.uniqueIdentifier}"></span>
                     <div class="flow-info hide"></div>
                     <div id="progress<?php echo $field->id; ?>-${file.uniqueIdentifier}" class="progress flow-progress-file progress-striped active">

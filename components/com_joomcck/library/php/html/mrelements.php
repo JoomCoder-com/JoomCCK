@@ -115,7 +115,8 @@ class JHTMLMrelements
 		$doc->addScript(\Joomla\CMS\Uri\Uri::root(TRUE) . '/media/com_joomcck/vendors/flow/flow.js');
 		$doc->addStyleSheet(\Joomla\CMS\Uri\Uri::root(TRUE) . '/components/com_joomcck/library/php/html/mrelements/flow.css');
 
-        $upload_url = \Joomla\CMS\Router\Route::_("index.php?option=com_joomcck&task=files.upload&tmpl=component&section_id=" . $app->input->getInt('section_id') . "&record_id=" . $app->input->getInt('id') . "&type_id=" . $app->input->getInt('type_id') . "&field_id={$field->id}&key=" . md5($name) ."&iscomment=".(int)@$field->iscomment, false);
+        $upload_url = \Joomla\CMS\Router\Route::_("index.php?option=com_joomcck&task=files.upload&tmpl=component&section_id=" . $app->input->getInt('section_id') . "&record_id=" . $app->input->getInt('id') . "&type_id=" . $app->input->getInt('type_id') . "&field_id={$field->id}&key=" . md5($name) ."&iscomment=".(int)@$field->iscomment
+            . ($app->input->get('access_key') ? '&access_key=' . urlencode($app->input->get('access_key')) : ''), false);
 
         ob_start();
 		include 'mrelements/flow.php';

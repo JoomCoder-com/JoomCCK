@@ -19,11 +19,20 @@ class JFormFieldFlowupload extends \Joomla\CMS\Form\FormField
 	public function getInput($params = array())
 	{
         $app = \Joomla\CMS\Factory::getApplication();
-        $record = ItemsStore::getRecord($app->input->getInt('id'));
+        $record_id = $app->input->getInt('id');
+
+        // In the comment dialog "id" is the comment (0 for a reply), not the record.
+        if ($app->input->getCmd('view') == 'comment')
+        {
+            $comment   = \Joomla\CMS\Table\Table::getInstance('Cobcomments', 'JoomcckTable');
+            $record_id = $record_id && $comment->load($record_id) ? (int) $comment->record_id : $app->input->getInt('record_id');
+        }
+
+        $record = ItemsStore::getRecord($record_id);
         $type = ItemsStore::getType($record->type_id);
 
         $field = new stdClass();
-        $field->id = $app->input->getInt('id');
+        $field->id = $record_id;
         $field->params = new \Joomla\Registry\Registry([
             "params" => [
                 "file_formats" => $type->params->get('comments.comments_allowed_formats'),

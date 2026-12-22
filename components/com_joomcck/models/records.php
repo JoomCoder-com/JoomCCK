@@ -686,33 +686,15 @@ class JoomcckModelRecords extends MModelList
 		$apply_access = TRUE;
 		if($view_what == 'show_children' || $view_what == 'show_parents' || $view_what == 'show_all_children' || $view_what == 'show_all_parents')
 		{
-			$field_id = $app->input->getInt('_rfid', $app->input->getInt('_rfaid'));
-			include_once 'components/com_joomcck/library/php/fields/joomcckrelate.php';
-			$params   = CFormFieldRelate::getFieldParams($field_id);
+			// The same request values the lists below are built from: "show_all_*" lists only
+			// records related to the user's own ones, the others those related to _rrid.
+			$all      = in_array($view_what, array('show_all_children', 'show_all_parents'), TRUE);
+			$field_id = $app->input->getInt($all ? '_rfaid' : '_rfid');
 
-
-
-			if($params && $params->get('params.show_relate'))
+			if($user->get('id') && MECAccess::isRelatedFieldOpen($field_id)
+				&& ($all || MECAccess::isParentAuthor($app->input->getInt('_rrid'))))
 			{
 				$apply_access = FALSE;
-
-				$record_id = $app->input->getInt('_rrid');
-				if($record_id)
-				{
-					$sql = "SELECT user_id FROM #__js_res_record WHERE id = " . $record_id;
-					$db->setQuery($sql);
-					$parent_user = $db->loadResult();
-
-				}
-				else
-				{
-					$parent_user = $user->get('id');
-				}
-
-				if(!($parent_user && $parent_user == $user->get('id')))
-				{
-					$apply_access = TRUE;
-				}
 			}
 		}
 
@@ -720,7 +702,7 @@ class JoomcckModelRecords extends MModelList
 		if(
 			!in_array($this->section->params->get('general.show_restrict'), $user->getAuthorisedViewLevels()) &&
 			!MECAccess::allowRestricted($user, $this->section) &&
-			!($view_what == 'children' && $user->get('id') && $user->get('id') == $app->input->getInt('parent_user_id')) &&
+			!($view_what == 'children' && MECAccess::isParentAuthor($app->input->getInt('parent_id'), $app->input->get('parent', 'com_joomcck'))) &&
 			$apply_access
 		)
 		{
@@ -730,14 +712,6 @@ class JoomcckModelRecords extends MModelList
 			{
 				$access[] = "r.user_id = " . $user->get('id');
 			}
-
-			if($app->input->getInt('parent_see_special'))
-			{
-				$parent_id = $app->input->getInt('parent_id');
-				$parent    = $app->input->get('parent', 'com_joomcck');
-				$access[]  = "r.access = 3 AND r.parent_id = " . (int)$parent_id . " AND r.parent = " . $db->quote($parent);
-			}
-
 
 			$query->where("(" . implode(" OR ", $access) . ")");
 

@@ -255,14 +255,7 @@ class JoomcckViewRecord extends MViewBase
         $app = \Joomla\CMS\Factory::getApplication();
         $db = \Joomla\CMS\Factory::getDbo();
 
-        // Check if article is expired and user can view expired articles via show_past_records setting
-        $expire = !is_null($item->extime) ? \Joomla\CMS\Factory::getDate($item->extime)->toUnix() : null;
-        $now = \Joomla\CMS\Factory::getDate()->toUnix();
-        $isExpired = !is_null($expire) && $item->extime != '0000-00-00 00:00:00' && $now > $expire;
-        $canViewExpired = $isExpired && in_array($section->params->get('general.show_past_records'), $user->getAuthorisedViewLevels());
-
         if (
-            !$canViewExpired &&
             !in_array($item->access, $user->getAuthorisedViewLevels()) &&
             !MECAccess::allowRestricted($user, $section) &&
             !($user->get('id') == $item->user_id && $item->user_id)
@@ -276,30 +269,13 @@ class JoomcckViewRecord extends MViewBase
                     $error = FALSE;
                 }
             } elseif ($app->input->get('access')) {
-                $ids = explode(',', JoomcckFilter::base64($app->input->get('access')));
+                // "field id[,related record id]", written by Url::record() in lists of related records.
+                $ids = array_map('intval', explode(',', JoomcckFilter::base64($app->input->get('access'))));
 
-                $sql = "SELECT params from `#__js_res_fields` WHERE id = " . $ids[0];
-                $db->setQuery($sql);
-                $params = new \Joomla\Registry\Registry($db->loadResult());
-
-                if (!$params->get('params.show_relate')) {
+                if (!MECAccess::allowRelatedView($item->id, $ids[0], $ids[1] ?? 0)) {
 
                     Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('CWARNING_NO_ACCESS_ARTICLE'), 'warning');
                     $error = FALSE;
-                } else {
-                    if (empty($ids[1])) {
-                        $parent_user = $user->get('id');
-                    } else {
-                        $sql = "SELECT user_id from `#__js_res_record` WHERE id = " . $ids[1];
-                        $db->setQuery($sql);
-                        $parent_user = $db->loadResult();
-                    }
-
-                    if (!($parent_user && $parent_user == $user->get('id'))) {
-                        ;
-                        Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('CWARNING_NO_ACCESS_ARTICLE'), 'warning');
-                        $error = FALSE;
-                    }
                 }
             } else {
 

@@ -36,6 +36,17 @@ class JoomcckViewVersions extends MViewBase
 		$this->section = ItemsStore::getSection($this->record->section_id);
 		$record_type = ItemsStore::getType($this->record->type_id);
 
+		if(!MECAccess::allowRecordView($this->record, $record_type, $this->section)
+			|| !(MECAccess::allowCompare($this->record, $record_type, $this->section)
+				|| MECAccess::allowRollback($this->record, $record_type, $this->section)
+				|| MECAccess::allowAuditLog($this->section)))
+		{
+			\Joomla\CMS\Factory::getApplication()->setHeader('status', 403, TRUE);
+			\Joomla\CMS\Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 'warning');
+
+			return;
+		}
+
 		$items = $model->getItems();
 
 

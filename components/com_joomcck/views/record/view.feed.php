@@ -26,6 +26,11 @@ class JoomcckViewRecord extends MViewBase
 
         $type = ItemsStore::getType($record->type_id);
 
+		if (!MECAccess::allowRecordView($record, $type, ItemsStore::getSection($record->section_id)))
+		{
+			throw new \Exception(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 403);
+		}
+
 		$model_comments = MModelBase::getInstance('Comments', 'JoomcckModel');
         $model_comments->item = $record;
         $model_comments->type = $type;

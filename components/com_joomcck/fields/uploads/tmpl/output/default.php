@@ -51,7 +51,7 @@ defined('_JEXEC') or die;
 				rel="tooltip" data-bs-original-title="<?php echo $file->description;?>"
 			<?php endif;?>
 			>
-			<?php echo ($this->params->get('params.allow_edit_title', 0) && $file->title ? $file->title : $file->realname);?>
+			<?php echo htmlspecialchars((string) ($this->params->get('params.allow_edit_title', 0) && $file->title ? $file->title : $file->realname), ENT_QUOTES, 'UTF-8', false);?>
 			</a>
 			<?php if($this->hits):?>
 				<small><?php echo \Joomla\CMS\Language\Text::_('CHITS');?>: <span style="color:purple"><?php echo (int)$file->hits?></span></small>

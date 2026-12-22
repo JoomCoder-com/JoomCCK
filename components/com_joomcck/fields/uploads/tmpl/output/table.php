@@ -63,7 +63,7 @@ defined('_JEXEC') or die;
 				}
 				?>  
 				>
-				<?php echo ($this->params->get('params.allow_edit_title', 0) && $file->title ? $file->title : $file->realname);?>
+				<?php echo htmlspecialchars((string) ($this->params->get('params.allow_edit_title', 0) && $file->title ? $file->title : $file->realname), ENT_QUOTES, 'UTF-8', false);?>
 				</a>
 				<?php if($this->descr && $file->description):?>
 					<br><small><?php echo $file->description;?></small>

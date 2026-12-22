@@ -669,6 +669,201 @@ class MECAccess
 	}
 
 	/**
+	 * May the current user read this record outside its own page (comment feed, version pages)?
+	 * Same rules as the record page (views/record/view.html.php), and anyone who may edit the
+	 * record can read it.
+	 */
+	public static function allowRecordView($record, $type, $section)
+	{
+		if(empty($record->id) || empty($type->id) || empty($section->id))
+		{
+			return FALSE;
+		}
+
+		$user       = \Joomla\CMS\Factory::getApplication()->getIdentity();
+		$levels     = $user->getAuthorisedViewLevels();
+		$owner      = $record->user_id > 0 && $record->user_id == $user->get('id');
+		$restricted = self::allowRestricted($user, $section);
+
+		if(self::allowEdit($record, $type, $section))
+		{
+			return TRUE;
+		}
+
+		if(!$restricted && !in_array($section->access, $levels))
+		{
+			return FALSE;
+		}
+
+		if(!$restricted && !$owner && !in_array($record->access, $levels) && !self::isParentAuthor($record->parent_id, $record->parent))
+		{
+			return FALSE;
+		}
+
+		if($record->hidden == 1 && !$owner)
+		{
+			return FALSE;
+		}
+
+		if($record->published != 1 && !$restricted && !$owner)
+		{
+			return FALSE;
+		}
+
+		$now   = \Joomla\CMS\Factory::getDate()->toUnix();
+		$ended = $record->extime && strpos((string) $record->extime, '0000-00-00') !== 0
+			&& \Joomla\CMS\Factory::getDate($record->extime)->toUnix() < $now;
+
+		if($ended && !$restricted && !in_array($section->params->get('general.show_past_records'), $levels))
+		{
+			return FALSE;
+		}
+
+		$future = \Joomla\CMS\Factory::getDate($record->ctime)->toUnix() > $now;
+
+		return !$future || $restricted || $owner || in_array($section->params->get('general.show_future_records'), $levels);
+	}
+
+	/**
+	 * Is the current user the author of this JoomCCK parent record? Read from the database:
+	 * the author's id must never be taken from the request.
+	 */
+	public static function isParentAuthor($parent_id, $parent = 'com_joomcck')
+	{
+		$user_id = (int) \Joomla\CMS\Factory::getApplication()->getIdentity()->get('id');
+
+		if(!$user_id || !(int) $parent_id || $parent != 'com_joomcck')
+		{
+			return FALSE;
+		}
+
+		return self::_recordAuthor($parent_id) === $user_id;
+	}
+
+	/**
+	 * Does a relation field open this record to the current user ("Show related restricted
+	 * articles for author of relation")? The field must be a published child field with that
+	 * option on, and the record must really be linked through it to a record of the user.
+	 *
+	 * @param   int  $record_id   the restricted record
+	 * @param   int  $field_id    the child field that holds the relation
+	 * @param   int  $related_id  the related record, or 0 for any record of the user
+	 */
+	public static function allowRelatedView($record_id, $field_id, $related_id = 0)
+	{
+		$record_id  = (int) $record_id;
+		$field_id   = (int) $field_id;
+		$related_id = (int) $related_id;
+		$user_id    = (int) \Joomla\CMS\Factory::getApplication()->getIdentity()->get('id');
+
+		if(!$user_id || !$record_id || !self::isRelatedFieldOpen($field_id))
+		{
+			return FALSE;
+		}
+
+		if($related_id && self::_recordAuthor($related_id) !== $user_id)
+		{
+			return FALSE;
+		}
+
+		// The child record holds the value, the parent's id is the value. The restricted record
+		// may be on either side.
+		$db    = \Joomla\CMS\Factory::getDbo();
+		$sides = array(array('v.record_id', 'v.field_value'), array('v.field_value', 'v.record_id'));
+
+		foreach($sides as $side)
+		{
+			$query = $db->getQuery(TRUE)
+				->select('COUNT(*)')
+				->from('#__js_res_record_values AS v')
+				->join('INNER', '#__js_res_record AS r ON r.id = ' . $side[1])
+				->where('v.field_id = ' . $field_id)
+				->where($side[0] . ' = ' . $db->quote($record_id))
+				->where('r.user_id = ' . $user_id);
+
+			if($related_id)
+			{
+				$query->where('r.id = ' . $related_id);
+			}
+
+			$db->setQuery($query);
+
+			if($db->loadResult())
+			{
+				return TRUE;
+			}
+		}
+
+		return FALSE;
+	}
+
+	/**
+	 * Is this a published child field that shows restricted related records to the author?
+	 */
+	public static function isRelatedFieldOpen($field_id)
+	{
+		$db = \Joomla\CMS\Factory::getDbo();
+		$db->setQuery("SELECT params FROM #__js_res_fields WHERE id = " . (int) $field_id . " AND field_type = 'child' AND published = 1");
+		$params = new \Joomla\Registry\Registry((string) $db->loadResult());
+
+		return (bool) $params->get('params.show_relate');
+	}
+
+	private static function _recordAuthor($record_id)
+	{
+		$db = \Joomla\CMS\Factory::getDbo();
+		$db->setQuery("SELECT user_id FROM #__js_res_record WHERE id = " . (int) $record_id);
+
+		return (int) $db->loadResult();
+	}
+
+	/**
+	 * Does the request carry the record's own edit key (the guest edit link)?
+	 */
+	public static function hasEditKey($record, $type)
+	{
+		$key = (string) \Joomla\CMS\Factory::getApplication()->input->get('access_key', '', 'raw');
+
+		return $type->params->get('submission.public_edit') && $record->access_key && $key !== ''
+			&& hash_equals((string) $record->access_key, $key);
+	}
+
+	/**
+	 * May the current user add a comment to this record? The record must be visible to them
+	 * and its type must let them comment.
+	 */
+	public static function allowCommentAdd($record)
+	{
+		if(empty($record->id))
+		{
+			return FALSE;
+		}
+
+		$type = ItemsStore::getType($record->type_id);
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+
+		if(!$type->params->get('comments.comments'))
+		{
+			return FALSE;
+		}
+
+		if(!in_array($record->access, $user->getAuthorisedViewLevels())
+			&& !($record->user_id && $record->user_id == $user->get('id'))
+			&& !self::allowCommentModer($type, $record))
+		{
+			return FALSE;
+		}
+
+		if(!($record->params instanceof \Joomla\Registry\Registry))
+		{
+			$record         = clone $record;
+			$record->params = new \Joomla\Registry\Registry($record->params);
+		}
+
+		return (bool) self::allowCommentPost($type, $record);
+	}
+
+	/**
 	 * May the current user call a field's method for this record (ajax.field_call, field.call)?
 	 * Only when they can see the record and that field, the same as on the record page:
 	 * the record is published in one of their access levels, or they own or may edit it,

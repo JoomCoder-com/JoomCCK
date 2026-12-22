@@ -66,8 +66,6 @@ class JoomcckCommentsJoomcck extends JoomcckComments
 
 		$data->app->input->set('parent_id', $data->item->id);
 		$data->app->input->set('parent', 'com_joomcck');
-		$data->app->input->set('parent_user_id', $data->item->user_id);
-		$data->app->input->set('parent_see_special', $data->params->get('comments.author_see'));
 
 
 		include_once JPATH_ROOT . DIRECTORY_SEPARATOR . 'components' . DIRECTORY_SEPARATOR . 'com_joomcck' . DIRECTORY_SEPARATOR . 'api.php';
