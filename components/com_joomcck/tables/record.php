@@ -511,7 +511,7 @@ class JoomcckTableRecord extends \Joomla\CMS\Table\Table
 
 
 		$this->title = trim($this->title);
-		$this->access_key = md5(time() . $_SERVER['REMOTE_ADDR'] . $this->title);
+		$this->access_key = bin2hex(random_bytes(16));
 
 
 		if(!$this->alias || ($task == 'save2copy' || $task == 'copy'))
@@ -647,7 +647,7 @@ class JoomcckTableRecord extends \Joomla\CMS\Table\Table
 		}
 
 		$this->title      = trim($this->title);
-		$this->access_key = md5(time() . $this->ip . $this->title);
+		$this->access_key = bin2hex(random_bytes(16));
 
 
 		if(!$this->alias)
