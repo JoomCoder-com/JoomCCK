@@ -24,7 +24,7 @@ class CVideoAdapterVimeo extends CVideoAdapterAbstarct
 	
 	public function check($url)
 	{
-		$i = preg_match('/.*vimeo\.com\/(.*)/i', $url, $matches);
+		$i = preg_match('#vimeo\.com/(?:[\w-]+/)*?(\d+)#i', $url, $matches);
 		if($i)
 		{
 			$this->key = $matches[1];

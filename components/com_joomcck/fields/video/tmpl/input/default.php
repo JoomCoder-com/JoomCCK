@@ -72,7 +72,7 @@ joomla-tab button[aria-expanded="true"]:after{ display: none;}
 						<?php foreach ($this->embed AS $embed):?>
                             <div class="element-box position-relative">
 							<textarea class="form-control" style="" name="jform[fields][<?php echo $this->id; ?>][embed][]" cols="50" rows="5"
-                                      id="<?php echo $this->formControl.$this->name;?>" ><?php echo $embed;?></textarea>
+                                      id="<?php echo $this->formControl.$this->name;?>" ><?php echo htmlspecialchars((string) $embed, ENT_QUOTES, 'UTF-8');?></textarea>
                                 <img align="absmiddle" src="<?php echo Uri::root(TRUE)?>/media/com_joomcck/icons/16/cross-button.png"
                                      class="link_delete" onclick="Joomcck.deleteFormElement<?php echo $this->id; ?>('embed', this);">
                             </div>
@@ -118,7 +118,7 @@ joomla-tab button[aria-expanded="true"]:after{ display: none;}
                                         class="form-control m-0"
                                         name="jform[fields][<?php echo $this->id;?>][link][]"
                                         type="text"
-                                        value="<?php echo $link; ?>"
+                                        value="<?php echo htmlspecialchars((string) $link, ENT_QUOTES, 'UTF-8'); ?>"
                                         id="<?php echo $this->formControl.$this->name;?>"
                                 />
                                 <?php if(!$this->only_one): ?>

@@ -98,13 +98,17 @@ class  JoomcckTableFiles extends \Joomla\CMS\Table\Table
 
 		foreach ($files as $file) {
 
-			$updateFile = new stdClass();
-			$updateFile->filename = $file;
-			$updateFile->saved = 1;
-			$updateFile->record_id = $record_id;
-			$updateFile->field_id = $field_id;
+			// A file that belongs to another record or field stays there.
+			$query = $this->_db->getQuery(true)
+				->update($this->_db->quoteName('#__js_res_files'))
+				->set($this->_db->quoteName('saved') . ' = 1')
+				->set($this->_db->quoteName('record_id') . ' = ' . $record_id)
+				->set($this->_db->quoteName('field_id') . ' = ' . (int) $field_id)
+				->where($this->_db->quoteName('filename') . ' = ' . $this->_db->quote((string) $file))
+				->where('COALESCE(' . $this->_db->quoteName('record_id') . ', 0) IN (0, ' . $record_id . ')')
+				->where('COALESCE(' . $this->_db->quoteName('field_id') . ', 0) IN (0, ' . ((int) $field_id ?: $record_id) . ')');
 
-			$this->_db->updateObject('#__js_res_files',$updateFile,'filename');
+			$this->_db->setQuery($query)->execute();
 
 		}
 

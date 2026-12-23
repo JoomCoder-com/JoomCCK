@@ -133,7 +133,7 @@ class JFormFieldCAudio extends CFormFieldUpload
 		$root       = \Joomla\Filesystem\Path::clean(JPATH_ROOT . DIRECTORY_SEPARATOR . $com_params->get('general_upload'));
 		$from       = \Joomla\Filesystem\Path::clean(JPATH_ROOT . DIRECTORY_SEPARATOR . $fullpath);
 
-		if(strpos($from, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($from))
+		if(!JoomcckUploads::isPlainPath($fullpath) || strpos($from, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($from))
 		{
 			return 0;
 		}

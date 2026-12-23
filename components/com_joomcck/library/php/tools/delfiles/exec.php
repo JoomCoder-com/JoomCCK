@@ -346,13 +346,13 @@ function _deleteFiles($files)
 	foreach ($files as $file) {
 		try {
 			$subfolder = _getSubfolder($file->field_id);
-			$file_path = JPATH_ROOT . DS . $cp->get('general_upload') . DS . $subfolder . DS . $file->fullpath;
+			$file_path = JoomcckUploads::path($file->fullpath, $subfolder);
 
 			// Add file size to total
 			$size += $file->size;
 
 			// Delete physical file if it exists
-			if (is_file($file_path)) {
+			if ($file_path && is_file($file_path)) {
 				if (!\Joomla\Filesystem\File::delete($file_path)) {
 					// Log error but continue processing
 					\Joomla\CMS\Log\Log::add("Failed to delete file: {$file_path}", \Joomla\CMS\Log\Log::WARNING, 'com_joomcck');

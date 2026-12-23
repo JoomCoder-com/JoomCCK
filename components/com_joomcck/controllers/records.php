@@ -542,19 +542,19 @@ class JoomcckControllerRecords extends MControllerAdmin
 			if(!$type->params->get('audit.versioning'))
 			{
 				$field_table   = \Joomla\CMS\Table\Table::getInstance('Field', 'JoomcckTable');
-				$joomcck_params = \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck');
 
 				foreach($files AS $file)
 				{
 					$field_table->load($file->field_id);
 					$field_params = new \Joomla\Registry\Registry($field_table->params);
 					$subfolder    = $field_params->get('params.subfolder', $field_table->field_type);
-					if(is_file(JPATH_ROOT . DIRECTORY_SEPARATOR . $joomcck_params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR . $file->fullpath))
+					$path         = JoomcckUploads::path($file->fullpath, $subfolder);
+					if($path && is_file($path))
 					{
-						unlink(JPATH_ROOT . DIRECTORY_SEPARATOR . $joomcck_params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR . $file->fullpath);
+						unlink($path);
 					}
 					// deleting image field files
-					elseif(is_file(JPATH_ROOT . DIRECTORY_SEPARATOR . $file->fullpath))
+					elseif(JoomcckUploads::isUpload($file->fullpath) && is_file(JPATH_ROOT . DIRECTORY_SEPARATOR . $file->fullpath))
 					{
 						unlink(JPATH_ROOT . DIRECTORY_SEPARATOR . $file->fullpath);
 					}

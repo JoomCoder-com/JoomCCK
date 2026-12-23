@@ -111,10 +111,8 @@ class JFormFieldCVideo extends CFormFieldUpload
 
 	public function onCopy($value, $record, $type, $section, $field)
 	{
-		if(!empty($value)) {
-			foreach($value['files'] as $key => $file) {
-				$value['files'][$key] = $this->copyFile($file, $field);
-			}
+		if(!empty($value['files'])) {
+			$value['files'] = $this->copyFiles($value['files'], $field);
 		}
 
 		return $value;
@@ -169,23 +167,24 @@ class JFormFieldCVideo extends CFormFieldUpload
 
 	public function onPrepareSave($value, $record, $type, $section)
 	{
-		if(isset($value['files'])) {
-			$value['files'] = $this->_getPrepared($value['files']);
-			$params = \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck');
+		if(!is_array($value)) {
+			return array();
+		}
 
-			foreach($value['files'] as $val) {
-				$val['duration'] = $this->getVideoDuration($params, $val);
-			}
+		// Only the parts the form has.
+		$value = array_intersect_key($value, array('files' => 1, 'link' => 1, 'embed' => 1, 'subscriptions' => 1));
+
+		if(isset($value['files'])) {
+			$value['files'] = $this->_getPrepared($value['files'], $record) ?: array();
 		}
 
 		if(isset($value['link'])) {
+			$value['link'] = array_filter((array) $value['link'], 'is_string');
 			ArrayHelper::clean_r($value['link']);
 		}
 
 		if(isset($value['embed'])) {
-			foreach($value['embed'] as &$embed) {
-				$embed = CVideoAdapterHelper::getVideoEmbed($embed);
-			}
+			$value['embed'] = array_map(array('CVideoAdapterHelper', 'getVideoEmbed'), array_filter((array) $value['embed'], 'is_string'));
 			ArrayHelper::clean_r($value['embed']);
 		}
 

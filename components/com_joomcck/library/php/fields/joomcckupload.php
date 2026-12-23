@@ -131,7 +131,7 @@ class CFormFieldUpload extends CFormField
             $subscr = $value['subscriptions'];
             unset($value['subscriptions']);
         }
-        $result = $this->_getPrepared($value);
+        $result = $this->_getPrepared($value, $record);
 
         if ($subscr) {
             $result['subscriptions'] = $subscr;
@@ -142,7 +142,7 @@ class CFormFieldUpload extends CFormField
 
     public function onPrepareFullTextSearch($value, $record, $type, $section)
     {
-        $files = $this->_getPrepared($value);
+        $files = $this->_getPrepared($value, $record);
 
         $out = [];
         settype($files, 'array');
@@ -182,7 +182,10 @@ class CFormFieldUpload extends CFormField
         return $out;
     }
 
-    protected function _getPrepared($array)
+    /**
+     * File rows for the posted file names, limited to the files this record may hold.
+     */
+    protected function _getPrepared($array, $record = null)
     {
         static $data = [];
 
@@ -206,7 +209,15 @@ class CFormFieldUpload extends CFormField
             $files->saveInfo($array['title'], $array['descr']);
         }
 
-        $key = md5(implode(',', $array));
+        unset($array['subscriptions']);
+        $record_id = is_object($record) && !empty($record->id) ? (int) $record->id : 0;
+        $array     = JoomcckUploads::ownFiles($array, $record_id, $this->id);
+
+        if (!$array) {
+            return null;
+        }
+
+        $key = md5($record_id . ':' . $this->id . ':' . implode(',', $array));
 
         if (isset($data[$key])) {
             return $data[$key];
@@ -306,13 +317,16 @@ class CFormFieldUpload extends CFormField
 
     public function onCopy($value, $record, $type, $section, $field)
     {
-        if (!empty($value)) {
-            foreach ($value as $key => $file) {
-                $value[$key] = $this->copyFile($file, $field);
-            }
+        if (empty($value) || !is_array($value)) {
+            return $value;
         }
 
-        return $value;
+        $files = $this->copyFiles($value, $field);
+        if (isset($value['subscriptions'])) {
+            $files['subscriptions'] = $value['subscriptions'];
+        }
+
+        return $files;
     }
 
     protected function getFiles($record, $show_hits = false)
@@ -445,46 +459,74 @@ class CFormFieldUpload extends CFormField
     {
         $params      = \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck');
         $files_table = \Joomla\CMS\Table\Table::getInstance('Files', 'JoomcckTable');
-        if ($files_table->load(['filename' => $filename])) {
-            $time = time();
-            //$date = date('Y-m', $time);
-            $date      = date($params->get('folder_format', 'Y-m'), $time);
-            $ext       = strtolower(pathinfo($filename,PATHINFO_EXTENSION));
-            $subfolder = $field->params->get('params.subfolder', $ext);
 
-            $dest  = JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR;
-            $index = '<html><body></body></html>';
-            if (!is_dir($dest)) {
-                \Joomla\Filesystem\Folder::create($dest, 0755);
-                \Joomla\Filesystem\File::write($dest . DIRECTORY_SEPARATOR . 'index.html', $index);
-            }
-            $dest .= $date . DIRECTORY_SEPARATOR;
-            if (!is_dir($dest)) {
-
-                \Joomla\Filesystem\Folder::create($dest, 0755);
-                \Joomla\Filesystem\File::write($dest . DIRECTORY_SEPARATOR . 'index.html', $index);
-            }
-
-            $files_table->id       = null;
-            $parts                 = explode('_', $filename);
-            $files_table->filename = $time . '_' . $parts[1];
-
-            $copied = \Joomla\Filesystem\File::copy(JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR . $files_table->fullpath, $dest . $files_table->filename);
-
-            $files_table->fullpath =\Joomla\Filesystem\Path::clean($date . DIRECTORY_SEPARATOR . $files_table->filename, '/');
-            $files_table->saved    = 0;
-
-            if (!$copied) {
-                return false;
-            }
-            if (!$files_table->store()) {
-                return false;
-            }
-
-            return $files_table->filename;
+        if (!$files_table->load(['filename' => $filename])) {
+            return false;
         }
 
-        return false;
+        $time      = time();
+        $date      = date($params->get('folder_format', 'Y-m'), $time);
+        $ext       = JoomcckUploads::extension($files_table->fullpath);
+        $subfolder = $field->params->get('params.subfolder', $ext);
+        $source    = JoomcckUploads::path($files_table->fullpath, $subfolder);
+
+        // The copy keeps the extension of the file on disk, never the one of a posted name.
+        if (!$source || !is_file($source) || !JoomcckUploads::isAllowedName($source, $field->params->get('params.file_formats'))) {
+            return false;
+        }
+
+        $dest  = JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR;
+        $index = '<html><body></body></html>';
+        if (!is_dir($dest)) {
+            \Joomla\Filesystem\Folder::create($dest, 0755);
+            \Joomla\Filesystem\File::write($dest . DIRECTORY_SEPARATOR . 'index.html', $index);
+        }
+        $dest .= $date . DIRECTORY_SEPARATOR;
+        if (!is_dir($dest)) {
+
+            \Joomla\Filesystem\Folder::create($dest, 0755);
+            \Joomla\Filesystem\File::write($dest . DIRECTORY_SEPARATOR . 'index.html', $index);
+        }
+
+        $new_name = $time . '_' . md5(random_bytes(16)) . '.' . $ext;
+
+        if (!\Joomla\Filesystem\File::copy($source, $dest . $new_name)) {
+            return false;
+        }
+
+        // A new upload that belongs to no record until the copy is saved.
+        $files_table->id        = null;
+        $files_table->filename  = $new_name;
+        $files_table->fullpath  = \Joomla\Filesystem\Path::clean($date . DIRECTORY_SEPARATOR . $new_name, '/');
+        $files_table->saved     = 0;
+        $files_table->record_id = 0;
+        $files_table->field_id  = $this->id;
+        $files_table->hits      = 0;
+        $files_table->user_id   = (int) \Joomla\CMS\Factory::getApplication()->getIdentity()->get('id');
+
+        return $files_table->store() ? $files_table->filename : false;
+    }
+
+    /**
+     * Files of a record that is saved as a copy: the files of the source record are copied, new
+     * uploads are used as they are, any other posted name is dropped.
+     *
+     * @param  array $files Posted file names
+     * @return array
+     */
+    protected function copyFiles($files, $field)
+    {
+        $new = JoomcckUploads::ownFiles($files, 0, $this->id);
+        $out = [];
+
+        foreach (JoomcckUploads::ownFiles($files, JoomcckUploads::copySource(), $this->id) as $file) {
+            $name = in_array($file, $new, true) ? $file : $this->copyFile($file, $field);
+            if ($name) {
+                $out[] = $name;
+            }
+        }
+
+        return $out;
     }
 
     public function onMakeDefault()
@@ -719,7 +761,7 @@ class CFormFieldUpload extends CFormField
             return null;
         }
 
-        $return = $this->_getPrepared($files);
+        $return = $this->_getPrepared($files, $record);
 
         if ($this->type == 'paytodownaload' || $this->type == 'video') {
             $out['files'] = $return;

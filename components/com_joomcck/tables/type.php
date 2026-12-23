@@ -118,9 +118,9 @@ class JoomcckTableType extends \Joomla\CMS\Table\Table
 						$field_table->load($file->field_id);
 						$field_params = new \Joomla\Registry\Registry($field_table->params);
 						$subfolder = $field_params->get('params.subfolder', $field_table->field_type);
-						$dest = JPATH_ROOT. DIRECTORY_SEPARATOR .$params->get('general_upload'). DIRECTORY_SEPARATOR .$subfolder. DIRECTORY_SEPARATOR . $file->fullpath;
+						$dest = JoomcckUploads::path($file->fullpath, $subfolder);
 
-						if(is_file($dest))
+						if($dest && is_file($dest))
 						{
 							\Joomla\Filesystem\File::delete($dest);
 						}

@@ -32,6 +32,9 @@ class JFormFieldCImage extends CFormField
 	public $directory;
 	public $script_loaded;
 
+	/** Image taken over from the source record by onCopy(). */
+	private $copied = array();
+
 	public function __construct($field, $default)
 	{
 		parent::__construct($field, $default);
@@ -102,19 +105,33 @@ class JFormFieldCImage extends CFormField
 		{
 			$file  = new \Joomla\Input\Files();
 			$file  = $file->get('fields' . $this->id . 'image', FALSE);
-			$check = $file['name'];
+			$check = is_array($file) && isset($file['name']) ? $file['name'] : '';
+
+			// A file that did not arrive is a failed save, not a record without its image.
+			if($check && !empty($file['error']))
+			{
+				$this->setError(\Joomla\CMS\Language\Text::sprintf('I_ERRUPLOADFILE', $this->label));
+
+				return FALSE;
+			}
+
 			if(!$check)
 			{
-				$check = $value['image'];
+				$check = isset($value['image']) ? $value['image'] : '';
 			}
 
 		}
 		elseif($this->params->get('params.select_type', 2) == 1){ // joomla media field
-			$check = \Joomla\CMS\HTML\HTMLHelper::cleanImageURL($value['image'])->url;
+			$check = empty($value['image']) ? '' : \Joomla\CMS\HTML\HTMLHelper::cleanImageURL((string) $value['image'])->url;
 		}
 		else // other modes
 		{
-			$check = $value['image'];
+			$check = empty($value['image']) ? '' : $value['image'];
+		}
+
+		if($check && !JoomcckUploads::isPlainPath(preg_replace('#^https?://#i', '', (string) $check)))
+		{
+			$check = 'invalid';
 		}
 
 		$ext = pathinfo($check, PATHINFO_EXTENSION);
@@ -144,13 +161,13 @@ class JFormFieldCImage extends CFormField
 			{
 				if($table->id)
 				{
-					File::delete(JPATH_ROOT . DIRECTORY_SEPARATOR . $table->fullpath);
+					$this->deleteUploaded($table->fullpath);
 					$table->delete();
 				}
 			}
 			else
 			{
-				if(!empty($this->value['filename']) && !empty($this->value['realname']))
+				if(!empty($this->value['filename']) && !empty($this->value['realname']) && JoomcckUploads::isUpload($this->value['image']))
 				{
 					$data = array(
 						'id'         => NULL,
@@ -169,7 +186,7 @@ class JFormFieldCImage extends CFormField
 					{
 						if(strtolower($this->value['filename']) != strtolower($table->filename))
 						{
-							File::delete(JPATH_ROOT . DIRECTORY_SEPARATOR . $table->fullpath);
+							$this->deleteUploaded($table->fullpath);
 							$table->delete();
 							$table->reset();
 							$table->id = NULL;
@@ -184,7 +201,18 @@ class JFormFieldCImage extends CFormField
 			}
 		}
 
-		return $this->value['image'];
+		return isset($this->value['image']) ? $this->value['image'] : NULL;
+	}
+
+	/**
+	 * Delete an uploaded image. A stored path outside the upload folder is left alone.
+	 */
+	private function deleteUploaded($path)
+	{
+		if(JoomcckUploads::isUpload($path) && is_file(JPATH_ROOT . '/' . $path))
+		{
+			File::delete(JPATH_ROOT . '/' . $path);
+		}
 	}
 
 	public function onPrepareSave($value, $record, $type, $section)
@@ -194,8 +222,9 @@ class JFormFieldCImage extends CFormField
 		{
 			$file = new \Joomla\Input\Files();
 			$file = $file->get('fields' . $this->id . 'image', FALSE);
+			$uploaded = array();
 
-			if(!$file['error'] && !empty($file['name']))
+			if(is_array($file) && !$file['error'] && !empty($file['name']))
 			{
 				$time   = time();
 				$params = \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck');
@@ -228,16 +257,41 @@ class JFormFieldCImage extends CFormField
 				// executable) can never be planted. Covers the authenticated save path
 				// too, not only the (now hook-blocked) public field dispatcher.
 				$formats = explode(',', strtolower(str_replace(' ', '', $this->params->get('params.formats', 'png,jpg,gif,jpeg,webp,avif'))));
-				if(in_array(strtolower((string) $ext), $formats, true) && File::upload($file['tmp_name'], JPATH_ROOT . DIRECTORY_SEPARATOR . $dest))
+				if(in_array(strtolower((string) $ext), $formats, true) && JoomcckUploads::isAllowedName($file['name']) && File::upload($file['tmp_name'], JPATH_ROOT . DIRECTORY_SEPARATOR . $dest))
 				{
-					$value['image']    = str_replace('\\', '/', $dest);
-					$value['realname'] = $file['name'];
-					$value['filename'] = $filename . '.' . $ext;
+					$uploaded = array(
+						'image'    => ltrim(str_replace('\\', '/', $dest), '/'),
+						'realname' => $file['name'],
+						'filename' => $filename . '.' . $ext
+					);
 				}
+			}
+
+			// The path and names come from the upload, the copied image or the saved record,
+			// never from the request. The request only says whether to keep the image.
+			$posted = is_array($value) ? $value : array();
+			$value  = array();
+
+			if($uploaded)
+			{
+				$value = $uploaded;
+			}
+			elseif($this->copied)
+			{
+				$value = $this->copied;
+			}
+			elseif(!empty($posted['image']))
+			{
+				$value = JoomcckUploads::storedValue(empty($record->id) ? 0 : $record->id, $this->id);
+			}
+
+			if(!empty($value['image']) && isset($posted['image_title']) && is_scalar($posted['image_title']))
+			{
+				$value['image_title'] = (string) $posted['image_title'];
 			}
 		}
 
-		if(!empty($value['image']))
+		if(!empty($value['image']) && is_string($value['image']))
 		{
 			$value['image'] = ltrim($value['image'], '/');
 
@@ -245,6 +299,43 @@ class JFormFieldCImage extends CFormField
 		}
 
 		return FALSE;
+	}
+
+	/**
+	 * Save as copy: the new record gets its own copy of an uploaded image.
+	 */
+	public function onCopy($value, $record, $type, $section, $field)
+	{
+		if($this->params->get('params.select_type', 2) != 2 || !is_array($value) || empty($value['image']))
+		{
+			return $value;
+		}
+
+		$source = JoomcckUploads::storedValue(JoomcckUploads::copySource(), $this->id);
+		if(empty($source['image']))
+		{
+			return $value;
+		}
+
+		// An image outside the upload folder (imported records) is shared, not copied.
+		$this->copied = array_intersect_key($source, array('image' => 1, 'image_title' => 1));
+
+		if(JoomcckUploads::isUpload($source['image'])
+			&& JoomcckUploads::isAllowedName($source['image'], $this->params->get('params.formats', 'png,jpg,gif,jpeg,webp,avif'))
+			&& is_file(JPATH_ROOT . '/' . $source['image']))
+		{
+			$name = time() . '_' . md5(random_bytes(16)) . '.' . JoomcckUploads::extension($source['image']);
+			$path = dirname($source['image']) . '/' . $name;
+
+			if(File::copy(JPATH_ROOT . '/' . $source['image'], JPATH_ROOT . '/' . $path))
+			{
+				$this->copied['image']    = $path;
+				$this->copied['filename'] = $name;
+				$this->copied['realname'] = isset($source['realname']) ? $source['realname'] : $name;
+			}
+		}
+
+		return $value;
 	}
 
 	public function onRenderFull($record, $type, $section, $client = 'full')

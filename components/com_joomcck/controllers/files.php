@@ -146,15 +146,14 @@ class JoomcckControllerFiles extends MControllerAdmin
             }
 
             $subfolder = $fieldclass->params->get('params.subfolder', $files->ext);
-            if (!is_file(JPATH_ROOT . "/" . $params->get('general_upload') . "/{$subfolder}/{$files->fullpath}")) {
+            $download_file = JoomcckUploads::path($files->fullpath, $subfolder);
+            if (!$download_file || !is_file($download_file)) {
 
 	            Factory::getApplication()->enqueueMessage( \Joomla\CMS\Language\Text::_('CERRNOFILEHDD'), 'warning');
                 $this->setRedirect($return);
 
                 return;
             }
-            $download_file = JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR . $files->fullpath;
-
             $files->hit();
         } else {
             $value     = $fieldclass->__get('value');
@@ -167,19 +166,57 @@ class JoomcckControllerFiles extends MControllerAdmin
                 return;
             }
 
-            $zip_filename = JPATH_CACHE . DIRECTORY_SEPARATOR . strtolower(sprintf('UNPACK_FIRST_%s.zip', $record->title));
-            $zipper       = new ZipArchive();
-            $zipper->open($zip_filename, ZIPARCHIVE::CREATE);
-
+            // Only files that were really uploaded for this field, found by their row: the record
+            // of an older version may hold posted paths.
+            $add = array();
             foreach ($fileslist as $file) {
-                $subfolder = $fieldclass->params->get('params.subfolder', $file['ext']);
-                $add       =\Joomla\Filesystem\Path::clean(JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR . $file['fullpath']);
-                $zipper->addFile($add, $file['realname']);
+                if (!is_array($file) || empty($file['id']) || empty($file['filename'])) {
+                    continue;
+                }
+
+                $row = \Joomla\CMS\Table\Table::getInstance('Files', 'JoomcckTable');
+                if (!$row->load(array('id' => (int) $file['id'], 'filename' => (string) $file['filename']))
+                    || ((int) $row->field_id && (int) $row->field_id !== (int) $field_id)) {
+                    continue;
+                }
+
+                $path = JoomcckUploads::path($row->fullpath, $fieldclass->params->get('params.subfolder', $row->ext));
+                if ($path && is_file($path)) {
+                    $name = basename(str_replace('\\', '/', (string) $row->realname));
+                    $add[isset($add[$name]) ? $row->id . '_' . $name : $name] = $path;
+                }
+            }
+
+            if (!$add) {
+                Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('CERRNOFILEHDD'), 'warning');
+                $this->setRedirect($return);
+
+                return;
+            }
+
+            // A private name in the temporary folder; the archive is deleted when it has been sent.
+            $zip_filename = Factory::getApplication()->get('tmp_path') . DIRECTORY_SEPARATOR . 'joomcck_' . bin2hex(random_bytes(16)) . '.zip';
+            register_shutdown_function(static function () use ($zip_filename) {
+                if (is_file($zip_filename)) {
+                    @unlink($zip_filename);
+                }
+            });
+
+            $zipper = new ZipArchive();
+            if ($zipper->open($zip_filename, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
+                Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('CERRNOFILEHDD'), 'warning');
+                $this->setRedirect($return);
+
+                return;
+            }
+
+            foreach ($add as $name => $path) {
+                $zipper->addFile($path, $name);
             }
 
             $zipper->close();
 
-            $files->realname = basename($zip_filename);
+            $files->realname = strtolower(sprintf('UNPACK_FIRST_%s.zip', $record->title));
             $files->size     = filesize($zip_filename);
 
             $download_file = $zip_filename;
@@ -261,8 +298,8 @@ class JoomcckControllerFiles extends MControllerAdmin
             return;
         }
 
-        $download_file = JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload') . DS . 'comment'. DS . $files->fullpath;
-        if (!is_file($download_file)) {
+        $download_file = JoomcckUploads::path($files->fullpath, 'comment');
+        if (!$download_file || !is_file($download_file)) {
 	        Factory::getApplication()->enqueueMessage( \Joomla\CMS\Language\Text::_('CERRNOFILEHDD'), 'warning');
             return;
         }
@@ -458,8 +495,7 @@ class JoomcckControllerFiles extends MControllerAdmin
         }
 
         // Block dangerous extensions that could execute on server
-        $dangerousExts = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'phps', 'pht', 'phar', 'cgi', 'pl', 'py', 'jsp', 'asp', 'aspx', 'sh', 'bash', 'exe', 'bat', 'cmd', 'com', 'htaccess'];
-        if (in_array($ext, $dangerousExts)) {
+        if (!JoomcckUploads::isAllowedName($filename)) {
             echo json_encode(['error' => 1, 'msg' => 'File type not permitted for security reasons']);
             \Joomla\CMS\Factory::getApplication()->close();
             return;
@@ -724,7 +760,7 @@ class JoomcckControllerFiles extends MControllerAdmin
         $id  = str_replace('.' . $ext, '', $filename);
 
         $subfolder      = $field_params->get('params.subfolder', $field_table->field_type);
-        $full_file_path = JPATH_ROOT . DIRECTORY_SEPARATOR . $params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR . $files_table->fullpath;
+        $full_file_path = JoomcckUploads::path($files_table->fullpath, $subfolder);
 
 
         $out = array(

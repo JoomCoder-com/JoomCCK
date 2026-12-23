@@ -27,6 +27,8 @@ class CVideoAdapterHelper
 		
 		$adp = new CVideoAdapterAbstarct($params);
 		
+		$url = (string) $url;
+
 		foreach($adapters as $adapter_name)
 		{
 			$instance = $adp->getAdapter($adapter_name);
@@ -36,7 +38,7 @@ class CVideoAdapterHelper
 			}
 		}
 		
-		return \Joomla\CMS\Language\Text::sprintf('F_UNKNOWNLINK', \Joomla\CMS\HTML\HTMLHelper::link($url, $url));
+		return \Joomla\CMS\Language\Text::sprintf('F_UNKNOWNLINK', htmlspecialchars($url, ENT_QUOTES, 'UTF-8'));
 	}
 
 	static public function constrain($object, $max_width)
@@ -87,38 +89,47 @@ class CVideoAdapterHelper
 		return $object;
 	}
 
+	/**
+	 * Embed code rebuilt from a pasted one: an iframe with the address and size of the player and
+	 * nothing else of what was pasted.
+	 */
 	static public function getVideoEmbed($text)
 	{
-		if(empty($text))
+		if(empty($text) || !is_string($text) || !preg_match('/<(iframe|embed|object)\b/i', $text))
 		{
 			return NULL;
 		}
-		
-		if(strstr($text, '<object'))
+
+		$doc    = new \DOMDocument();
+		$errors = libxml_use_internal_errors(TRUE);
+		$doc->loadHTML('<?xml encoding="utf-8"?><div>' . $text . '</div>', LIBXML_NONET);
+		libxml_clear_errors();
+		libxml_use_internal_errors($errors);
+
+		foreach(array('iframe' => 'src', 'embed' => 'src', 'object' => 'data') as $tag => $attribute)
 		{
-			preg_match('/<object.*<\/object>/isU', $text, $matches);
-			if(isset($matches[0]))
+			foreach($doc->getElementsByTagName($tag) as $node)
 			{
-				return $matches[0];
+				$src = trim($node->getAttribute($attribute));
+
+				if(!preg_match('#^(https?:)?//[^\s<>"\'\\\\]+$#i', $src))
+				{
+					continue;
+				}
+
+				$html = '<iframe src="' . htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '"';
+				foreach(array('width', 'height') as $size)
+				{
+					if(preg_match('/^\d{1,4}(px|%)?$/', trim($node->getAttribute($size)), $match))
+					{
+						$html .= ' ' . $size . '="' . str_replace('px', '', $match[0]) . '"';
+					}
+				}
+
+				return $html . ' frameborder="0" allowfullscreen></iframe>';
 			}
 		}
-		elseif (strstr($text, '<iframe'))
-		{
-			preg_match('/<iframe.*<\/iframe>/isU', $text, $matches);
-			if(isset($matches[0]))
-			{
-				return $matches[0];
-			}
-		}
-		elseif (strstr($text, '<embed'))
-		{
-			preg_match('/<embed.*<\/embed>/isU', $text, $matches);
-			if(isset($matches[0])) 
-			{
-				return $matches[0];
-			}
-		}
-		
+
 		return NULL;
 	}
 }

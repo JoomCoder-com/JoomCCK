@@ -167,12 +167,18 @@ class JFormFieldCPaytodownload extends CFormFieldUpload implements CFormFieldCom
 
 	public function onPrepareSave($value, $record, $type, $section)
 	{
-		if(isset($value['files']))
+		if(!is_array($value))
 		{
-			$value['files'] = $this->_getPrepared($value['files']);
+			return NULL;
 		}
 
-		return $value;
+		if(isset($value['files']))
+		{
+			$value['files'] = $this->_getPrepared($value['files'], $record);
+		}
+
+		// Only the parts the form has: the files and the settings of the payment gateway.
+		return array_intersect_key($value, array('files' => 1, 'pay' => 1, 'subscriptions' => 1));
 	}
 
 	public function onStoreValues($validData, $record)
@@ -183,7 +189,7 @@ class JFormFieldCPaytodownload extends CFormFieldUpload implements CFormFieldCom
 		foreach($value as $file)
 		{
 			$out[]   = $file['realname'];
-			$saved[] = $file['id'];
+			$saved[] = $file['filename'];
 		}
 
 		$files = \Joomla\CMS\Table\Table::getInstance('Files', 'JoomcckTable');
@@ -194,13 +200,9 @@ class JFormFieldCPaytodownload extends CFormFieldUpload implements CFormFieldCom
 
 	public function onCopy($value, $record, $type, $section, $field)
 	{
-		if(!empty($value))
+		if(!empty($value['files']))
 		{
-			foreach($value['files'] as $key => $file)
-			{
-
-				$value['files'][$key] = $this->copyFile($file);
-			}
+			$value['files'] = $this->copyFiles($value['files'], $field);
 		}
 
 		return $value;

@@ -32,18 +32,31 @@ class CVideoAdapterYoutube extends CVideoAdapterAbstarct
 		$i = preg_match('/.*youtu\.be\/(.*)/i', $url, $matches);
 		if($i)
 		{
-			$this->key = $matches[1];
-			return true;
+			return $this->setKey($matches[1]);
 		}
 
 		$url = \Joomla\CMS\Uri\Uri::getInstance($url);
 		$v = $url->getVar('v');
 		if($v)
 		{
-			$this->key = $v;
-			return true;
+			return $this->setKey($v);
 		}
 		return false;
+	}
+
+	/**
+	 * A video id has letters, digits, "-" and "_"; what follows it in the link is not part of it.
+	 */
+	private function setKey($key)
+	{
+		if(!is_string($key) || !preg_match('/^[\w-]+/', $key, $match))
+		{
+			return false;
+		}
+
+		$this->key = $match[0];
+
+		return true;
 	}
 
 	public function getHtml()

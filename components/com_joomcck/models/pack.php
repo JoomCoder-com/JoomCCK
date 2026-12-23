@@ -298,6 +298,9 @@ class JoomcckModelPack extends MModelAdmin
             $this->_packFile('files', $files);
             $joomcck_params = \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck');
             foreach ($files as $file) {
+                if (!JoomcckUploads::isPlainPath($file->fullpath)) {
+                    continue;
+                }
                 $params        = new \Joomla\Registry\Registry($fields[$file->field_id]->params);
                 $subfolder     = $params->get('params.subfolder', pathinfo($file->filename,PATHINFO_EXTENSION));
                 $file_fullpath = str_replace($joomcck_params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR, '', $file->fullpath);

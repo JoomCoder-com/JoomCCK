@@ -90,8 +90,8 @@ class METoolSetUserHelper
 			$subfolder = self::_getSubfolder($file->field_id);
 			$joomcck_params = \Joomla\CMS\Component\ComponentHelper::getParams('com_joomcck');
 
-			$filetodel = JPATH_ROOT . DIRECTORY_SEPARATOR . $joomcck_params->get('general_upload') . DIRECTORY_SEPARATOR . $subfolder . DIRECTORY_SEPARATOR . $files->fullpath;
-			if(is_file($filetodel))
+			$filetodel = JoomcckUploads::path($file->fullpath, $subfolder);
+			if($filetodel && is_file($filetodel))
 			{
 				\Joomla\Filesystem\File::delete($filetodel);
 			}

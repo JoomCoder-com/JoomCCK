@@ -76,7 +76,23 @@ class com_joomcckInstallerScript
     {}
 
     public function postflight($type, $parent)
-    {}
+    {
+        if ($type !== 'uninstall') {
+            $this->_deleteDownloadArchives();
+        }
+    }
+
+    /**
+     * "Download all" archives that versions before 6.4.9 left in the cache folder.
+     */
+    private function _deleteDownloadArchives()
+    {
+        foreach (array_unique([JPATH_ADMINISTRATOR . '/cache', JPATH_ROOT . '/cache']) as $folder) {
+            foreach (glob($folder . '/unpack_first_*.zip') ?: [] as $file) {
+                @unlink($file);
+            }
+        }
+    }
 
     private function _createLink()
     {

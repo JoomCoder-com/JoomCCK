@@ -55,6 +55,13 @@ class JoomcckControllerForm extends MControllerForm
 			$record['type_id']    = $stored->type_id;
 		}
 
+		// A copy takes over the files of the record it is made from, so only someone who may edit
+		// that record can copy it.
+		if($this->getTask() == 'save2copy' && (!$record['id'] || !$this->allowEdit($record)))
+		{
+			throw new Exception(\Joomla\CMS\Language\Text::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'), 403);
+		}
+
 		$section = ItemsStore::getSection($record['section_id']);
 		$this->input->set('section_id', $section->id);
 		$type = ItemsStore::getType($record['type_id']);

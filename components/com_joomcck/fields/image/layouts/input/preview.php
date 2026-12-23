@@ -19,7 +19,7 @@ if (!isset($current->value['image']) && empty($current->value['image']))
 ?>
 <div class="card d-inline-block p-2">
     <img
-            src="<?php echo(!empty($current->value['image']) ? \Joomla\CMS\Uri\Uri::root(true) . '/' . $current->value['image'] : \Joomla\CMS\Uri\Uri::root(true) . '/media/com_joomcck/blank.png'); ?>"
+            src="<?php echo(!empty($current->value['image']) ? \Joomla\CMS\Uri\Uri::root(true) . '/' . htmlspecialchars($current->value['image'], ENT_QUOTES, 'UTF-8') : \Joomla\CMS\Uri\Uri::root(true) . '/media/com_joomcck/blank.png'); ?>"
             alt="<?php echo \Joomla\CMS\Language\Text::_('I_IMGPREVIEW'); ?>"
             name="imagelib<?php echo $current->id; ?>" id="imagelib<?php echo $current->id; ?>"
             class="rounded"
@@ -30,7 +30,7 @@ if (!isset($current->value['image']) && empty($current->value['image']))
             <input id="imagetitle<?php echo $current->id; ?>" type="text"
                    placeholder="<?php echo \Joomla\CMS\Language\Text::_('IMAGETITLE'); ?>"
                    name="jform[fields][<?php echo $current->id; ?>][image_title]"
-                   value="<?php echo(isset($current->value['image_title']) ? stripslashes($current->value['image_title']) : ''); ?>"
+                   value="<?php echo(isset($current->value['image_title']) ? htmlspecialchars(stripslashes($current->value['image_title']), ENT_QUOTES, 'UTF-8') : ''); ?>"
                    class="form-control border-0"/>
         </div>
 	<?php endif; ?>

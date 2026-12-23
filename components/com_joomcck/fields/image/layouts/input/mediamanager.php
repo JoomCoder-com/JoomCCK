@@ -38,5 +38,5 @@ $form->setFieldAttribute('image','directory',$directory);
 		<?php echo $form->getInput('image'); ?>
 	</div>
 	<input id="imagetitle<?php echo $current->id;?>" type="text"  style="width:400px" placeholder="<?php echo \Joomla\CMS\Language\Text::_('IMAGETITLE');?>" name="jform[fields][<?php echo $current->id;?>][image_title]"
-	       value="<?php echo (isset($current->value['image_title']) ? stripslashes($current->value['image_title']) : '');?>" class="form-control"/>
+	       value="<?php echo (isset($current->value['image_title']) ? htmlspecialchars(stripslashes($current->value['image_title']), ENT_QUOTES, 'UTF-8') : '');?>" class="form-control"/>
 </div>

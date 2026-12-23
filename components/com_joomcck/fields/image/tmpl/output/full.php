@@ -27,21 +27,21 @@ endif;
 ?>
 <?php if ($this->params->get('params.lightbox_full', 0)): ?>
     <?php \Joomla\CMS\HTML\HTMLHelper::_('lightbox.init'); ?>
-    <a href="<?php echo \Joomla\CMS\Uri\Uri::root(true) . '/' . $image->get('image'); ?>"
-       title="<?php echo $image->get('image_title'); ?>" rel="lightbox" data-lightbox="field<?php echo $this->id ?>">
+    <a href="<?php echo \Joomla\CMS\Uri\Uri::root(true) . '/' . htmlspecialchars((string) $image->get('image'), ENT_QUOTES, 'UTF-8'); ?>"
+       title="<?php echo htmlspecialchars((string) $image->get('image_title'), ENT_QUOTES, 'UTF-8'); ?>" rel="lightbox" data-lightbox="field<?php echo $this->id ?>">
         <?php endif; ?>
         <img
-                src="<?php echo $url; ?>"
+                src="<?php echo htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8'); ?>"
                 loading="lazy"
                 class="<?php echo $this->params->get('params.thumbs_class', '') ?>"
-                alt="<?php echo htmlspecialchars($image->get('image_title', $record->title), ENT_COMPAT, 'UTF-8'); ?>"
-                title="<?php echo htmlspecialchars($image->get('image_title', $record->title), ENT_COMPAT, 'UTF-8'); ?>
+                alt="<?php echo htmlspecialchars($image->get('image_title', $record->title), ENT_QUOTES, 'UTF-8'); ?>"
+                title="<?php echo htmlspecialchars($image->get('image_title', $record->title), ENT_QUOTES, 'UTF-8'); ?>
         ">
         <?php if ($this->params->get('params.lightbox_full', 0)): ?>
     </a>
 <?php endif; ?>
 
 <?php if ($image->get('image_title')): ?>
-    <br><small><?php echo $image->get('image_title'); ?></small>
+    <br><small><?php echo htmlspecialchars((string) $image->get('image_title'), ENT_QUOTES, 'UTF-8'); ?></small>
 <?php endif; ?>
 

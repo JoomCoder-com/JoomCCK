@@ -15,7 +15,7 @@ $field = $displayData['field'];
 $width = $field->params->get('width');
 
 // get remote links
-$embeds = isset($field->value['link']) && count($field->value['embed']) > 0 ? $field->value['embed'] : [];
+$embeds = !empty($field->value['embed']) ? (array) $field->value['embed'] : [];
 
 // don't continue if not remote link
 if(empty($embeds))
@@ -23,6 +23,8 @@ if(empty($embeds))
 
 // Loop through embeds
 foreach($embeds as $embed) {
+	// Rebuilt here too: records saved by older versions hold the code as it was pasted.
+	$embed = CVideoAdapterHelper::getVideoEmbed($embed);
 	if(empty($embed)) continue;
 	?>
 	<div class="jcck-custom-responsive-embed mb-3">

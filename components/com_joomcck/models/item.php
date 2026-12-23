@@ -201,6 +201,10 @@ class JoomcckModelItem extends MModelAdmin
 						$field_table = \Joomla\CMS\Table\Table::getInstance('Field', 'JoomcckTable');
 						foreach ($files as $file)
 						{
+							if(!JoomcckUploads::isPlainPath($file['fullpath']))
+							{
+								continue;
+							}
 
 							$field_table->load($file['field_id']);
 							$field_params = new \Joomla\Registry\Registry($field_table->params);
@@ -217,7 +221,7 @@ class JoomcckModelItem extends MModelAdmin
 							}
 							$file['id'] = null;
 							$parts = explode('_', $file['filename']);
-							$file['filename'] = $time.'_'.$parts[1];
+							$file['filename'] = $time.'_'.pathinfo($parts[1], PATHINFO_FILENAME).'.'.JoomcckUploads::extension($file['fullpath']);
 
 							$copied = \Joomla\Filesystem\File::copy(JPATH_ROOT. DIRECTORY_SEPARATOR .$params->get('general_upload'). DIRECTORY_SEPARATOR .$subfolder. DIRECTORY_SEPARATOR .$file['fullpath'], $dest.$file['filename']);
 

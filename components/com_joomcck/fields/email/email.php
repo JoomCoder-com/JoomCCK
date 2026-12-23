@@ -364,8 +364,8 @@ class JFormFieldCEmail extends CFormField
 			}
 			if(is_file($file['tmp_name']))
 			{
-				\Joomla\Filesystem\File::copy($file['tmp_name'], JPATH_CACHE . DIRECTORY_SEPARATOR . $file['name']);
-				$mail->addAttachment(JPATH_CACHE . DIRECTORY_SEPARATOR . $file['name']);
+				// Attached from PHP's own temporary file: no copy stays in the cache folder.
+				$mail->addAttachment($file['tmp_name'], $file['name']);
 			}
 		}
 

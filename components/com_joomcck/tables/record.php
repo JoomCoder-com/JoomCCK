@@ -174,9 +174,13 @@ class JoomcckTableRecord extends \Joomla\CMS\Table\Table
 		$task           = $app->input->get('task');
 		foreach($fields_list as $field)
 		{
+			$allowed = (!$this->id && in_array($field->params->get('core.field_submit_access'), $user->getAuthorisedViewLevels())) ||
+				($this->id && in_array($field->params->get('core.field_edit_access'), $user->getAuthorisedViewLevels()));
+
 			if($task == 'save2copy' || $task == 'copy')
 			{
-				$value = $field->onCopy(@$fields[$field->id], $this, $type, $section, $field);
+				// Copying files is part of filling in the field.
+				$value = $allowed ? $field->onCopy(@$fields[$field->id], $this, $type, $section, $field) : NULL;
 			}
 			else
 			{
@@ -184,9 +188,7 @@ class JoomcckTableRecord extends \Joomla\CMS\Table\Table
 				$value = CensorHelper::cleanText(@$fields[$field->id]);
 			}
 
-			if((!$this->id && in_array($field->params->get('core.field_submit_access'), $user->getAuthorisedViewLevels())) ||
-				($this->id && in_array($field->params->get('core.field_edit_access'), $user->getAuthorisedViewLevels()))
-			)
+			if($allowed)
 			{
 				$out[$field->id] = $field->onPrepareSave($value, $this, $type, $section);
 			}
