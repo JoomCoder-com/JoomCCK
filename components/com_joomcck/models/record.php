@@ -271,6 +271,11 @@ class JoomcckModelRecord extends MModelItem
 			{
 				continue;
 			}
+			// An export has every field the visitor can see on the site, in the list or in the article.
+			if($client == 'export' && !$field->params->get('core.show_intro', 0) && !$field->params->get('core.show_full', 0))
+			{
+				continue;
+			}
 
 
 
@@ -322,7 +327,7 @@ class JoomcckModelRecord extends MModelItem
 					}
 					else
 					{
-						$method = $client == 'list' ? 'onRenderList' : 'onRenderFull';
+						$method = $client == 'list' || ($client == 'export' && $field->params->get('core.show_intro', 0)) ? 'onRenderList' : 'onRenderFull';
 						if($field->type == 'image' && $client == 'compare')
 						{
 							$method = 'onRenderList';

@@ -169,10 +169,13 @@ class JoomcckViewRecords extends MViewBase
 		$this->items = $this->get('Items');
 		$item_ids = array();
 
+		$formatter = $app->input->get('formatter', FALSE);
+		$client    = $formatter && \Joomla\CMS\Plugin\PluginHelper::isEnabled('mint', 'formatter_' . strtolower($formatter)) ? 'export' : 'list';
+
 		if($this->items){
 			foreach($this->items as &$item)
 			{
-				$item = $this->models['record']->_prepareItem($item, 'list');
+				$item = $this->models['record']->_prepareItem($item, $client);
 				$item_ids[] = $item->id;
 			}
 		}
@@ -180,7 +183,7 @@ class JoomcckViewRecords extends MViewBase
 
 		\Joomla\CMS\Session\Session::getInstance('com_joomcck', array())->set('joomcck_last_list_ids', $item_ids);
 
-		if($formatter = $app->input->get('formatter', FALSE))
+		if($formatter)
 		{
 			$plg = \Joomla\CMS\Plugin\PluginHelper::importPlugin('mint', 'formatter_' . strtolower($formatter));
 			if($plg)
