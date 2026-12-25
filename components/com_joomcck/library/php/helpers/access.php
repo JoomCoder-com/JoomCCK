@@ -281,7 +281,7 @@ class MECAccess
 	{
 		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
 
-		if(!$record->extime) {
+		if(!$record->extime || strpos((string) $record->extime, '0000-00-00') === 0) {
 			return FALSE;
 		}
 		if(!is_object($record->extime)) {

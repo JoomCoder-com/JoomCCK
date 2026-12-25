@@ -304,14 +304,14 @@ class JoomcckViewRecord extends MViewBase
 
 
         $ctreated = \Joomla\CMS\Factory::getDate($item->ctime)->toUnix();
-        $expire = !is_null($item->extime) ? \Joomla\CMS\Factory::getDate($item->extime)->toUnix() : null;
         $now = \Joomla\CMS\Factory::getDate()->toUnix();
 
+        // Records of older versions have a zero date instead of NULL when they never expire.
+        $expires = $item->extime && strpos((string) $item->extime, '0000-00-00') !== 0;
 
         if (
-            !is_null($expire) &&
-            ($item->extime != '0000-00-00 00:00:00' || !is_null($item->extime)) &&
-            $now > $expire &&
+            $expires &&
+            $now > \Joomla\CMS\Factory::getDate($item->extime)->toUnix() &&
             !in_array($section->params->get('general.show_past_records'), $user->getAuthorisedViewLevels()) &&
             !MECAccess::allowRestricted($user, $section)
         ) {

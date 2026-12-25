@@ -20,7 +20,7 @@ class JoomcckControllerCustom extends \Joomla\CMS\MVC\Controller\BaseController
 	{
 		$db = \Joomla\CMS\Factory::getDbo();
 
-		$db->setQuery("SELECT * FROM `#__js_res_record` WHERE exalert = 0 AND extime < NOW()");
+		$db->setQuery("SELECT * FROM `#__js_res_record` WHERE exalert = 0 AND extime != '0000-00-00 00:00:00' AND extime < NOW()");
 		$records = $db->loadObjectList();
 
 		foreach($records AS $record)
