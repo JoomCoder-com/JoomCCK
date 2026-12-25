@@ -17,6 +17,7 @@
 		<file type="plugin" group="joomcck" id="boolean">plg_joomcck_boolean.zip</file>
 		<file type="plugin" group="joomcck" id="date">plg_joomcck_date.zip</file>
 		<file type="plugin" group="joomcck" id="email">plg_joomcck_email.zip</file>
+		<file type="plugin" group="joomcck" id="html">plg_joomcck_html.zip</file>
 		<file type="plugin" group="joomcck" id="number">plg_joomcck_number.zip</file>
 		<file type="plugin" group="joomcck" id="select">plg_joomcck_select.zip</file>
 		<file type="plugin" group="joomcck" id="text">plg_joomcck_text.zip</file>

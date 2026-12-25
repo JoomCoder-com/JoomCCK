@@ -11,7 +11,8 @@
 /** @var \Joomla\CMS\Layout\FileLayout $this */
 /** @var array $displayData */
 ['ui' => $ui, 'record' => $record] = $displayData;
-$fields = $ui->fields($record, $displayData['place'] ?? 'record');
+$place  = $displayData['place'] ?? 'record';
+$fields = $ui->fields($record, $place);
 
 if ($fields === []) {
     return;
@@ -21,7 +22,7 @@ if ($fields === []) {
     <?php foreach ($fields as $field) : ?>
         <div class="jcck-field jcck-field-<?php echo $this->escape($field->name); ?>">
             <dt><?php echo $this->escape($field->label); ?></dt>
-            <dd><?php echo $ui->field($record, $field); ?></dd>
+            <dd><?php echo $ui->field($record, $field, $place); ?></dd>
         </div>
     <?php endforeach; ?>
 </dl>

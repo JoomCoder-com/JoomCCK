@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="allowed" type="list" label="PLG_JOOMCCK_HTML_ALLOWED" description="PLG_JOOMCCK_HTML_ALLOWED_DESC" default="safe" validate="options"><option value="safe">PLG_JOOMCCK_HTML_SAFE</option><option value="joomla">PLG_JOOMCCK_HTML_JOOMLA</option></field>
+			<field name="excerpt" type="number" label="PLG_JOOMCCK_HTML_EXCERPT" description="PLG_JOOMCCK_HTML_EXCERPT_DESC" default="200" min="0" max="10000" filter="integer" validate="number" />
+			<field name="maxlength" type="number" label="PLG_JOOMCCK_HTML_MAXLENGTH" default="100000" min="1" max="4000000" filter="integer" validate="number" />
+			<field name="height" type="number" label="PLG_JOOMCCK_HTML_HEIGHT" default="300" min="100" max="2000" filter="integer" validate="number" />
+			<field name="buttons" type="radio" label="PLG_JOOMCCK_HTML_BUTTONS" description="PLG_JOOMCCK_HTML_BUTTONS_DESC" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="plugins" type="radio" label="PLG_JOOMCCK_HTML_PLUGINS" description="PLG_JOOMCCK_HTML_PLUGINS_DESC" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		</fieldset>
+	</fields>
+</form>

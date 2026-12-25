@@ -11,7 +11,6 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
-use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ValueFilter;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
@@ -199,7 +198,7 @@ final class RecordFinder
                 continue;
             }
 
-            $column = $db->quoteName('o.' . ($plugin->storage() === Storage::Text ? 'value_string' : $plugin->storage()->value));
+            $column = $db->quoteName('o.' . $plugin->storage()->comparedBy());
 
             $query->join(
                 'LEFT',
@@ -286,7 +285,7 @@ final class RecordFinder
             }
 
             $values[(int) $row->record_id][$byId[(int) $row->field_id]->name][] =
-                (string) ($row->value_text ?? $row->value_string ?? $number ?? $row->value_date);
+                (string) ($row->value_data ?? $row->value_text ?? $row->value_string ?? $number ?? $row->value_date);
         }
 
         return $values;

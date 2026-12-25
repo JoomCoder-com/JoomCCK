@@ -37,7 +37,7 @@ foreach ($records as $record) {
                 <tr>
                     <th scope="row"><a href="<?php echo $this->escape($ui->url($record)); ?>"><?php echo $this->escape($record->title); ?></a></th>
                     <?php foreach ($columns as $name => $label) : ?>
-                        <td><?php echo $ui->field($record, $name); ?></td>
+                        <td><?php echo $ui->field($record, $name, 'list'); ?></td>
                     <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>

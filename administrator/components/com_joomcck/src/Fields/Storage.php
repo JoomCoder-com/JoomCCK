@@ -17,4 +17,15 @@ enum Storage: string
     case Text   = 'value_text';
     case Number = 'value_number';
     case Date   = 'value_date';
+    /** Not plain text: JSON for values with several parts, or HTML. FieldType::plainText() gives what is searched. */
+    case Data   = 'value_data';
+
+    /** The column to compare and sort by. */
+    public function comparedBy(): string
+    {
+        return match ($this) {
+            self::Text, self::Data => self::String->value,
+            default                => $this->value,
+        };
+    }
 }

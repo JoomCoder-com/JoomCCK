@@ -52,7 +52,7 @@ final class RecordSaver
         $this->policy->demand($user, $record ? Ability::EditRecord : Ability::CreateRecord, $app, $type, $record);
 
         $form = $this->forms->build($app, $type, $record, $user);
-        $data = $form->filter($input);
+        $data = $form->filter($this->forms->rowsOnly($form, $input));
 
         if (!$form->validate($data)) {
             throw new InvalidRecord(array_map(
@@ -213,7 +213,8 @@ final class RecordSaver
      */
     private function storeValues(int $recordId, FieldDefinition $field, array $values, array $slots): void
     {
-        $storage = $this->registry->get($field->fieldType)->storage();
+        $plugin  = $this->registry->get($field->fieldType);
+        $storage = $plugin->storage();
 
         foreach (array_values($values) as $ordering => $value) {
             $row = (object) [
@@ -224,15 +225,21 @@ final class RecordSaver
                 'value_text'   => null,
                 'value_number' => null,
                 'value_date'   => null,
+                'value_data'   => null,
             ];
 
             if ($storage === Storage::Number || $storage === Storage::Date) {
                 $row->{$storage->value} = $value;
             } else {
-                $row->value_string = mb_substr($value, 0, 191);
+                $text              = $storage === Storage::Data ? $plugin->plainText($value) : $value;
+                $row->value_string = mb_substr($text, 0, 191);
 
-                if ($storage === Storage::Text || mb_strlen($value) > 191) {
-                    $row->value_text = $value;
+                if ($storage === Storage::Text || mb_strlen($text) > 191) {
+                    $row->value_text = $text;
+                }
+
+                if ($storage === Storage::Data) {
+                    $row->value_data = $value;
                 }
             }
 

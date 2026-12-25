@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_values` (
   `value_text` longtext,
   `value_number` decimal(24,6) DEFAULT NULL,
   `value_date` datetime DEFAULT NULL,
+  `value_data` mediumtext,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_joomcck_values_slot` (`record_id`, `field_id`, `ordering`),
   KEY `idx_joomcck_values_string` (`field_id`, `value_string`),

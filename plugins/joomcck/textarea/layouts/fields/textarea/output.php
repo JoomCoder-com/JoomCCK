@@ -10,4 +10,7 @@
 
 /** @var \Joomla\CMS\Layout\FileLayout $this */
 /** @var array $displayData */
-echo nl2br($this->escape($displayData['texts'][0] ?? ''));
+$text   = $displayData['texts'][0] ?? '';
+$length = $displayData['place'] === 'list' ? (int) $displayData['field']->params->get('excerpt', 200) : 0;
+
+echo nl2br($this->escape($displayData['ui']->shorten($text, $length)));

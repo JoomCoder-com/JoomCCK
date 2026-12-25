@@ -122,6 +122,12 @@ abstract class FieldType
         return $values;
     }
 
+    /** What a value says, without markup. Only asked for Storage::Data; it is what people search and sort by. */
+    public function plainText(string $value): string
+    {
+        return $value;
+    }
+
     /** How visitors filter by this field: text, options, range, or '' for no filter. */
     public function filterKind(FieldDefinition $field): string
     {
@@ -143,6 +149,17 @@ abstract class FieldType
             ),
             default   => null,
         };
+    }
+
+    /** A value with several parts, as the text that is stored. */
+    final protected function pack(array $parts): string
+    {
+        return json_encode($parts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    final protected function unpack(string $value): array
+    {
+        return (array) json_decode($value, true);
     }
 
     final public function settingsFile(): string

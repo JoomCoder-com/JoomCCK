@@ -54,12 +54,12 @@ final class ValueFilter
         }
 
         $names = array_map(fn (string $value) => $this->bind($value), $values);
-        $this->exists($this->column($this->storage->value) . ' IN (' . implode(',', $names) . ')');
+        $this->exists($this->column($this->storage->comparedBy()) . ' IN (' . implode(',', $names) . ')');
     }
 
     public function isBetween(string $min, string $max): void
     {
-        $column     = $this->column($this->storage->value);
+        $column     = $this->column($this->storage->comparedBy());
         $conditions = [];
 
         foreach (['>=' => $min, '<=' => $max] as $operator => $limit) {

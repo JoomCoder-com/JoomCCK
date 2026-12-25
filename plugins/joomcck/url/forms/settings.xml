@@ -2,6 +2,8 @@
 <form>
 	<fields name="params">
 		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="max" type="number" label="PLG_JOOMCCK_URL_MAX" default="1" min="1" max="50" filter="integer" validate="number" />
+			<field name="labels" type="radio" label="PLG_JOOMCCK_URL_LABELS" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 			<field name="new_tab" type="radio" label="PLG_JOOMCCK_URL_NEW_TAB" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 			<field name="nofollow" type="radio" label="PLG_JOOMCCK_URL_NOFOLLOW" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 		</fieldset>

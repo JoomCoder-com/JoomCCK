@@ -15,6 +15,7 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
 
@@ -64,8 +65,12 @@ final class Ui
         ));
     }
 
-    /** The finished HTML of one field of a record; empty when it has no value or may not be seen. */
-    public function field(Record $record, string|FieldDefinition $field): string
+    /**
+     * The finished HTML of one field of a record; empty when it has no value or may not be seen.
+     *
+     * @param string $place "list" for the short form, if the field has one
+     */
+    public function field(Record $record, string|FieldDefinition $field, string $place = 'record'): string
     {
         if (\is_string($field)) {
             $found = array_filter(
@@ -88,11 +93,30 @@ final class Ui
                 'app'    => $this->app,
                 'field'  => $field,
                 'record' => $record,
+                'place'  => $place,
                 'values' => $record->value($field->name),
                 'texts'  => $plugin->display($record->value($field->name), $field),
             ],
             $this->app
         );
+    }
+
+    /**
+     * HTML of an editor field. It was cleaned when it was saved, so only print stored values with this.
+     *
+     * @param bool $plugins Let Joomla's content plugins work on it
+     */
+    public function html(string $stored, bool $plugins = false): string
+    {
+        return $plugins ? HTMLHelper::_('content.prepare', $stored, '', 'com_joomcck.record') : $stored;
+    }
+
+    /** A short piece of a plain text, for lists. */
+    public function shorten(string $text, int $length): string
+    {
+        return $length > 0 && mb_strlen($text) > $length
+            ? rtrim(mb_substr($text, 0, mb_strrpos(mb_substr($text, 0, $length + 1), ' ') ?: $length), ' ,.;:') . '…'
+            : $text;
     }
 
     /** Adds a style sheet of a package or template to the page, for example "plg_joomcckapps_events/agenda.css". */

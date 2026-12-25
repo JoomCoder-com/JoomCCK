@@ -10,8 +10,15 @@
 
 /** @var \Joomla\CMS\Layout\FileLayout $this */
 /** @var array $displayData */
-$params = $displayData['field']->params;
-$url    = $displayData['texts'][0] ?? '';
-$rel    = trim('noopener noreferrer' . ((int) $params->get('nofollow', 1) ? ' nofollow ugc' : ''));
+['field' => $field, 'values' => $values, 'texts' => $texts] = $displayData;
+$rel    = trim('noopener noreferrer' . ((int) $field->params->get('nofollow', 1) ? ' nofollow ugc' : ''));
+$newTab = (int) $field->params->get('new_tab', 1) === 1;
+$links  = array_map(static fn (string $value) => (string) (json_decode($value, true)['url'] ?? ''), $values);
 ?>
-<a href="<?php echo $this->escape($url); ?>" rel="<?php echo $this->escape($rel); ?>"<?php echo (int) $params->get('new_tab', 1) ? ' target="_blank"' : ''; ?>><?php echo $this->escape(preg_replace('#^https?://(www\.)?|/$#i', '', $url)); ?></a>
+<?php if (count($links) > 1) : ?><ul class="jcck-links"><?php endif; ?>
+<?php foreach ($links as $i => $url) : ?>
+    <?php if (count($links) > 1) : ?><li><?php endif; ?>
+    <a href="<?php echo $this->escape($url); ?>" rel="<?php echo $this->escape($rel); ?>"<?php echo $newTab ? ' target="_blank"' : ''; ?>><?php echo $this->escape($texts[$i]); ?></a>
+    <?php if (count($links) > 1) : ?></li><?php endif; ?>
+<?php endforeach; ?>
+<?php if (count($links) > 1) : ?></ul><?php endif; ?>

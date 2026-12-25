@@ -83,6 +83,23 @@ final class RecordFormBuilder
         return $form;
     }
 
+    /**
+     * A repeatable field sends a list of rows. Joomla's filter stops with an error on anything else, so what is
+     * not a row is left out.
+     *
+     * @param array<string, mixed> $input
+     */
+    public function rowsOnly(Form $form, array $input): array
+    {
+        foreach ($form->getGroup('fields') as $field) {
+            if (strtolower($field->type) === 'subform' && isset($input['fields'][$field->fieldname])) {
+                $input['fields'][$field->fieldname] = array_filter((array) $input['fields'][$field->fieldname], 'is_array');
+            }
+        }
+
+        return $input;
+    }
+
     /** @return FieldDefinition[] */
     public function editableFields(TypeDefinition $type, User $user, bool $isNew): array
     {

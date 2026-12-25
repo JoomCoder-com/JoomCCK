@@ -46,7 +46,7 @@ $current   = '';
                 <p class="jcck-agenda-facts">
                     <?php foreach ($ui->fields($record, 'list') as $field) : ?>
                         <?php if ($field->name !== $dateField) : ?>
-                            <span class="jcck-agenda-<?php echo $this->escape($field->name); ?>"><span class="visually-hidden"><?php echo $this->escape($field->label); ?>: </span><?php echo $ui->field($record, $field); ?></span>
+                            <span class="jcck-agenda-<?php echo $this->escape($field->name); ?>"><span class="visually-hidden"><?php echo $this->escape($field->label); ?>: </span><?php echo $ui->field($record, $field, 'list'); ?></span>
                         <?php endif; ?>
                     <?php endforeach; ?>
                 </p>

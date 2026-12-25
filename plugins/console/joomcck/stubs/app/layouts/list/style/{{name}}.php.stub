@@ -21,7 +21,7 @@ use Joomla\CMS\Language\Text;
             <?php if ((int) $ui->styleSetting('show_date', 0) === 1) : ?>
                 <p><?php echo HTMLHelper::_('date', $record->created, Text::_('DATE_FORMAT_LC3')); ?></p>
             <?php endif; ?>
-            <?php echo $ui->field($record, 'about'); ?>
+            <?php echo $ui->field($record, 'about', 'list'); ?>
         </li>
     <?php endforeach; ?>
 </ul>
