@@ -13,7 +13,10 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 /** What a list is asked for. Unknown filters and sort orders are ignored by the finder. */
 final class Criteria
 {
-    /** @param array<string, mixed> $filters Field name => value */
+    /**
+     * @param array<string, mixed> $filters Field name => value
+     * @param int[]|null           $states  Null for every state, also the trash. Nobody gets states they may not see.
+     */
     public function __construct(
         public readonly string $search = '',
         public readonly array $filters = [],
@@ -21,7 +24,7 @@ final class Criteria
         public readonly int $start = 0,
         public readonly int $limit = 20,
         public readonly bool $featuredFirst = false,
-        public readonly ?int $state = null
+        public readonly ?array $states = [1, 0]
     ) {
     }
 }

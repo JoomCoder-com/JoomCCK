@@ -50,8 +50,8 @@ final class RecordFinder
         $fields = $this->viewableFields($app, $user);
         $holder = [];
 
-        if ($criteria->state !== null) {
-            $query->where($this->db->quoteName('r.state') . ' = ' . $criteria->state);
+        if ($criteria->states !== null) {
+            $query->where($this->db->quoteName('r.state') . ' IN (' . implode(',', array_map('intval', $criteria->states) ?: [99]) . ')');
         }
 
         $this->applySearch($query, $criteria->search, $fields, $holder);
@@ -144,13 +144,13 @@ final class RecordFinder
         }
 
         $now    = $db->quote(Factory::getDate()->toSql());
-        $public = $db->quoteName('r.state') . ' = 1'
+        $public = $db->quoteName('r.state') . ' IN (1, 2)'
             . ' AND (' . $db->quoteName('r.publish_up') . ' IS NULL OR ' . $db->quoteName('r.publish_up') . ' <= ' . $now . ')'
             . ' AND (' . $db->quoteName('r.publish_down') . ' IS NULL OR ' . $db->quoteName('r.publish_down') . ' > ' . $now . ')';
 
         // Authors also see their own records that wait for approval. Guests have no "own" records.
         $own = (int) $user->id > 0
-            ? ' OR (' . $db->quoteName('r.created_by') . ' = ' . (int) $user->id . ' AND ' . $db->quoteName('r.state') . ' IN (0, 1))'
+            ? ' OR (' . $db->quoteName('r.created_by') . ' = ' . (int) $user->id . ' AND ' . $db->quoteName('r.state') . ' IN (0, 1, 2))'
             : '';
 
         return $query->where('((' . $public . ')' . $own . ')');

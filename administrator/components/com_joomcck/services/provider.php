@@ -39,7 +39,7 @@ return new class () implements ServiceProviderInterface {
         $container->registerServiceProvider(new ComponentDispatcherFactory('\\JoomCoder\\Component\\Joomcck'));
         $container->registerServiceProvider(new RouterFactory('\\JoomCoder\\Component\\Joomcck'));
 
-        $container->share(Policy::class, static fn () => new Policy());
+        $container->share(Policy::class, static fn (Container $c) => new Policy($c->get(StructureRepository::class)));
         $container->share(SchemaBuilder::class, static fn () => new SchemaBuilder());
         $container->share(
             FieldRegistry::class,

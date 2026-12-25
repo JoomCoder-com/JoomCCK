@@ -104,7 +104,7 @@ abstract class Actions
     {
         $policy = $this->container->get(Policy::class);
 
-        foreach (['access', 'access_view', 'access_edit', 'submit_access', 'default_access'] as $name) {
+        foreach (['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'default_access'] as $name) {
             $before = isset($old[$name]) ? (int) $old[$name] : null;
             $after  = isset($new[$name]) ? (int) $new[$name] : $before;
 
@@ -112,7 +112,8 @@ abstract class Actions
                 continue;
             }
 
-            if (!$policy->inLevel($user, $after) || ($before !== null && !$policy->inLevel($user, $before))) {
+            // Level 0 is "nobody": closing something gives no access away.
+            if (($after !== 0 && !$policy->inLevel($user, $after)) || ($before !== null && !$policy->inLevel($user, $before))) {
                 throw new ApiError(403, Text::_('COM_JOOMCCK_ERROR_LEVEL'));
             }
         }

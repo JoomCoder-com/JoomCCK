@@ -15,7 +15,8 @@
 		<field name="sortable" type="radio" label="COM_JOOMCCK_SORTABLE" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 	</fieldset>
 	<fieldset name="access" label="COM_JOOMCCK_TAB_ACCESS">
-		<field name="access_view" type="accesslevel" label="COM_JOOMCCK_ACCESS_VIEW" description="COM_JOOMCCK_ACCESS_VIEW_DESC" default="1" />
-		<field name="access_edit" type="accesslevel" label="COM_JOOMCCK_ACCESS_EDIT" default="1" />
+		<field name="access_view" type="accesslevel" label="COM_JOOMCCK_ACCESS_VIEW" description="COM_JOOMCCK_ACCESS_VIEW_DESC" default="1"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+		<field name="access_submit" type="accesslevel" label="COM_JOOMCCK_ACCESS_SUBMIT" default="1"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+		<field name="access_edit" type="accesslevel" label="COM_JOOMCCK_ACCESS_EDIT" default="1"><option value="0">COM_JOOMCCK_NOBODY</option></field>
 	</fieldset>
 </form>

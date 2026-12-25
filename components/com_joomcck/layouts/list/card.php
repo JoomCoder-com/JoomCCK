@@ -18,8 +18,8 @@ use Joomla\CMS\Language\Text;
     <h2 class="jcck-card-title">
         <a href="<?php echo $this->escape($ui->url($record)); ?>"><?php echo $this->escape($record->title); ?></a>
     </h2>
-    <?php if ($record->state !== 1) : ?>
-        <span class="jcck-badge jcck-badge-warning"><?php echo Text::_($record->state === -2 ? 'JTRASHED' : 'COM_JOOMCCK_PENDING'); ?></span>
+    <?php if ($ui->stateText($record) !== '') : ?>
+        <span class="jcck-badge jcck-badge-warning"><?php echo $this->escape($ui->stateText($record)); ?></span>
     <?php elseif ($record->featured) : ?>
         <span class="jcck-badge"><?php echo Text::_('JFEATURED'); ?></span>
     <?php endif; ?>

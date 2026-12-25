@@ -44,7 +44,7 @@ const adminForm = await submit(app, admin, home(`Vault ${stamp}`, { 'jform[field
   check('another author cannot save it', stolen.status === 403 && has((await guest.go(listUrl)).text, 'Sea view'), stolen.status);
   const trashed = await submit(app, other, { id: String(idOf('Sea view')) }, formUrl, { task: 'record.trash', id: String(idOf('Sea view')) });
   check('another author cannot trash it', trashed.status === 403 && has((await guest.go(listUrl)).text, 'Sea view'), trashed.status);
-  check('a member without the Create permission gets no form', (await member.go(formUrl)).status === 403);
+  check('control: a member of the submit level gets the form', (await member.go(formUrl)).text.includes('jform[title]'));
   check('a guest is sent to the login page', /view=login|\/login|user\.login/.test((await guest.go(formUrl)).text));
   const moved = await submit(app, author, home(`Sea view ${stamp}`, { 'jform[fields][city]': 'Tangier' }), editUrl, { id: String(idOf('Sea view')), app_id: String(second.data.id) });
   check('an edit keeps the record in its own App', moved.text.includes('Tangier') && has((await guest.go(listUrl)).text, 'Sea view'), moved.url);

@@ -61,7 +61,7 @@ final class RecordSaver
             ));
         }
 
-        $values   = $this->checkedValues($type, (array) ($data['fields'] ?? []), $user);
+        $values   = $this->checkedValues($type, (array) ($data['fields'] ?? []), $user, $record === null);
         $mayState = $this->policy->can($user, Ability::ChangeState, $app);
         $now      = Factory::getDate()->toSql();
         $row      = [
@@ -118,10 +118,10 @@ final class RecordSaver
         });
     }
 
-    /** Publish (1), unpublish (0) or trash (-2). */
+    /** Publish (1), unpublish (0), archive (2) or trash (-2). */
     public function setState(AppDefinition $app, Record $record, int $state, User $user): void
     {
-        if (!\in_array($state, [1, 0, -2], true)) {
+        if (!\in_array($state, [1, 0, 2, -2], true)) {
             throw new \InvalidArgumentException('Unknown state', 400);
         }
 
@@ -138,12 +138,12 @@ final class RecordSaver
     }
 
     /** @return array<int, array{FieldDefinition, string[]}> Only fields this person may edit; the rest stays as it is. */
-    private function checkedValues(TypeDefinition $type, array $input, User $user): array
+    private function checkedValues(TypeDefinition $type, array $input, User $user, bool $isNew): array
     {
         $checked = [];
         $errors  = [];
 
-        foreach ($this->forms->editableFields($type, $user) as $field) {
+        foreach ($this->forms->editableFields($type, $user, $isNew) as $field) {
             $plugin = $this->registry->get($field->fieldType);
             $values = $plugin->normalise($input[$field->name] ?? null, $field);
 

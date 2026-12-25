@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Access;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\User\User;
 
@@ -23,6 +24,10 @@ use Joomla\CMS\User\User;
 final class Policy
 {
     private const ASSET = 'com_joomcck';
+
+    public function __construct(private readonly StructureRepository $structure)
+    {
+    }
 
     public function can(
         User $user,
@@ -55,12 +60,12 @@ final class Policy
             Ability::CreateRecord => $type !== null
                 && $type->state === 1
                 && \in_array($type->id, $app->typeIds, true)
-                && $this->inLevel($user, (int) $type->params->get('submit_access', 2))
-                && $user->authorise('core.create', $asset),
+                && $this->inLevel($user, (int) $type->params->get('submit_access', 2)),
             Ability::EditRecord   => $record !== null && ($user->authorise('core.edit', $asset)
-                || ($this->owns($user, $record) && $user->authorise('core.edit.own', $asset))),
+                || $this->ownerMay($user, $record, 'edit_own', 1)),
             Ability::ChangeState  => $user->authorise('core.edit.state', $asset),
-            Ability::DeleteRecord => $record !== null && $user->authorise('core.delete', $asset),
+            Ability::DeleteRecord => $record !== null && ($user->authorise('core.delete', $asset)
+                || $this->ownerMay($user, $record, 'delete_own', 0)),
             default               => false,
         };
     }
@@ -82,10 +87,14 @@ final class Policy
         return $field->state === 1 && $this->inLevel($user, $field->accessView);
     }
 
-    /** A field nobody may see is never offered for editing: its form would show the stored value. */
-    public function canEditField(User $user, FieldDefinition $field): bool
+    /**
+     * May this person fill it in, in a new record or in one that exists? A field they may not see is never
+     * offered: its form would show the stored value.
+     */
+    public function canEditField(User $user, FieldDefinition $field, bool $isNew): bool
     {
-        return $this->canViewField($user, $field) && $this->inLevel($user, $field->accessEdit);
+        return $this->canViewField($user, $field)
+            && $this->inLevel($user, $isNew ? $field->accessSubmit : $field->accessEdit);
     }
 
     public function inLevel(User $user, int $level): bool
@@ -105,9 +114,14 @@ final class Policy
             || $this->can($user, Ability::ManageStructure);
     }
 
-    /** Guests share the user id 0, so nobody owns a guest's record. */
-    private function owns(User $user, Record $record): bool
+    /**
+     * What authors may do with their own records is a setting of the content type; Joomla's permissions are for
+     * the people who look after everybody's records. Guests share the user id 0, so they own nothing.
+     */
+    private function ownerMay(User $user, Record $record, string $setting, int $default): bool
     {
-        return (int) $user->id > 0 && $record->createdBy === (int) $user->id;
+        return (int) $user->id > 0
+            && $record->createdBy === (int) $user->id
+            && (int) $this->structure->type($record->typeId)?->params->get($setting, $default) === 1;
     }
 }

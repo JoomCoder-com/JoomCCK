@@ -57,6 +57,7 @@ async function setState(row: Row, value: number): Promise<void> {
       <option value="">{{ t('ALL_STATES') }}</option>
       <option value="1">{{ t('STATE_PUBLISHED') }}</option>
       <option value="0">{{ t('STATE_UNPUBLISHED') }}</option>
+      <option value="2">{{ t('STATE_ARCHIVED') }}</option>
       <option value="-2">{{ t('STATE_TRASHED') }}</option>
     </select>
     <button type="submit" class="jcck-btn">{{ t('SEARCH') }}</button>
@@ -71,6 +72,7 @@ async function setState(row: Row, value: number): Promise<void> {
         <StateBadge :state="row.state" />
         <button v-if="row.canState && row.state !== 1" type="button" class="jcck-btn jcck-btn-small" @click="setState(row, 1)">{{ t(row.state === -2 ? 'RESTORE' : 'PUBLISH') }}</button>
         <button v-if="row.canState && row.state === 1" type="button" class="jcck-btn jcck-btn-small" @click="setState(row, 0)">{{ t('UNPUBLISH') }}</button>
+        <button v-if="row.canState && row.state === 1" type="button" class="jcck-btn jcck-btn-small" @click="setState(row, 2)">{{ t('ARCHIVE') }}</button>
         <button v-if="row.canDelete && row.state !== -2" type="button" class="jcck-btn jcck-btn-small" @click="setState(row, -2)">{{ t('TRASH') }}</button>
       </li>
     </ul>

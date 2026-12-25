@@ -64,7 +64,7 @@ final class RecordFormBuilder
         $xml  = new \SimpleXMLElement('<form><fields name="fields"><fieldset name="content"/></fields></form>');
         $node = $xml->fields->fieldset;
 
-        foreach ($this->editableFields($type, $user) as $field) {
+        foreach ($this->editableFields($type, $user, $record === null) as $field) {
             $plugin = $this->registry->get($field->fieldType);
             $this->addNode($node->addChild('field'), $plugin->input($field) + [
                 'name'        => $field->name,
@@ -84,12 +84,12 @@ final class RecordFormBuilder
     }
 
     /** @return FieldDefinition[] */
-    public function editableFields(TypeDefinition $type, User $user): array
+    public function editableFields(TypeDefinition $type, User $user, bool $isNew): array
     {
         return array_values(array_filter(
             $this->structure->fieldsOf($type->id),
             fn (FieldDefinition $field) => $this->registry->get($field->fieldType) !== null
-                && $this->policy->canEditField($user, $field)
+                && $this->policy->canEditField($user, $field, $isNew)
         ));
     }
 

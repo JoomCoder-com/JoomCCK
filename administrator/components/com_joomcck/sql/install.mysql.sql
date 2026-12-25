@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_fields` (
   `filterable` tinyint NOT NULL DEFAULT 0,
   `sortable` tinyint NOT NULL DEFAULT 0,
   `access_view` int unsigned NOT NULL DEFAULT 1,
+  `access_submit` int unsigned NOT NULL DEFAULT 1,
   `access_edit` int unsigned NOT NULL DEFAULT 1,
   `params` mediumtext,
   PRIMARY KEY (`id`),

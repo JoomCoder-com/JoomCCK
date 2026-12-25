@@ -104,6 +104,7 @@ final class StructureRepository
                     (bool) $row->filterable,
                     (bool) $row->sortable,
                     (int) $row->access_view,
+                    (int) $row->access_submit,
                     (int) $row->access_edit,
                     new Registry($row->params)
                 ),

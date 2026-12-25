@@ -48,7 +48,7 @@ if (!$search && $filters === [] && $sorts === []) {
         <?php echo $ui->filter($field, $criteria->filters[$field->name] ?? null); ?>
     <?php endforeach; ?>
 
-    <div class="jcck-filter">
+    <div class="jcck-filter jcck-filter-sort">
         <label for="jcck-sort"><?php echo Text::_('COM_JOOMCCK_SORT'); ?></label>
         <select class="form-select" id="jcck-sort" name="sort">
             <?php

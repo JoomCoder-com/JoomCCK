@@ -8,9 +8,11 @@
 	</fieldset>
 	<fields name="params">
 		<fieldset name="submission" label="COM_JOOMCCK_TAB_SUBMISSION">
-			<field name="submit_access" type="accesslevel" label="COM_JOOMCCK_SUBMIT_ACCESS" description="COM_JOOMCCK_SUBMIT_ACCESS_DESC" default="2" />
+			<field name="submit_access" type="accesslevel" label="COM_JOOMCCK_SUBMIT_ACCESS" description="COM_JOOMCCK_SUBMIT_ACCESS_DESC" default="2"><option value="0">COM_JOOMCCK_NOBODY</option></field>
 			<field name="autopublish" type="radio" label="COM_JOOMCCK_AUTOPUBLISH" description="COM_JOOMCCK_AUTOPUBLISH_DESC" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="edit_own" type="radio" label="COM_JOOMCCK_EDIT_OWN" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 			<field name="review_edits" type="radio" label="COM_JOOMCCK_REVIEW_EDITS" description="COM_JOOMCCK_REVIEW_EDITS_DESC" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="delete_own" type="radio" label="COM_JOOMCCK_DELETE_OWN" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 			<field name="default_access" type="accesslevel" label="COM_JOOMCCK_DEFAULT_ACCESS" default="1" />
 		</fieldset>
 	</fields>

@@ -34,7 +34,7 @@ final class RecordActions extends Actions
             search: \is_string($input['search'] ?? null) ? $input['search'] : '',
             start: (int) ($input['start'] ?? 0),
             limit: 20,
-            state: \in_array($state, [1, 0, -2], true) ? $state : null
+            states: \in_array($state, [1, 0, 2, -2], true) ? [$state] : null
         ));
         $policy = $this->container->get(Policy::class);
 

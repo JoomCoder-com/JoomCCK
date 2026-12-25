@@ -15,6 +15,7 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
 
 \defined('_JEXEC') or die;
@@ -145,6 +146,23 @@ final class Ui
     public function editUrl(Record $record): string
     {
         return $this->canEdit($record) ? RouteHelper::form($this->app, $record->typeId, $record->id) : '';
+    }
+
+    public function canTrash(Record $record): bool
+    {
+        return $record->state !== -2
+            && $this->component->policy()->can($this->user, Ability::DeleteRecord, $this->app, null, $record);
+    }
+
+    /** What to tell people about a record that is not simply published; empty when it is. */
+    public function stateText(Record $record): string
+    {
+        return match ($record->state) {
+            1       => '',
+            2       => Text::_('JARCHIVED'),
+            -2      => Text::_('JTRASHED'),
+            default => Text::_('COM_JOOMCCK_PENDING'),
+        };
     }
 
     public function canEdit(Record $record): bool

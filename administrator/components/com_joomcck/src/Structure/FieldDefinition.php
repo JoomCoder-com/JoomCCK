@@ -30,6 +30,7 @@ final class FieldDefinition
         public readonly bool $filterable,
         public readonly bool $sortable,
         public readonly int $accessView,
+        public readonly int $accessSubmit,
         public readonly int $accessEdit,
         public readonly Registry $params
     ) {

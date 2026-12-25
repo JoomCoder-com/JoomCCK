@@ -14,18 +14,36 @@ use Joomla\CMS\Language\Text;
 /** @var \Joomla\CMS\Layout\FileLayout $this */
 /** @var array $displayData */
 ['ui' => $ui, 'app' => $app, 'record' => $record] = $displayData;
-$edit = $ui->editUrl($record);
+$edit  = $ui->editUrl($record);
+$trash = $ui->canTrash($record);
+$state = $ui->stateText($record);
 ?>
 <article class="com-joomcck jcck-page jcck-record jcck-app-<?php echo $this->escape($app->alias); ?>">
     <p class="jcck-back"><a href="<?php echo $this->escape($ui->url()); ?>">&larr; <?php echo $this->escape($app->title); ?></a></p>
     <header class="jcck-header">
         <h1 class="jcck-title"><?php echo $this->escape($record->title); ?></h1>
-        <?php if ($edit !== '') : ?>
-            <div class="jcck-actions"><a class="jcck-button" href="<?php echo $this->escape($edit); ?>"><?php echo Text::_('JACTION_EDIT'); ?></a></div>
+        <?php if ($edit !== '' || $trash) : ?>
+            <div class="jcck-actions">
+                <?php if ($edit !== '') : ?>
+                    <a class="jcck-button" href="<?php echo $this->escape($edit); ?>"><?php echo Text::_('JACTION_EDIT'); ?></a>
+                <?php endif; ?>
+                <?php if ($trash) : ?>
+                    <details class="jcck-ask">
+                        <summary class="jcck-button"><?php echo Text::_('JACTION_DELETE'); ?></summary>
+                        <form action="<?php echo $this->escape($ui->url($record)); ?>" method="post">
+                            <p><?php echo Text::_('COM_JOOMCCK_TRASH_ASK'); ?></p>
+                            <button type="submit" class="jcck-button jcck-button-primary"><?php echo Text::_('COM_JOOMCCK_TRASH'); ?></button>
+                            <input type="hidden" name="task" value="record.trash">
+                            <input type="hidden" name="id" value="<?php echo (int) $record->id; ?>">
+                            <?php echo HTMLHelper::_('form.token'); ?>
+                        </form>
+                    </details>
+                <?php endif; ?>
+            </div>
         <?php endif; ?>
     </header>
-    <?php if ($record->state !== 1) : ?>
-        <p class="jcck-badge jcck-badge-warning"><?php echo Text::_($record->state === -2 ? 'JTRASHED' : 'COM_JOOMCCK_PENDING'); ?></p>
+    <?php if ($state !== '') : ?>
+        <p class="jcck-badge jcck-badge-warning"><?php echo $this->escape($state); ?></p>
     <?php endif; ?>
     <?php echo $ui->render('record.fields', ['record' => $record, 'place' => 'record']); ?>
     <p class="jcck-meta">
