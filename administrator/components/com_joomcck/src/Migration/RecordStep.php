@@ -8,7 +8,6 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
@@ -156,7 +155,7 @@ final class RecordStep implements Step
         $this->fields = [];
 
         foreach ($this->db->setQuery(
-            Sql::query($this->db)
+            $this->db->createQuery()
                 ->select($this->db->quoteName(['f.id', 'f.type_id', 'f.label', 'f.field_type', 'f.params', 't.title']))
                 ->from($this->db->quoteName('#__joomcck_fields', 'f'))
                 ->join('INNER', $this->db->quoteName('#__joomcck_types', 't'), $this->db->quoteName('t.id') . ' = ' . $this->db->quoteName('f.type_id'))
@@ -174,7 +173,7 @@ final class RecordStep implements Step
         $this->apps = [];
 
         foreach ($this->db->setQuery(
-            Sql::query($this->db)
+            $this->db->createQuery()
                 ->select($this->db->quoteName(['a.id', 't.type_id']))
                 ->from($this->db->quoteName('#__joomcck_apps', 'a'))
                 ->join('LEFT', $this->db->quoteName('#__joomcck_app_types', 't'), $this->db->quoteName('t.app_id') . ' = ' . $this->db->quoteName('a.id'))
@@ -214,7 +213,7 @@ final class RecordStep implements Step
 
             if ($bytes > self::BYTES || $position === array_key_last($rows)) {
                 $this->db->setQuery(
-                    Sql::query($this->db)
+                    $this->db->createQuery()
                         ->insert($this->db->quoteName($table))
                         ->columns($this->db->quoteName(array_keys((array) $row)))
                         ->values($lines)
@@ -228,7 +227,7 @@ final class RecordStep implements Step
     private function titleOf(string $table, int $id): string
     {
         return (string) $this->db->setQuery(
-            Sql::query($this->db)
+            $this->db->createQuery()
                 ->select($this->db->quoteName('title'))
                 ->from($this->db->quoteName('#__joomcck_' . $table))
                 ->where($this->db->quoteName('id') . ' = ' . $id)

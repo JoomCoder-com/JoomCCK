@@ -8,7 +8,6 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\Database\DatabaseInterface;
 
@@ -50,10 +49,10 @@ final class MenuStep implements Step
         }
 
         $apps = array_map('intval', $this->db->setQuery(
-            Sql::query($this->db)->select($this->db->quoteName('id'))->from($this->db->quoteName('#__joomcck_apps'))
+            $this->db->createQuery()->select($this->db->quoteName('id'))->from($this->db->quoteName('#__joomcck_apps'))
         )->loadColumn() ?: []);
         $records = $this->db->setQuery(
-            Sql::query($this->db)->select($this->db->quoteName('id'))->from($this->db->quoteName('#__joomcck_records'))
+            $this->db->createQuery()->select($this->db->quoteName('id'))->from($this->db->quoteName('#__joomcck_records'))
                 ->where($this->db->quoteName('id') . ' IN (' . implode(',', array_map(
                     fn (object $item) => (int) ($this->query($item->link)['id'] ?? 0),
                     $items
@@ -80,7 +79,7 @@ final class MenuStep implements Step
 
     private function items(int $lastId): \Joomla\Database\QueryInterface
     {
-        return Sql::query($this->db)
+        return $this->db->createQuery()
             ->select($this->db->quoteName(['id', 'title', 'link']))
             ->from($this->db->quoteName('#__menu'))
             ->where($this->db->quoteName('client_id') . ' = 0')

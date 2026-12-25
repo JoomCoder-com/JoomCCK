@@ -14,7 +14,6 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
@@ -104,7 +103,7 @@ final class RecordSaver
             }
 
             if (!$table->bind($row) || !$table->check() || !$table->store()) {
-                throw new \RuntimeException($table->getError() ?: 'The record could not be saved.');
+                throw new \RuntimeException('The record could not be saved.');
             }
 
             $stored = $record !== null ? $this->storedSlots($record->id) : [];
@@ -127,7 +126,7 @@ final class RecordSaver
         $this->policy->demand($user, $state === -2 ? Ability::DeleteRecord : Ability::ChangeState, $app, null, $record);
 
         $id    = $record->id;
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->update($this->db->quoteName('#__joomcck_records'))
             ->set($this->db->quoteName('state') . ' = :state')
             ->where($this->db->quoteName('id') . ' = :id')
@@ -174,7 +173,7 @@ final class RecordSaver
      */
     private function lockVersion(int $id, int $seen): int
     {
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('version'))
             ->from($this->db->quoteName('#__joomcck_records'))
             ->where($this->db->quoteName('id') . ' = ' . $id);
@@ -190,7 +189,7 @@ final class RecordSaver
     /** @return array<int, array<int, int>> Field id => [position => row id] */
     private function storedSlots(int $recordId): array
     {
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName(['id', 'field_id', 'ordering']))
             ->from($this->db->quoteName('#__joomcck_values'))
             ->where($this->db->quoteName('record_id') . ' = ' . $recordId);
@@ -228,7 +227,7 @@ final class RecordSaver
 
         if ($slots !== []) {
             $this->db->setQuery(
-                Sql::query($this->db)
+                $this->db->createQuery()
                     ->delete($this->db->quoteName('#__joomcck_values'))
                     ->where($this->db->quoteName('id') . ' IN (' . implode(',', $slots) . ')')
             )->execute();

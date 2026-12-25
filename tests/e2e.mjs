@@ -8,7 +8,7 @@ const parts = readdirSync(new URL('e2e/', import.meta.url)).map((file) => file.r
 const wanted = process.argv.slice(2);
 const sites = wanted.filter((arg) => arg.startsWith('jcck-'));
 const chosen = wanted.filter((arg) => parts.includes(arg));
-const jobs = (sites.length ? sites : ['jcck-j44', 'jcck-j54', 'jcck-j62'])
+const jobs = (sites.length ? sites : ['jcck-j60', 'jcck-j62'])
   .flatMap((site) => (chosen.length ? chosen : parts).map((part) => ({ site, part, results: [] })));
 
 // One installs plugins, and Joomla empties its caches meanwhile: other requests would see half a site.

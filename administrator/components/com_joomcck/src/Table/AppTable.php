@@ -8,7 +8,6 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Table;
 
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Table\Table;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Event\DispatcherInterface;
@@ -54,8 +53,8 @@ class AppTable extends Table
 
     protected function _getAssetParentId(?Table $table = null, $id = null)
     {
-        $db    = \method_exists($this, 'getDatabase') ? $this->getDatabase() : $this->getDbo();
-        $query = Sql::query($db)
+        $db    = $this->getDatabase();
+        $query = $db->createQuery()
             ->select($db->quoteName('id'))
             ->from($db->quoteName('#__assets'))
             ->where($db->quoteName('name') . ' = ' . $db->quote('com_joomcck'));

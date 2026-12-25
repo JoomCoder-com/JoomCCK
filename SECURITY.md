@@ -6,6 +6,7 @@
 | ------- | ------------------ |
 | >= 6.4.2 | :white_check_mark: |
 | <= 6.4.1 | :x:                |
+| 7.x (in development) | Not for live sites. Reports are welcome |
 
 ## Reporting a Vulnerability
 

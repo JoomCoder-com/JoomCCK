@@ -11,7 +11,6 @@ namespace JoomCoder\Component\Joomcck\Administrator\Api;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
 use Joomla\CMS\Factory;
@@ -145,12 +144,18 @@ abstract class Actions
         }
 
         if (!$table->bind($data) || !$table->check() || !$table->store()) {
-            throw new \RuntimeException($table->getError() ?: 'Could not save');
+            throw new \RuntimeException('Could not save');
         }
 
         $this->structure()->reset();
 
         return (int) $table->id;
+    }
+
+    /** The columns of a row, name => value. */
+    protected function columns(Table $row): array
+    {
+        return array_intersect_key(get_object_vars($row), $row->getFields());
     }
 
     /** The row with this id, a new one for id 0, or a 404. */
@@ -173,7 +178,7 @@ abstract class Actions
 
     private function taken(string $table, string $alias, int $id): bool
     {
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->select('COUNT(*)')
             ->from($this->db->quoteName($table))
             ->where($this->db->quoteName('alias') . ' = :alias')

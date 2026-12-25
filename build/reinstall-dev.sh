@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Removes JoomCCK from the three local test sites, checks nothing stays behind, and installs the package again.
+# Removes JoomCCK from the two local test sites, checks nothing stays behind, and installs the package again.
 # For changes to the tables during development. The records on the test sites are lost: build/reinstall-dev.sh <version>
 cd "$(dirname "$0")/.." || exit 1
 PHP=${PHP83:-/e/laragon/bin/php/php-8.3.33-Win32-vs16-x64/php.exe}
 MYSQL=${MYSQL:-/e/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysql.exe}
-for site in jcck-j44 jcck-j54 jcck-j62; do
+for site in jcck-j60 jcck-j62; do
   (cd "../$site" || exit
    db="${site/-/_}"
    id=$("$MYSQL" -uroot -N -e "select extension_id from $db.jc7_extensions where element='pkg_joomcck'" | tr -d '\r')

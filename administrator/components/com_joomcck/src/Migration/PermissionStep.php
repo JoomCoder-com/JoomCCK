@@ -8,7 +8,6 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Access\Access;
 use Joomla\CMS\Access\Rules;
 use Joomla\CMS\Component\ComponentHelper;
@@ -188,7 +187,7 @@ final class PermissionStep implements Step
     private function groupTitle(int $group): string
     {
         return (string) $this->db->setQuery(
-            Sql::query($this->db)
+            $this->db->createQuery()
                 ->select($this->db->quoteName('title'))
                 ->from($this->db->quoteName('#__usergroups'))
                 ->where($this->db->quoteName('id') . ' = ' . $group)

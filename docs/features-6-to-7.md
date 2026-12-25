@@ -88,6 +88,12 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 
 ## 3. Please decide
 
+**Decided on 25 December 2026:** version 7 runs on Joomla 6 and later. Payments start with PayPal and Stripe only.
+Subscriptions become a part of JoomCCK, without a separate component (this replaces D5, details follow in their own
+list). SQL on a status change (D6), own JavaScript in forms (D7), points and badges (D8) and pictures of linked
+websites (D12) are dropped. J2Commerce, RSComments, Quick2Cart, JomSocial and Community Builder stay (D13, D14);
+VK, Robokassa and 2Checkout do not. The other points follow the recommendation until somebody objects.
+
 In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Question | What changes for users | Recommendation | Lines |
@@ -105,7 +111,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | D11 | AcyMailing in the email field, Joomla Quiz Deluxe in step by step content | Both links to products of other companies go. | Drop. Offer an example plugin for the public events when a customer asks. | 388, 492 |
 | D12 | Pictures and icons of linked websites | The web address field no longer shows a snapshot or the icon of a site. | Drop. They came from outside services, and visitors' browsers had to call them. | 422, 423 |
 | D13 | 2Checkout, Robokassa and VK | Sites that take payments with 2Checkout or Robokassa, or show VK comments, need another service. The facts are in `integrations.md` in this folder. | Drop all three. Write a new 2Checkout plugin only when paying customers ask for it. | F154, F104, 863, 864 |
-| D14 | Links to products that need a test | Quick2Cart, RSComments, JomSocial, Community Builder, JoomRSS and OSMap are not tested on Joomla 4.4 to 6. J2Store is now J2Commerce and needs a new field. | Test each one with its paid package. Keep those that work and that customers use. | F37, F103, F158, F164, F168 |
+| D14 | Links to products that need a test | Quick2Cart, RSComments, JomSocial, Community Builder, JoomRSS and OSMap are not tested on Joomla 6. J2Store is now J2Commerce and needs a new field. | Test each one with its paid package. Keep those that work and that customers use. | F37, F103, F158, F164, F168 |
 | D15 | Records of a deleted user | 6 deletes all records and comments of a user when the user is deleted in Joomla. | Add a setting, and keep the records without an author by default. | F59 |
 
 ## 4. Features by area
@@ -355,9 +361,9 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F152 | Pay to download with PayPal | Keep | Free | planned | With the current PayPal interface. |
+| F152 | Pay to download with PayPal | Keep | Free | planned | With PayPal or Stripe, both with their current interface. |
 | F153 | Pay to access, vouchers | Keep | Paid | planned | Same as in 6. |
-| F154 | 2Checkout, Robokassa | **Drop** | Paid | - | 2Checkout retired the method that 6 uses. Robokassa mostly accepts merchants in Russia. Use PayPal. See `integrations.md`. |
+| F154 | 2Checkout, Robokassa | **Drop** | Paid | - | 2Checkout retired the method that 6 uses. Robokassa mostly accepts merchants in Russia. Use PayPal or Stripe. See `integrations.md`. |
 | F155 | Lists of sales, purchases and products, sales made by hand | Keep | Free | planned | Same as in 6. |
 | F156 | Subscription plans for types, fields and downloads | Merge | Free | planned | **Plan limits**, with a plugin that connects the subscription component. |
 | F157 | Step by step content | Keep | Paid | planned | Same as in 6. |
@@ -381,7 +387,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F165 | Gravatar | Keep | Free | planned | Same as in 6. |
 | F166 | AcyMailing check box in the email field | **Drop** | Free | - | A small plugin can do it with the public events. |
 | F167 | Joomla Quiz Deluxe in step by step content | **Drop** | Paid | - | A plugin can open the next step with the public API. |
-| F168 | JoomRSS, OSMap | Keep | Paid | planned | As long as they have a version for Joomla 5 and 6. |
+| F168 | JoomRSS, OSMap | Keep | Paid | planned | As long as they have a version for Joomla 6. |
 | F169 | Update plugin with the download key | Keep | Paid | planned | Joomla's own download key field. |
 | F170 | `JoomcckApi` for developers | Merge | Free | planned | A documented PHP API with events. |
 | F171 | REST API and webhooks | New | Paid | planned |  |

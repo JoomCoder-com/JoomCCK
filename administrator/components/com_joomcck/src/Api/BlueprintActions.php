@@ -14,7 +14,6 @@ use JoomCoder\Component\Joomcck\Administrator\Packages\AppPackage;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
 use Joomla\Registry\Registry;
@@ -261,7 +260,7 @@ final class BlueprintActions extends Actions
     private function levels(): array
     {
         if ($this->levels === null) {
-            $query = Sql::query($this->db)
+            $query = $this->db->createQuery()
                 ->select($this->db->quoteName(['id', 'title']))
                 ->from($this->db->quoteName('#__viewlevels'))
                 ->order($this->db->quoteName('id'));

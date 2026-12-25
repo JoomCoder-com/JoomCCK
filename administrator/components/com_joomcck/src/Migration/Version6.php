@@ -8,7 +8,6 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
 
@@ -49,7 +48,7 @@ final class Version6
             return [];
         }
 
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->select('*')
             ->from($this->db->quoteName('#__js_res_' . $table))
             ->where($this->db->quoteName('id') . ' > ' . $id)
@@ -61,7 +60,7 @@ final class Version6
     public function count(string $table): int
     {
         return $this->has($table) ? (int) $this->db->setQuery(
-            Sql::query($this->db)->select('COUNT(*)')->from($this->db->quoteName('#__js_res_' . $table))
+            $this->db->createQuery()->select('COUNT(*)')->from($this->db->quoteName('#__js_res_' . $table))
         )->loadResult() : 0;
     }
 

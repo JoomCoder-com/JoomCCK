@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { PASSWORD } from './lib/browser.mjs';
 import { joomla, sql, sqlFile } from './lib/cli.mjs';
 import { version6 } from './lib/version6.mjs';
 
@@ -49,7 +50,7 @@ async function look(page, name, part) {
 async function login(page) {
   await page.goto(`${base}/administrator/index.php`);
   await page.fill('#mod-login-username', 'admin');
-  await page.fill('#mod-login-password', 'local-test-password');
+  await page.fill('#mod-login-password', PASSWORD);
   await page.click('#btn-login-submit');
   await page.waitForSelector('a[href*="task=logout"]', { state: 'attached' });
   await page.waitForLoadState('networkidle');
@@ -121,7 +122,7 @@ async function visit(eventsId) {
   const list = `${base}/index.php?option=com_joomcck&view=records&app_id=${eventsId}`;
   await page.goto(`${base}/index.php?option=com_users&view=login`);
   await page.locator('.com-users-login #username').fill('admin');
-  await page.locator('.com-users-login #password').fill('local-test-password');
+  await page.locator('.com-users-login #password').fill(PASSWORD);
   await page.locator('.com-users-login button[type=submit]').click();
   await page.waitForSelector('text=Hi Admin');
 

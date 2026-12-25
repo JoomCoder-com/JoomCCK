@@ -9,7 +9,6 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
 use Joomla\CMS\Factory;
@@ -84,7 +83,7 @@ final class Migrator
 
         foreach (self::COPIES as $old => $new) {
             $found[$new] = (int) $this->db->setQuery(
-                Sql::query($this->db)
+                $this->db->createQuery()
                     ->select('COUNT(*)')
                     ->from($this->db->quoteName('#__joomcck_' . $new, 'n'))
                     ->join('INNER', $this->db->quoteName('#__js_res_' . $old, 'o'), $this->db->quoteName('o.id') . ' = ' . $this->db->quoteName('n.id'))
@@ -122,7 +121,7 @@ final class Migrator
     public function progress(): array
     {
         $rows = $this->db->setQuery(
-            Sql::query($this->db)->select('*')->from($this->db->quoteName('#__joomcck_migration'))
+            $this->db->createQuery()->select('*')->from($this->db->quoteName('#__joomcck_migration'))
         )->loadObjectList('step') ?: [];
 
         return array_filter(array_replace(array_fill_keys(array_keys($this->steps), null), array_intersect_key($rows, $this->steps)));
@@ -196,7 +195,7 @@ final class Migrator
             }
 
             foreach (['migration_notes', 'migration'] as $table) {
-                $this->db->setQuery(Sql::query($this->db)->delete($this->db->quoteName('#__joomcck_' . $table)))->execute();
+                $this->db->setQuery($this->db->createQuery()->delete($this->db->quoteName('#__joomcck_' . $table)))->execute();
             }
         });
 
@@ -207,7 +206,7 @@ final class Migrator
     public function waiting(): array
     {
         $rows = $this->db->setQuery(
-            Sql::query($this->db)
+            $this->db->createQuery()
                 ->select($this->db->quoteName(['f.id', 'f.label', 'f.field_type', 'f.params', 't.title']))
                 ->from($this->db->quoteName('#__joomcck_fields', 'f'))
                 ->join('INNER', $this->db->quoteName('#__joomcck_types', 't'), $this->db->quoteName('t.id') . ' = ' . $this->db->quoteName('f.type_id'))
@@ -233,7 +232,7 @@ final class Migrator
     private function convertField(int $fieldId): void
     {
         $done = Transaction::run($this->db, function () use ($fieldId): bool {
-            $query = Sql::query($this->db)
+            $query = $this->db->createQuery()
                 ->select('*')
                 ->from($this->db->quoteName('#__joomcck_fields'))
                 ->where($this->db->quoteName('id') . ' = ' . $fieldId);
@@ -251,7 +250,7 @@ final class Migrator
 
             do {
                 $rows = $this->db->setQuery(
-                    Sql::query($this->db)
+                    $this->db->createQuery()
                         ->select($this->db->quoteName(['id', 'record_id', 'value_data']))
                         ->from($this->db->quoteName('#__joomcck_values'))
                         ->where($this->db->quoteName('field_id') . ' = ' . $fieldId)
@@ -262,7 +261,7 @@ final class Migrator
                 )->loadObjectList() ?: [];
                 // New rows get higher ids: only the first look may see rows that are still to do.
                 $last    = $last ?? (int) $this->db->setQuery(
-                    Sql::query($this->db)->select('MAX(' . $this->db->quoteName('id') . ')')->from($this->db->quoteName('#__joomcck_values'))
+                    $this->db->createQuery()->select('MAX(' . $this->db->quoteName('id') . ')')->from($this->db->quoteName('#__joomcck_values'))
                 )->loadResult();
                 $rows    = array_filter($rows, static fn (object $row) => (int) $row->id <= $last);
                 $records = [];
@@ -282,7 +281,7 @@ final class Migrator
 
                     $records[] = $values;
                     $this->db->setQuery(
-                        Sql::query($this->db)->delete($this->db->quoteName('#__joomcck_values'))->where($this->db->quoteName('id') . ' = ' . $lastId)
+                        $this->db->createQuery()->delete($this->db->quoteName('#__joomcck_values'))->where($this->db->quoteName('id') . ' = ' . $lastId)
                     )->execute();
 
                     foreach ($this->converter->rows($type, (int) $row->record_id, $fieldId, $values) as $new) {
@@ -351,7 +350,7 @@ final class Migrator
         // Records that people add from now on must not take the ids of old ones.
         foreach (self::COPIES as $old => $new) {
             $highest = (int) $this->db->setQuery(
-                Sql::query($this->db)->select('MAX(' . $this->db->quoteName('id') . ')')->from($this->db->quoteName('#__js_res_' . $old))
+                $this->db->createQuery()->select('MAX(' . $this->db->quoteName('id') . ')')->from($this->db->quoteName('#__js_res_' . $old))
             )->loadResult();
             $this->db->setQuery('ALTER TABLE ' . $this->db->quoteName('#__joomcck_' . $new) . ' AUTO_INCREMENT = ' . ($highest + 1))->execute();
         }
@@ -371,7 +370,7 @@ final class Migrator
         $work = function () use ($name, $step): bool {
             $this->notes->forget();
 
-            $query = Sql::query($this->db)
+            $query = $this->db->createQuery()
                 ->select('*')
                 ->from($this->db->quoteName('#__joomcck_migration'))
                 ->where($this->db->quoteName('step') . ' = ' . $this->db->quote($name));

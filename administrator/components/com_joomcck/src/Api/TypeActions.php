@@ -10,7 +10,6 @@ namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\User\User;
 use Joomla\Registry\Registry;
 
@@ -23,7 +22,7 @@ final class TypeActions extends Actions
         $db    = $this->db;
         $count = '(SELECT COUNT(*) FROM ' . $db->quoteName('#__joomcck_fields', 'f')
             . ' WHERE ' . $db->quoteName('f.type_id') . ' = ' . $db->quoteName('t.id') . ')';
-        $query = Sql::query($db)
+        $query = $db->createQuery()
             ->select($db->quoteName(['t.id', 't.title', 't.alias', 't.state']))
             ->select($count . ' AS ' . $db->quoteName('fields'))
             ->from($db->quoteName('#__joomcck_types', 't'))
@@ -42,7 +41,7 @@ final class TypeActions extends Actions
     {
         $id   = (int) ($input['id'] ?? 0);
         $row  = $this->row('Type', $id);
-        $data = $id > 0 ? ['params' => (new Registry($row->params))->toArray()] + $row->getProperties() : [];
+        $data = $id > 0 ? ['params' => (new Registry($row->params))->toArray()] + $this->columns($row) : [];
 
         $registry = $this->container->get(FieldRegistry::class);
 

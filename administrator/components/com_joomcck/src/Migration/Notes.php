@@ -8,7 +8,6 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Language\Text;
 use Joomla\Database\DatabaseInterface;
 
@@ -46,7 +45,7 @@ final class Notes
     {
         foreach ($this->new as $key => $note) {
             $hash   = md5($key);
-            $query  = Sql::query($this->db)
+            $query  = $this->db->createQuery()
                 ->select('*')
                 ->from($this->db->quoteName('#__joomcck_migration_notes'))
                 ->where($this->db->quoteName('hash') . ' = ' . $this->db->quote($hash));
@@ -80,7 +79,7 @@ final class Notes
     public function stored(): array
     {
         return $this->db->setQuery(
-            Sql::query($this->db)
+            $this->db->createQuery()
                 ->select('*')
                 ->from($this->db->quoteName('#__joomcck_migration_notes'))
                 ->order($this->db->quoteName('code') . ', ' . $this->db->quoteName('item'))

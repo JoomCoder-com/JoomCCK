@@ -1,6 +1,7 @@
 /dist/
 /.idea/
 node_modules/
+/tests/.password
 /media/com_joomcck/js/
 /media/com_joomcck/css/
 .hot

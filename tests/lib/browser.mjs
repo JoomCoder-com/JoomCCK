@@ -1,5 +1,8 @@
 // A small browser over HTTP: cookies, redirects, Joomla's login and the management API.
-export const PASSWORD = 'local-test-password';
+import { readFileSync } from 'node:fs';
+
+/** The password of all test accounts, from the environment or from tests/.password, which is not in the repository. */
+export const PASSWORD = process.env.JCCK_TEST_PASSWORD ?? readFileSync(new URL('../.password', import.meta.url), 'utf8').trim();
 
 export class Browser {
   constructor(base) { this.base = base; this.jar = new Map(); this.tokens = {}; }

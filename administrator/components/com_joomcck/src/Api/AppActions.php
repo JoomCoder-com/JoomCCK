@@ -14,7 +14,6 @@ use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
@@ -30,7 +29,7 @@ final class AppActions extends Actions
         $count = '(SELECT COUNT(*) FROM ' . $db->quoteName('#__joomcck_records', 'r')
             . ' WHERE ' . $db->quoteName('r.app_id') . ' = ' . $db->quoteName('a.id')
             . ' AND ' . $db->quoteName('r.state') . ' <> -2)';
-        $query = Sql::query($db)
+        $query = $db->createQuery()
             ->select($db->quoteName(['a.id', 'a.title', 'a.alias', 'a.description', 'a.state']))
             ->select($count . ' AS ' . $db->quoteName('records'))
             ->from($db->quoteName('#__joomcck_apps', 'a'))
@@ -60,7 +59,7 @@ final class AppActions extends Actions
         $data = [];
 
         if ($id > 0) {
-            $data           = $row->getProperties();
+            $data           = $this->columns($row);
             $data['params'] = (new Registry($row->params))->toArray();
             $data['types']  = $this->structure()->app($id)->typeIds;
         }
@@ -188,7 +187,7 @@ final class AppActions extends Actions
     {
         $db = $this->db;
         $db->setQuery(
-            Sql::query($db)->delete($db->quoteName('#__joomcck_app_types'))->where($db->quoteName('app_id') . ' = ' . $appId)
+            $db->createQuery()->delete($db->quoteName('#__joomcck_app_types'))->where($db->quoteName('app_id') . ' = ' . $appId)
         )->execute();
 
         foreach ($types as $ordering => $typeId) {

@@ -14,7 +14,6 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ValueFilter;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Factory;
 use Joomla\CMS\User\User;
@@ -88,7 +87,7 @@ final class RecordFinder
     /** One record, or null when it does not exist or this person may not see it. */
     public function find(int $id, User $user): ?Record
     {
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('app_id'))
             ->from($this->db->quoteName('#__joomcck_records'))
             ->where($this->db->quoteName('id') . ' = :id')
@@ -127,7 +126,7 @@ final class RecordFinder
     private function visible(AppDefinition $app, User $user): QueryInterface
     {
         $db    = $this->db;
-        $query = Sql::query($db)
+        $query = $db->createQuery()
             ->from($db->quoteName('#__joomcck_records', 'r'))
             ->where($db->quoteName('r.app_id') . ' = ' . $app->id);
 
@@ -270,7 +269,7 @@ final class RecordFinder
             return [];
         }
 
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->select('*')
             ->from($this->db->quoteName('#__joomcck_values'))
             ->where($this->db->quoteName('record_id') . ' IN (' . implode(',', $recordIds) . ')')

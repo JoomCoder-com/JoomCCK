@@ -8,8 +8,9 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Packages;
 
-use JoomCoder\Component\Joomcck\Administrator\Extension\PluginBuilder;
 use Joomla\CMS\Extension\PluginInterface;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 
@@ -31,8 +32,9 @@ final class AppPackageProvider implements ServiceProviderInterface
 
     public function register(Container $container): void
     {
-        $container->set(PluginInterface::class, function (Container $container) {
-            $package = PluginBuilder::make($this->class, 'joomcckapps', $this->element, $container);
+        $container->set(PluginInterface::class, function () {
+            $package = new $this->class((array) PluginHelper::getPlugin('joomcckapps', $this->element));
+            $package->setApplication(Factory::getApplication());
             $package->setNamespace($this->namespace);
 
             return $package;

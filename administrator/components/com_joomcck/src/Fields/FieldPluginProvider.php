@@ -8,8 +8,9 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Fields;
 
-use JoomCoder\Component\Joomcck\Administrator\Extension\PluginBuilder;
 use Joomla\CMS\Extension\PluginInterface;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 
@@ -28,9 +29,10 @@ final class FieldPluginProvider implements ServiceProviderInterface
 
     public function register(Container $container): void
     {
-        $container->set(PluginInterface::class, function (Container $container) {
+        $container->set(PluginInterface::class, function () {
             $folder = JPATH_PLUGINS . '/joomcck/' . $this->element;
-            $plugin = PluginBuilder::make(FieldPlugin::class, 'joomcck', $this->element, $container);
+            $plugin = new FieldPlugin((array) PluginHelper::getPlugin('joomcck', $this->element));
+            $plugin->setApplication(Factory::getApplication());
             $plugin->setField(new $this->class($this->element, $folder . '/forms/settings.xml', $folder . '/layouts'));
 
             return $plugin;

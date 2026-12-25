@@ -1,6 +1,9 @@
 # Third-party integrations: keep, replace or drop
 
-State of 25 December 2026. Question: which of the six old integrations still make sense on Joomla 4.4, 5 and 6?
+State of 25 December 2026. Question: which of the six old integrations still make sense?
+
+**Decided on 25 December 2026:** version 7 needs Joomla 6 or later. It gets a new J2Commerce field and a new RSComments adapter, and keeps
+Quick2Cart when it passes a test. VK, Robokassa and 2Checkout are not taken over. Payments start with PayPal and Stripe only.
 
 "Verified" means it was read on the vendor's own page, in an official text or in public source code. No integration was tested on a live Joomla site, and no test payment was made. Facts about sanctions are given with their source. This is not legal advice.
 

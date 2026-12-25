@@ -8,18 +8,21 @@
 
 \defined('_JEXEC') or die;
 
-use JoomCoder\Component\Joomcck\Administrator\Extension\PluginBuilder;
 use JoomCoder\Plugin\Console\Joomcck\Extension\Commands;
 use Joomla\CMS\Extension\PluginInterface;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 
 return new class () implements ServiceProviderInterface {
     public function register(Container $container): void
     {
-        $container->set(
-            PluginInterface::class,
-            static fn (Container $container) => PluginBuilder::make(Commands::class, 'console', 'joomcck', $container)
-        );
+        $container->set(PluginInterface::class, static function () {
+            $plugin = new Commands((array) PluginHelper::getPlugin('console', 'joomcck'));
+            $plugin->setApplication(Factory::getApplication());
+
+            return $plugin;
+        });
     }
 };

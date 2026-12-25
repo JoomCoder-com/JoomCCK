@@ -8,7 +8,6 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\Database\DatabaseInterface;
 
 \defined('_JEXEC') or die;
@@ -24,13 +23,13 @@ final class Levels
 
     public function __construct(DatabaseInterface $db)
     {
-        $query = Sql::query($db)
+        $query = $db->createQuery()
             ->select($db->quoteName(['id', 'parent_id']))
             ->from($db->quoteName('#__usergroups'))
             ->order($db->quoteName('lft'));
         $this->parents = array_map('intval', $db->setQuery($query)->loadAssocList('id', 'parent_id') ?: []);
 
-        $query = Sql::query($db)->select($db->quoteName(['id', 'rules']))->from($db->quoteName('#__viewlevels'));
+        $query = $db->createQuery()->select($db->quoteName(['id', 'rules']))->from($db->quoteName('#__viewlevels'));
 
         foreach ($db->setQuery($query)->loadAssocList('id', 'rules') ?: [] as $id => $rules) {
             $this->groups[(int) $id] = [];

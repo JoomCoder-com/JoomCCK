@@ -12,7 +12,6 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
@@ -36,7 +35,7 @@ final class FieldActions extends Actions
         $id   = (int) ($input['id'] ?? 0);
         $row  = $this->row('Field', $id);
         $type = $id > 0 ? (string) $row->field_type : (string) ($input['type'] ?? '');
-        $data = $id > 0 ? ['params' => (new Registry($row->params))->toArray()] + $row->getProperties() : [];
+        $data = $id > 0 ? ['params' => (new Registry($row->params))->toArray()] + $this->columns($row) : [];
 
         return [
             'id'       => $id,
@@ -59,7 +58,7 @@ final class FieldActions extends Actions
 
         $data = $this->validated($this->fieldForm($type), (array) ($input['values'] ?? []));
 
-        $this->guardLevels($id > 0 ? $row->getProperties() : [], $data, $user);
+        $this->guardLevels($id > 0 ? $this->columns($row) : [], $data, $user);
         $data['name'] = $this->name($typeId, $id, (string) ($data['name'] ?? $row->name), $data['label']);
 
         if ($id === 0) {
@@ -86,7 +85,7 @@ final class FieldActions extends Actions
 
         foreach ($wanted as $ordering => $id) {
             $this->db->setQuery(
-                Sql::query($this->db)
+                $this->db->createQuery()
                     ->update($this->db->quoteName('#__joomcck_fields'))
                     ->set($this->db->quoteName('ordering') . ' = ' . ($ordering + 1))
                     ->where($this->db->quoteName('id') . ' = ' . $id)

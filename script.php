@@ -11,6 +11,7 @@
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\Database\DatabaseInterface;
 
@@ -41,8 +42,8 @@ return new class () implements InstallerScriptInterface {
             return true;
         }
 
-        if (version_compare(PHP_VERSION, '8.1', '<') || version_compare(JVERSION, '4.4', '<')) {
-            Log::add('JoomCCK 7 needs Joomla 4.4 and PHP 8.1 or later.', Log::WARNING, 'jerror');
+        if (version_compare(JVERSION, '6.0', '<')) {
+            Log::add('JoomCCK 7 needs Joomla 6 or later. Update Joomla first: JoomCCK 6 runs on Joomla 6 too.', Log::WARNING, 'jerror');
 
             return false;
         }
@@ -72,12 +73,16 @@ return new class () implements InstallerScriptInterface {
 
     public function postflight(string $type, InstallerAdapter $adapter): bool
     {
-        if ($type !== 'uninstall') {
-            $this->enableNewPlugins();
+        if ($type === 'uninstall') {
+            return true;
         }
 
-        if ($type !== 'uninstall') {
-            $this->removeStaleChunks();
+        $this->enableNewPlugins();
+        $this->removeStaleChunks();
+        $version = (string) $adapter->getManifest()->version;
+
+        if (str_contains($version, '-')) {
+            Factory::getApplication()->enqueueMessage(Text::sprintf('PKG_JOOMCCK_IN_DEVELOPMENT', $version), 'warning');
         }
 
         return true;
@@ -86,7 +91,7 @@ return new class () implements InstallerScriptInterface {
     private function hasVersion6(): bool
     {
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = (method_exists($db, 'createQuery') ? $db->createQuery() : $db->getQuery(true))
+        $query = $db->createQuery()
             ->select($db->quoteName('manifest_cache'))
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
@@ -112,7 +117,7 @@ return new class () implements InstallerScriptInterface {
     private function plugins(): array
     {
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = (method_exists($db, 'createQuery') ? $db->createQuery() : $db->getQuery(true))
+        $query = $db->createQuery()
             ->select($db->quoteName(['extension_id', 'element']))
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))

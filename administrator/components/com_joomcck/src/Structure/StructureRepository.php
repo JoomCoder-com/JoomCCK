@@ -81,7 +81,7 @@ final class StructureRepository
     public function fieldsOf(int $typeId): array
     {
         if (!isset($this->fields[$typeId])) {
-            $query = Sql::query($this->db)
+            $query = $this->db->createQuery()
                 ->select('*')
                 ->from($this->db->quoteName('#__joomcck_fields'))
                 ->where($this->db->quoteName('type_id') . ' = :type')
@@ -124,7 +124,7 @@ final class StructureRepository
     /** @return int[] */
     private function typeIds(int $appId): array
     {
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('type_id'))
             ->from($this->db->quoteName('#__joomcck_app_types'))
             ->where($this->db->quoteName('app_id') . ' = :app')
@@ -136,7 +136,7 @@ final class StructureRepository
 
     private function row(string $table, int $id): ?object
     {
-        $query = Sql::query($this->db)
+        $query = $this->db->createQuery()
             ->select('*')
             ->from($this->db->quoteName($table))
             ->where($this->db->quoteName('id') . ' = :id')

@@ -9,7 +9,6 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
-use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\Database\DatabaseInterface;
@@ -133,7 +132,7 @@ final class StructureStep implements Step
         }
 
         $names = $this->db->setQuery(
-            Sql::query($this->db)
+            $this->db->createQuery()
                 ->select($this->db->quoteName('name'))
                 ->from($this->db->quoteName('#__joomcck_fields'))
                 ->where($this->db->quoteName('type_id') . ' = ' . (int) $old->type_id)
@@ -210,7 +209,7 @@ final class StructureStep implements Step
     {
         $now   = Factory::getDate()->toSql();
         $taken = $this->db->setQuery(
-            Sql::query($this->db)->select($this->db->quoteName('alias'))->from($this->db->quoteName('#__joomcck_' . $table))
+            $this->db->createQuery()->select($this->db->quoteName('alias'))->from($this->db->quoteName('#__joomcck_' . $table))
         )->loadColumn() ?: [];
         $row = (object) ([
             'title'       => $title,

@@ -1,9 +1,34 @@
 # JoomCCK 7
 
+> [!WARNING]
+> **In development. Do not use it on a live site.**
+> This branch (`7.x`) is a complete rewrite. It is not finished, everything can still change, and there is no
+> update path between development versions. For your website, use
+> [JoomCCK 6](https://github.com/JoomCoder-com/JoomCCK/releases) from the `main` branch.
+
 JoomCCK builds directories, catalogues, blogs and other Apps for Joomla, with your own fields and layouts.
 
-This branch (`v7`) is the complete rewrite for Joomla 4.4, 5 and 6 with PHP 8.1 or later. It is in
-development: do not install it on a live site. Version 6 is on the `main` branch.
+| Branch | Version | Joomla | State |
+|---|---|---|---|
+| `main` | 6.x | 4.2 to 6 | Stable, for live sites |
+| `7.x` | 7.0 | 6.x, and 7 when it is released | **In development** |
+
+Version 7 needs Joomla 6 and PHP 8.3 or later. Sites on Joomla 4 or 5 update Joomla first: JoomCCK 6 runs on
+Joomla 6 too.
+
+## What works today
+
+- Apps (called sections in version 6) with content types, nine field types, lists, records and forms
+- A management app in the backend and on the website
+- Layout overrides in the site template, for all Apps or for one
+- App packages with their own layouts and fields, and commands that create them
+- Copying sections, types, fields and records of version 6: see [the upgrade guide](docs/migration.md)
+
+Still to come: categories, images, files, comments, ratings, tags, subscriptions, payments and more. The list with
+a proposal for each feature of version 6 is in [docs/features-6-to-7.md](docs/features-6-to-7.md).
+
+Ideas and mistakes are welcome in the [issues](https://github.com/JoomCoder-com/JoomCCK/issues). Please start the
+title with "7.x". Report security problems by mail instead, see [SECURITY.md](SECURITY.md).
 
 ## Work on it
 
@@ -12,11 +37,13 @@ development: do not install it on a live site. Version 6 is on the `main` branch
 | Build the management app | `npm install` once, then `npm run build` in `media/com_joomcck/app` |
 | Check the PHP syntax | `bash tests/lint.sh` |
 | Build the package | `php build/build.php 7.0.0-dev1` |
-| Build it and update the three local test sites | `bash build/install-dev.sh 7.0.0-dev1` |
+| Build it and update the local test sites | `bash build/install-dev.sh 7.0.0-dev1` |
+| Remove it from the test sites and install it again | `bash build/reinstall-dev.sh 7.0.0-dev1` |
 | Test accounts, once per site | `bash tests/users.sh` |
 | End-to-end and security test | `node tests/e2e.mjs [part ...] [site ...]` |
 | Browser and accessibility test | `node tests/browser.mjs jcck-j62` |
-| Remove it from the test sites and install it again | `bash build/reinstall-dev.sh 7.0.0-dev1` |
 | Copy the data of version 6 | `php cli/joomla.php joomcck:upgrade` ([how it works](docs/migration.md)) |
 
-The test sites are `jcck-j44`, `jcck-j54` and `jcck-j62`, next to this folder.
+The test sites are `jcck-j60` (Joomla 6.0) and `jcck-j62` (Joomla 6.2), next to this folder. The accounts in the
+tests exist only on such local sites. Their password, also that of the Super User `admin`, is read from
+`JCCK_TEST_PASSWORD` or from the file `tests/.password`, which stays out of the repository.
