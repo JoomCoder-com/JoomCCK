@@ -1,0 +1,96 @@
+# From version 6 to version 7
+
+Version 7 has its own tables (`#__joomcck_*`). The upgrade reads the tables of version 6 (`#__js_res_*`) and
+copies them. It never writes to the old tables, so they stay as a safety copy.
+
+**Not possible yet:** installing version 7 over version 6. For now, copy the `js_res_*` tables to a test site
+that has version 7.
+
+## How to run it
+
+| Where | How |
+|---|---|
+| Backend | JoomCCK > **Upgrade**. The page works in pieces of a few seconds and can be closed at any time |
+| Command line | `php cli/joomla.php joomcck:upgrade --check` shows what would happen, without `--check` it starts |
+| Take it back | **Take it back** on the same page, or `joomcck:upgrade --undo` |
+
+Only a Super User can start it. When it stops, it goes on where it was. Two windows at the same time are fine:
+one waits for the other. After it, the Upgrade page lists everything that needs a look.
+
+Taking it back also removes what was added in version 7 to the Apps and content types that were copied.
+
+## What becomes what
+
+| Version 6 | Version 7 |
+|---|---|
+| Section | App, with the same number. An offline section becomes an unpublished App |
+| Content type | Content type, with the same number |
+| Field | Field, with the same number. See the list below |
+| Record | Record, with the same number, dates, author, hits, version and view level |
+| Archived / hidden record | Archived / unpublished |
+| Date of creation in the future | "Publish from" date |
+| Expiry date | "Publish until" date |
+| "Who can moderate" and "Who can edit" of a type | Joomla permissions of the App |
+| Moderators by name | A note: put them into a user group |
+| Menu items | The same menu items with new links |
+| Old addresses (`items/34-blog`, `item/72-news/253-title`) | Lead to the new address (301) |
+
+When two old settings do not fit into one new setting, **the stricter one wins**. Nobody can see or do more than
+before. Groups that Joomla would allow more than version 6 did are denied in that App, with a note.
+
+Not copied yet: categories, comments, ratings, tags, bookmarks, followers, versions of records, sales, files of
+custom templates. Their old tables are not touched, and the steps are added together with each feature.
+
+## Fields
+
+| Version 6 | Version 7 |
+|---|---|
+| text | Text |
+| textarea | Text area |
+| digits | Number |
+| select, radio, checkbox, multiselect, listautocomplete | Choice list. Not with choices from an SQL query |
+| datetime | Date. Not for periods or several dates |
+| email | E-mail address |
+| url | Web address |
+| html | Text with formatting |
+| boolean | Yes / No |
+| all others, also your own | Kept, see below |
+
+Settings grow with the values: a text that is longer than the limit, or a choice that is no longer in the list,
+stays valid.
+
+### A field without a field type
+
+The field, its settings and its values are kept as they are. People who may edit the record see the values as
+plain text under "fields can't be shown yet"; visitors see nothing, cannot search it, and exports leave it out. When a
+plugin for the field type is installed, the Upgrade page offers **Convert**.
+
+### Make your own field type read its old values
+
+Implement `ReadsVersion6` in the plugin class:
+
+```php
+final class Stars extends FieldType implements ReadsVersion6
+{
+    /** The names of the old field types this one takes over. */
+    public function version6Types(): array
+    {
+        return ['mystars'];
+    }
+
+    /** The new settings, or null when this field cannot be taken over. */
+    public function version6Field(string $type, Registry $old): ?array
+    {
+        return ['params' => ['max' => (int) $old->get('stars', 5)]];
+    }
+
+    /** The new values. null for a part that does not fit: the owner of the site gets a note. */
+    public function version6Values(mixed $stored, Registry $old): array
+    {
+        return [is_numeric($stored) ? (string) (int) $stored : null];
+    }
+}
+```
+
+Old values can hold anything. Version 6 often cleaned them only when they were shown, so check and clean them here.
+`accept()` of the field type may widen its settings when stored values need it.

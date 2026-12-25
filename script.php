@@ -47,13 +47,13 @@ return new class () implements InstallerScriptInterface {
             return false;
         }
 
-        // Version 6 uses the same component name: installing over it would break a working site.
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-
-        if (\in_array($db->getPrefix() . 'js_res_sections', $db->getTableList(), true)) {
+        // Version 6 uses the same component name: installing over it would leave a mix of both. Its tables alone
+        // are fine, the upgrade reads them.
+        if ($this->hasVersion6()) {
             Log::add(
-                'JoomCCK 6 is installed on this site. This development version of JoomCCK 7 cannot take over its data yet, '
-                . 'so nothing was changed. Install it on a clean test site.',
+                'JoomCCK 6 is installed on this site. This development version of JoomCCK 7 cannot be installed over it yet, '
+                . 'so nothing was changed. Install it on a test site and copy the tables of JoomCCK 6 (js_res_) there: '
+                . 'it can take over their data.',
                 Log::WARNING,
                 'jerror'
             );
@@ -81,6 +81,19 @@ return new class () implements InstallerScriptInterface {
         }
 
         return true;
+    }
+
+    private function hasVersion6(): bool
+    {
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = (method_exists($db, 'createQuery') ? $db->createQuery() : $db->getQuery(true))
+            ->select($db->quoteName('manifest_cache'))
+            ->from($db->quoteName('#__extensions'))
+            ->where($db->quoteName('type') . ' = ' . $db->quote('component'))
+            ->where($db->quoteName('element') . ' = ' . $db->quote('com_joomcck'));
+        $manifest = json_decode((string) $db->setQuery($query)->loadResult(), true);
+
+        return isset($manifest['version']) && (int) $manifest['version'] < 7;
     }
 
     private function enableNewPlugins(): void

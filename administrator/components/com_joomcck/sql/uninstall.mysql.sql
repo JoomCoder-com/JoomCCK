@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS `#__joomcck_migration_notes`;
+DROP TABLE IF EXISTS `#__joomcck_migration`;
 DROP TABLE IF EXISTS `#__joomcck_values`;
 DROP TABLE IF EXISTS `#__joomcck_records`;
 DROP TABLE IF EXISTS `#__joomcck_fields`;

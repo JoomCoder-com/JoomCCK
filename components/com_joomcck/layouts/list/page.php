@@ -26,7 +26,7 @@ $style = $ui->has('list.style.' . $style) ? $style : 'cards';
         <div>
             <h1 class="jcck-title"><?php echo $this->escape($app->title); ?></h1>
             <?php if ($app->description !== '') : ?>
-                <p class="jcck-lead"><?php echo nl2br($this->escape($app->description)); ?></p>
+                <div class="jcck-lead"><?php echo $ui->text($app->description); ?></div>
             <?php endif; ?>
         </div>
         <div class="jcck-actions">

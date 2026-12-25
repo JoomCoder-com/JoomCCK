@@ -70,6 +70,8 @@
 .com-joomcck .jcck-field dt { @apply jcck:text-sm jcck:font-normal; color: var(--jcck-muted); }
 .com-joomcck .jcck-field dd { @apply jcck:m-0; overflow-wrap: anywhere; }
 .com-joomcck .jcck-record > .jcck-fields, .com-joomcck.jcck-record > .jcck-fields { @apply jcck:max-w-3xl jcck:gap-5; }
+.com-joomcck .jcck-kept { @apply jcck:mt-6 jcck:max-w-3xl jcck:border jcck:border-dashed jcck:p-4; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-kept summary { @apply jcck:cursor-pointer; }
 .com-joomcck .jcck-meta { @apply jcck:mt-6 jcck:text-sm; color: var(--jcck-muted); }
 .com-joomcck .jcck-empty { @apply jcck:border jcck:border-dashed jcck:p-10 jcck:text-center; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-pagination { @apply jcck:mt-6; }

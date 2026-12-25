@@ -10,11 +10,13 @@ namespace JoomCoder\Component\Joomcck\Site\Helper;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
+use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
@@ -109,6 +111,44 @@ final class Ui
     public function html(string $stored, bool $plugins = false): string
     {
         return $plugins ? HTMLHelper::_('content.prepare', $stored, '', 'com_joomcck.record') : $stored;
+    }
+
+    /**
+     * A text that may hold simple HTML, such as the description of an App or a text area set to HTML. It is
+     * cleaned every time, because the setting can change after the text was saved.
+     */
+    public function text(string $text): string
+    {
+        $html = InputFilter::getInstance([], [], 1, 1)->clean($text, 'html');
+
+        return preg_match('#<(p|div|ul|ol|table|h[1-6]|br|blockquote|pre)\b#i', $html) ? $html : nl2br($html);
+    }
+
+    /**
+     * Fields of a type that is not installed, for the people who may edit the record: label => plain text.
+     *
+     * @return array<string, string>
+     */
+    public function kept(Record $record): array
+    {
+        $texts = [];
+
+        if (!$this->canEdit($record)) {
+            return $texts;
+        }
+
+        foreach ($this->component->finder()->viewableFields($this->app, $this->user) as $field) {
+            $values = $record->value($field->name);
+
+            if ($field->typeId === $record->typeId && $values !== [] && $this->component->fields()->get($field->fieldType) === null) {
+                $texts[$field->label] = PlainText::fromData(array_map(
+                    static fn (string $value) => json_decode($value, true) ?? $value,
+                    $values
+                ));
+            }
+        }
+
+        return $texts;
     }
 
     /** A short piece of a plain text, for lists. */
@@ -213,9 +253,12 @@ final class Ui
         return $this->component->structure()->type($record->typeId);
     }
 
-    /** @return FieldDefinition[] */
+    /** @return FieldDefinition[] Only those that can be shown: their type is installed. */
     private function viewable(): array
     {
-        return $this->viewable ??= $this->component->finder()->viewableFields($this->app, $this->user);
+        return $this->viewable ??= array_values(array_filter(
+            $this->component->finder()->viewableFields($this->app, $this->user),
+            fn (FieldDefinition $field) => $this->component->fields()->get($field->fieldType) !== null
+        ));
     }
 }

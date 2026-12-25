@@ -108,3 +108,22 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_values` (
   KEY `idx_joomcck_values_number` (`field_id`, `value_number`),
   KEY `idx_joomcck_values_date` (`field_id`, `value_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_migration` (
+  `step` varchar(32) NOT NULL,
+  `last_id` int unsigned NOT NULL DEFAULT 0,
+  `done` int unsigned NOT NULL DEFAULT 0,
+  `total` int unsigned NOT NULL DEFAULT 0,
+  `started` datetime NOT NULL,
+  `finished` datetime DEFAULT NULL,
+  PRIMARY KEY (`step`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_migration_notes` (
+  `hash` char(32) NOT NULL,
+  `code` varchar(40) NOT NULL,
+  `item` varchar(255) NOT NULL DEFAULT '',
+  `detail` text,
+  `times` int unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

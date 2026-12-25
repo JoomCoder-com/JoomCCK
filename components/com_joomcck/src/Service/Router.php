@@ -31,6 +31,7 @@ class Router extends RouterView
 
         parent::__construct($app, $menu);
 
+        $this->attachRule(new Version6Rule());
         $this->attachRule(new MenuRules($this));
         $this->attachRule(new StandardRules($this));
         $this->attachRule(new NomenuRules($this));

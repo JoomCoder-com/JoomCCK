@@ -3,7 +3,7 @@
 	<fieldset name="general" label="COM_JOOMCCK_TAB_GENERAL">
 		<field name="title" type="text" label="JGLOBAL_TITLE" required="true" maxlength="255" />
 		<field name="alias" type="text" label="JFIELD_ALIAS_LABEL" description="COM_JOOMCCK_APP_ALIAS_DESC" maxlength="191" />
-		<field name="description" type="textarea" label="JGLOBAL_DESCRIPTION" rows="3" />
+		<field name="description" type="textarea" label="JGLOBAL_DESCRIPTION" description="COM_JOOMCCK_APP_DESCRIPTION_DESC" rows="3" filter="safehtml" />
 		<field name="types" type="contenttypes" label="COM_JOOMCCK_CONTENT_TYPES" description="COM_JOOMCCK_APP_TYPES_DESC" multiple="true" />
 		<field name="access" type="accesslevel" label="JFIELD_ACCESS_LABEL" default="1" />
 		<field name="state" type="list" label="JSTATUS" default="1" filter="integer" validate="options"><option value="1">JPUBLISHED</option><option value="0">JUNPUBLISHED</option></field>

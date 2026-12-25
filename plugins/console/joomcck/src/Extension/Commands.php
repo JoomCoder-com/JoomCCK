@@ -11,6 +11,7 @@ namespace JoomCoder\Plugin\Console\Joomcck\Extension;
 use JoomCoder\Plugin\Console\Joomcck\Command\CheckCommand;
 use JoomCoder\Plugin\Console\Joomcck\Command\MakeAppCommand;
 use JoomCoder\Plugin\Console\Joomcck\Command\MakeFieldCommand;
+use JoomCoder\Plugin\Console\Joomcck\Command\UpgradeCommand;
 use Joomla\Application\ApplicationEvents;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
@@ -27,7 +28,7 @@ final class Commands extends CMSPlugin implements SubscriberInterface
 
     public function addCommands(): void
     {
-        foreach ([MakeAppCommand::class, MakeFieldCommand::class, CheckCommand::class] as $command) {
+        foreach ([MakeAppCommand::class, MakeFieldCommand::class, CheckCommand::class, UpgradeCommand::class] as $command) {
             $this->getApplication()->addCommand(new $command());
         }
     }

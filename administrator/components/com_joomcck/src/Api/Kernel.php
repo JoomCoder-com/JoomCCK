@@ -41,6 +41,10 @@ final class Kernel
         'fields.order'  => [Ability::ManageStructure, FieldActions::class, 'order'],
         'records.list'  => [Ability::ManageRecords, RecordActions::class, 'list'],
         'records.state' => [Ability::ManageRecords, RecordActions::class, 'state'],
+        'upgrade.status'  => [Ability::Upgrade, UpgradeActions::class, 'status'],
+        'upgrade.run'     => [Ability::Upgrade, UpgradeActions::class, 'run'],
+        'upgrade.undo'    => [Ability::Upgrade, UpgradeActions::class, 'undo'],
+        'upgrade.convert' => [Ability::Upgrade, UpgradeActions::class, 'convert'],
     ];
 
     public function __construct(private readonly Container $container, private readonly Policy $policy)

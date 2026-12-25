@@ -46,6 +46,17 @@ $state = $ui->stateText($record);
         <p class="jcck-badge jcck-badge-warning"><?php echo $this->escape($state); ?></p>
     <?php endif; ?>
     <?php echo $ui->render('record.fields', ['record' => $record, 'place' => 'record']); ?>
+    <?php if ($kept = $ui->kept($record)) : ?>
+        <details class="jcck-kept">
+            <summary><?php echo Text::plural('COM_JOOMCCK_N_KEPT_FIELDS', count($kept)); ?></summary>
+            <p><?php echo Text::_('COM_JOOMCCK_KEPT_FIELDS_DESC'); ?></p>
+            <dl class="jcck-fields">
+                <?php foreach ($kept as $label => $text) : ?>
+                    <div class="jcck-field"><dt><?php echo $this->escape($label); ?></dt><dd><?php echo $this->escape($text); ?></dd></div>
+                <?php endforeach; ?>
+            </dl>
+        </details>
+    <?php endif; ?>
     <p class="jcck-meta">
         <time datetime="<?php echo HTMLHelper::_('date', $record->created, 'c'); ?>"><?php echo HTMLHelper::_('date', $record->created, Text::_('DATE_FORMAT_LC3')); ?></time>
     </p>

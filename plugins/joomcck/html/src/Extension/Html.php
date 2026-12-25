@@ -9,14 +9,18 @@
 namespace JoomCoder\Plugin\Joomcck\Html\Extension;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
+use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
+use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\Language\Text;
+use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
 
 /** Text with formatting. What is not allowed is removed when it is saved, on the server. */
-final class Html extends FieldType
+final class Html extends FieldType implements ReadsVersion6
 {
     public function icon(): string
     {
@@ -58,10 +62,7 @@ final class Html extends FieldType
 
     public function plainText(string $value): string
     {
-        // A space where a block ends, so the last word of one line and the first of the next stay two words.
-        $text = strip_tags(preg_replace('#<(br|/p|/div|/li|/h[1-6]|/t[dhr]|/blockquote)\b#i', ' $0', $value));
-
-        return trim(preg_replace('/[\s\x{00A0}]+/u', ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+        return PlainText::fromHtml($value);
     }
 
     public function display(array $values, FieldDefinition $field): array
@@ -72,5 +73,39 @@ final class Html extends FieldType
     public function filterKind(FieldDefinition $field): string
     {
         return 'text';
+    }
+
+    public function version6Types(): array
+    {
+        return ['html'];
+    }
+
+    public function version6Field(string $type, Registry $old): ?array
+    {
+        return ['params' => [
+            'excerpt' => min(10000, max(0, (int) $old->get('intro', 0))),
+            'height'  => min(2000, max(100, (int) $old->get('height', 300) ?: 300)),
+            'plugins' => (int) (array_diff(array_filter((array) $old->get('plugins', []), 'is_string'), ['', 'pagebreak']) !== []),
+        ]];
+    }
+
+    /** Version 6 cleaned the text when it was shown, so what is stored can hold anything. */
+    public function version6Values(mixed $stored, Registry $old): array
+    {
+        $list = static fn (string $name, string $usual) => array_values(array_filter(array_map('trim', explode(',', (string) $old->get($name, $usual)))));
+        $seen = InputFilter::getInstance(
+            $list('filter_tags', 'iframe, script'),
+            $list('filter_attr', 'rel'),
+            (int) $old->get('tags_mode', 1),
+            (int) $old->get('attr_mode', 1)
+        )->clean(\is_scalar($stored) ? (string) $stored : '', 'html');
+
+        return [InputFilter::getInstance([], [], 1, 1)->clean(preg_replace('#<hr\s+id=("|\')system-readmore\1\s*/?>#i', '', $seen), 'html')];
+    }
+
+    public function accept(Registry $settings, array $records): void
+    {
+        $longest = max([0, ...array_map('mb_strlen', array_merge([], ...$records))]);
+        $settings->set('maxlength', max($longest, (int) $settings->get('maxlength', 100000)));
     }
 }

@@ -170,7 +170,8 @@ final class RecordFinder
 
         $ids = array_map(
             static fn (FieldDefinition $field) => $field->id,
-            array_filter($fields, static fn (FieldDefinition $field) => $field->searchable)
+            // What a field without its type holds is not made for visitors, so they cannot search it either.
+            array_filter($fields, fn (FieldDefinition $field) => $field->searchable && $this->registry->get($field->fieldType))
         );
 
         if ($ids !== []) {

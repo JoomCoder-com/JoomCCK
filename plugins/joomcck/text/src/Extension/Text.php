@@ -9,12 +9,14 @@
 namespace JoomCoder\Plugin\Joomcck\Text\Extension;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
+use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text as Lang;
+use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
 
-final class Text extends FieldType
+final class Text extends FieldType implements ReadsVersion6
 {
     public function icon(): string
     {
@@ -45,5 +47,26 @@ final class Text extends FieldType
     private function maxLength(FieldDefinition $field): int
     {
         return (int) $field->params->get('maxlength', 255) ?: 255;
+    }
+
+    public function version6Types(): array
+    {
+        return ['text'];
+    }
+
+    public function version6Field(string $type, Registry $old): ?array
+    {
+        return ['params' => array_filter(['maxlength' => min(10000, (int) $old->get('maxlength', 0))])];
+    }
+
+    public function version6Values(mixed $stored, Registry $old): array
+    {
+        return [\is_scalar($stored) ? trim((string) $stored) : null];
+    }
+
+    public function accept(Registry $settings, array $records): void
+    {
+        $longest = max([0, ...array_map('mb_strlen', array_merge([], ...$records))]);
+        $settings->set('maxlength', max($longest, (int) $settings->get('maxlength', 255)));
     }
 }

@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Fields;
 
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
+use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
 
@@ -149,6 +150,16 @@ abstract class FieldType
             ),
             default   => null,
         };
+    }
+
+    /**
+     * Widen the settings so that values which exist already stay valid, for example after an upgrade: longer
+     * texts, more decimals, more options.
+     *
+     * @param array<int, string[]> $records The values of each record
+     */
+    public function accept(Registry $settings, array $records): void
+    {
     }
 
     /** A value with several parts, as the text that is stored. */

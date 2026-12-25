@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Api;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
@@ -118,21 +119,11 @@ final class FieldActions extends Actions
     /** The name used in layouts and URLs: lower case letters, digits and "_", unique in the type. */
     private function name(int $typeId, int $id, string $wanted, string $label): string
     {
-        $base = $wanted !== '' ? $wanted : \Joomla\CMS\Application\ApplicationHelper::stringURLSafe($label);
-        $base = trim(preg_replace('/[^a-z0-9]+/', '_', strtolower($base)), '_');
-        $base = mb_substr(preg_match('/^[a-z]/', $base) ? $base : 'field_' . $base, 0, 58);
-        $base = rtrim($base, '_');
-
         $taken = array_map(
             static fn (FieldDefinition $field) => $field->name,
             array_filter($this->structure()->fieldsOf($typeId), static fn (FieldDefinition $field) => $field->id !== $id)
         );
-        $name = $base;
 
-        for ($i = 2; \in_array($name, $taken, true); $i++) {
-            $name = $base . '_' . $i;
-        }
-
-        return $name;
+        return Names::field($wanted, $label, $taken);
     }
 }

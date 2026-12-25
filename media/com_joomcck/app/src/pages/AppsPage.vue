@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import PageHead from '../components/PageHead.vue';
 import StateBadge from '../components/StateBadge.vue';
-import { call, canBuild, siteUrl, t } from '../lib/api';
+import { call, canBuild, siteUrl, t, upgradeState } from '../lib/api';
 import { useLoad } from '../lib/load';
 
 interface AppRow { id: number; title: string; alias: string; description: string; state: number; records: number }
 
+const upgrade = ['ready', 'blocked', 'running'].includes(upgradeState());
 const { data: apps, error } = useLoad(() => call<AppRow[]>('apps.list'));
 </script>
 
@@ -13,6 +14,14 @@ const { data: apps, error } = useLoad(() => call<AppRow[]>('apps.list'));
   <PageHead :title="t('APPS')">
     <RouterLink v-if="canBuild()" to="/apps/new" class="jcck-btn jcck-btn-primary">{{ t('NEW_APP') }}</RouterLink>
   </PageHead>
+
+  <div v-if="upgrade" class="jcck-panel jcck:flex jcck:flex-wrap jcck:items-center jcck:justify-between jcck:gap-4 jcck:border-blue-600!">
+    <div>
+      <h3 class="jcck:m-0 jcck:text-base jcck:font-semibold">{{ t('UPGRADE_FOUND') }}</h3>
+      <p class="jcck-help jcck:m-0">{{ t('UPGRADE_FOUND_HELP') }}</p>
+    </div>
+    <RouterLink to="/upgrade" class="jcck-btn jcck-btn-primary">{{ t('UPGRADE') }}</RouterLink>
+  </div>
 
   <p v-if="error" role="alert" class="jcck-alert">{{ error }}</p>
   <p v-else-if="!apps" class="jcck-help">{{ t('LOADING') }}</p>

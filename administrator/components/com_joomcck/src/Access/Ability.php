@@ -15,6 +15,7 @@ enum Ability: string
 {
     case ManageStructure = 'structure.manage';
     case ManageRecords   = 'records.manage';
+    case Upgrade         = 'upgrade';
     case ViewApp         = 'app.view';
     case CreateRecord    = 'record.create';
     case EditRecord      = 'record.edit';

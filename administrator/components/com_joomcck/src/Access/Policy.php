@@ -36,6 +36,11 @@ final class Policy
         ?TypeDefinition $type = null,
         ?Record $record = null
     ): bool {
+        // It changes the permissions of whole Apps, so it is for Super Users only.
+        if ($ability === Ability::Upgrade) {
+            return $user->authorise('core.admin');
+        }
+
         if ($ability === Ability::ManageStructure) {
             return $user->authorise('core.manage', self::ASSET) && $user->authorise('joomcck.structure', self::ASSET);
         }

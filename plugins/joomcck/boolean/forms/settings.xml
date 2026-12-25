@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="label_yes" type="text" label="PLG_JOOMCCK_BOOLEAN_LABEL_YES" hint="JYES" maxlength="100" />
+			<field name="label_no" type="text" label="PLG_JOOMCCK_BOOLEAN_LABEL_NO" hint="JNO" maxlength="100" />
+		</fieldset>
+	</fields>
+</form>

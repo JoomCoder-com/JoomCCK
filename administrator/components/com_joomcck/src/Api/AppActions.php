@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use Joomla\CMS\Form\Form;
@@ -46,7 +47,7 @@ final class AppActions extends Actions
             'id'          => (int) $row->id,
             'title'       => $row->title,
             'alias'       => $row->alias,
-            'description' => (string) $row->description,
+            'description' => PlainText::fromHtml((string) $row->description),
             'state'       => (int) $row->state,
             'records'     => (int) $row->records,
         ], $rows));

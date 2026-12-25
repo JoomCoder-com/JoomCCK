@@ -2,6 +2,7 @@
 <form>
 	<fields name="params">
 		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="format" type="list" label="PLG_JOOMCCK_TEXTAREA_FORMAT" default="plain" validate="options"><option value="plain">PLG_JOOMCCK_TEXTAREA_PLAIN</option><option value="html">PLG_JOOMCCK_TEXTAREA_HTML</option></field>
 			<field name="rows" type="number" label="PLG_JOOMCCK_TEXTAREA_ROWS" default="5" min="2" max="40" filter="integer" validate="number" />
 			<field name="excerpt" type="number" label="PLG_JOOMCCK_TEXTAREA_EXCERPT" description="PLG_JOOMCCK_TEXTAREA_EXCERPT_DESC" default="200" min="0" max="10000" filter="integer" validate="number" />
 			<field name="maxlength" type="number" label="PLG_JOOMCCK_TEXTAREA_MAXLENGTH" default="10000" min="1" max="1000000" filter="integer" validate="number" />

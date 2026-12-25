@@ -102,7 +102,7 @@ final class BlueprintActions extends Actions
                     'access_submit' => $field->accessSubmit,
                     'access_edit' => $field->accessEdit,
                     'params'      => $field->params->toArray(),
-                ]), $this->structure()->fieldsOf($typeId)),
+                ]), $this->exportable($typeId)),
             ];
         }
 
@@ -116,6 +116,21 @@ final class BlueprintActions extends Actions
             ]),
             'types' => $types,
         ];
+    }
+
+    /**
+     * A field without its type is left out: nobody could use it, and its old settings may hold keys and passwords.
+     *
+     * @return FieldDefinition[]
+     */
+    private function exportable(int $typeId): array
+    {
+        $registry = $this->container->get(FieldRegistry::class);
+
+        return array_values(array_filter(
+            $this->structure()->fieldsOf($typeId),
+            static fn (FieldDefinition $field) => $registry->get($field->fieldType) !== null
+        ));
     }
 
     private function build(array $blueprint, string $package, User $user): array

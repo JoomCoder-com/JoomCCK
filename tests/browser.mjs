@@ -3,6 +3,8 @@
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { joomla, sql, sqlFile } from './lib/cli.mjs';
+import { version6 } from './lib/version6.mjs';
 
 const from = process.env.PLAYWRIGHT_FROM ?? resolve(import.meta.dirname, '../../nextboards/media/com_nextboards/app/package.json');
 const { chromium } = createRequire(from)('playwright');
@@ -60,7 +62,7 @@ async function manage() {
   const page = await open({ width: 1360, height: 1000 });
   await login(page);
   await page.goto(admin);
-  await page.waitForSelector(`${APP} ul`);
+  await page.locator(APP).getByRole('link', { name: 'New App' }).first().waitFor();
   await look(page, 'apps', APP);
 
   // ---- An empty App, a type, fields
@@ -162,6 +164,38 @@ async function visit(eventsId) {
   await look(page, 'site-manage', APP);
 }
 
+/** The upgrade from version 6, from the notice on the first page to taking it back. */
+async function upgrade() {
+  const page = await open({ width: 1280, height: 1000 });
+  // A run before this one may have stopped half way.
+  await joomla(site, ['joomcck:upgrade', '--undo'], 'yes\n');
+  await sqlFile(site, version6(1, 30));
+  await login(page);
+  await page.goto(admin);
+  await page.waitForSelector('text=This site has data of JoomCCK 6');
+  await look(page, 'upgrade-found', APP);
+  await page.locator(`${APP} .jcck-panel`).getByRole('link', { name: 'Upgrade' }).click();
+  await page.waitForSelector('text=Copy the data of JoomCCK 6');
+  await look(page, 'upgrade-ready', APP);
+  await page.getByRole('button', { name: 'Start the upgrade' }).click();
+  await page.waitForSelector('text=The upgrade is finished');
+  await look(page, 'upgrade-done', APP);
+  await page.locator(APP).getByRole('link', { name: 'Apps' }).last().click();
+  await page.waitForSelector('text=Old Homes');
+  check('the notice is gone after the upgrade', await page.locator('text=This site has data of JoomCCK 6').count() === 0);
+  await page.goto(`${admin}#/types/900001`);
+  await page.waitForSelector('text=Stars');
+  await look(page, 'upgrade-type', APP);
+  const front = await open({ width: 1280, height: 1000 });
+  await front.goto(`${base}/index.php?option=com_joomcck&view=record&id=900001`);
+  await look(front, 'upgrade-record', '.com-joomcck');
+  await page.goto(`${admin}#/upgrade`);
+  await page.locator(`${APP} summary`).click();
+  await page.getByRole('button', { name: 'Remove the copied data' }).click();
+  await page.waitForSelector('button:has-text("Start the upgrade")');
+  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators');
+}
+
 async function dark(page) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -176,6 +210,7 @@ async function dark(page) {
 try {
   const { page, eventsId } = await manage();
   await Promise.all([visit(eventsId), dark(page)]);
+  await upgrade();
 } catch (error) {
   check('the test ran to its end', false, error.stack.split('\n').slice(0, 6).join('\n         '));
   // What every open page shows, to see where it stopped.

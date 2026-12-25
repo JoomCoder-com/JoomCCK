@@ -3,10 +3,12 @@ export interface Boot {
   token: string;
   site: string;
   structure: boolean;
+  /** The state of the upgrade from version 6, or "none" when there is nothing to upgrade or it is not your job. */
+  upgrade: 'none' | 'ready' | 'blocked' | 'running' | 'done';
   strings: Record<string, string>;
 }
 
-let boot: Boot = { api: '', token: '', site: '', structure: false, strings: {} };
+let boot: Boot = { api: '', token: '', site: '', structure: false, upgrade: 'none', strings: {} };
 
 export function setup(json: string): Boot {
   boot = JSON.parse(json) as Boot;
@@ -15,6 +17,8 @@ export function setup(json: string): Boot {
 }
 
 export const canBuild = (): boolean => boot.structure;
+export const upgradeState = (): Boot['upgrade'] => boot.upgrade;
+export const setUpgradeState = (state: Boot['upgrade']): void => { boot.upgrade = state; };
 export const siteUrl = (path: string): string => boot.site + path;
 
 /** A text in the user's language; %s and %d are filled in order. */

@@ -27,6 +27,8 @@
 .jcck-app .jcck-switch { @apply jcck:relative jcck:m-0 jcck:h-6 jcck:w-11 jcck:shrink-0 jcck:cursor-pointer jcck:appearance-none jcck:rounded-full jcck:border-0 jcck:bg-slate-400 jcck:transition-colors jcck:checked:bg-blue-700 jcck:dark:bg-slate-600 jcck:dark:checked:bg-blue-500; }
 .jcck-app .jcck-switch::before { content: ""; @apply jcck:absolute jcck:top-0.5 jcck:left-0.5 jcck:size-5 jcck:rounded-full jcck:bg-white jcck:transition-transform; }
 .jcck-app .jcck-switch:checked::before { transform: translateX(1.25rem); }
+.jcck-app .jcck-table { @apply jcck:w-full jcck:text-sm; border-collapse: collapse; }
+.jcck-app .jcck-table :is(th, td) { @apply jcck:border-0 jcck:border-b jcck:border-solid jcck:border-slate-200 jcck:py-2 jcck:pr-4 jcck:text-left jcck:dark:border-slate-700; }
 .jcck-app .jcck-rows-list { @apply jcck:m-0 jcck:list-none jcck:rounded-lg jcck:border jcck:border-solid jcck:border-slate-200 jcck:bg-white jcck:p-0 jcck:dark:border-slate-700 jcck:dark:bg-slate-900; }
 .jcck-app .jcck-rows-list > li { @apply jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-3 jcck:px-4 jcck:py-3; }
 .jcck-app .jcck-rows-list > li + li { @apply jcck:border-0 jcck:border-t jcck:border-solid jcck:border-slate-200 jcck:dark:border-slate-700; }

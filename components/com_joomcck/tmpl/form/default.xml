@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+	<layout title="COM_JOOMCCK_MENU_FORM"><message>COM_JOOMCCK_MENU_FORM_DESC</message></layout>
+	<fields name="request">
+		<fieldset name="request" addfieldprefix="JoomCoder\Component\Joomcck\Administrator\Field">
+			<field name="app_id" type="app" label="COM_JOOMCCK_APP" required="true" />
+			<field name="type_id" type="contenttypes" label="COM_JOOMCCK_CONTENT_TYPE" description="COM_JOOMCCK_MENU_FORM_TYPE_DESC"><option value="">COM_JOOMCCK_MENU_FORM_FIRST_TYPE</option></field>
+		</fieldset>
+	</fields>
+</metadata>

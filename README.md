@@ -14,6 +14,9 @@ development: do not install it on a live site. Version 6 is on the `main` branch
 | Build the package | `php build/build.php 7.0.0-dev1` |
 | Build it and update the three local test sites | `bash build/install-dev.sh 7.0.0-dev1` |
 | Test accounts, once per site | `bash tests/users.sh` |
-| End-to-end and security test | `node tests/e2e.mjs` |
+| End-to-end and security test | `node tests/e2e.mjs [part ...] [site ...]` |
+| Browser and accessibility test | `node tests/browser.mjs jcck-j62` |
+| Remove it from the test sites and install it again | `bash build/reinstall-dev.sh 7.0.0-dev1` |
+| Copy the data of version 6 | `php cli/joomla.php joomcck:upgrade` ([how it works](docs/migration.md)) |
 
 The test sites are `jcck-j44`, `jcck-j54` and `jcck-j62`, next to this folder.

@@ -1,0 +1,132 @@
+// Takes over the data of JoomCCK 6: every kind of value, rights that must not grow, old addresses, and back again.
+import { joomla, sql, sqlFile } from '../lib/cli.mjs';
+import { FIELD, SECRET, version6 } from '../lib/version6.mjs';
+
+const MANY = 450;
+const link = (query) => `index.php?option=com_joomcck&${query}`;
+
+export default async function (w) {
+  const { site, check, clean, guest, visitor, call, person, submit, stamp } = w;
+  const [author1, author2, member] = [await person('author1'), await person('author2'), await person('member1')];
+  const builder = await visitor().loginAdmin('builder1');
+
+  // A run before this one may have been stopped half way.
+  if ((await call('upgrade.status')).data.state !== 'none') await call('upgrade.undo');
+
+  const owner = Number(await sql(site, "SELECT id FROM jc7_users WHERE username='author2'"));
+  const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
+  const loaded = await sqlFile(site, version6(owner, MANY));
+  // The e-mail field comes back later, like a field type that is installed after the upgrade.
+  const email = (enabled) => sql(site, `UPDATE jc7_extensions SET enabled=${enabled} WHERE folder='joomcck' AND element='email'`);
+  await email(0);
+  const component = await sql(site, "SELECT extension_id FROM jc7_extensions WHERE element='com_joomcck'");
+  const menu = async (alias, query) => {
+    await sql(site, `INSERT INTO jc7_menu (menutype,title,alias,path,link,type,published,parent_id,level,component_id,access,params,language,client_id,img,note,lft,rgt) SELECT 'mainmenu','${alias} ${stamp}','${alias}-${stamp}','${alias}-${stamp}','${link(query)}','component',1,1,1,${component},1,'{}','*',0,'','',MAX(rgt)+1,MAX(rgt)+2 FROM jc7_menu`);
+    return Number(await sql(site, `SELECT id FROM jc7_menu WHERE alias='${alias}-${stamp}'`));
+  };
+  const menuLink = (id) => sql(site, `SELECT link FROM jc7_menu WHERE id=${id}`);
+  const items = { list: await menu('uplist', 'view=records&section_id=900001:old-homes'), form: await menu('upform', 'view=form&section_id=900001&type_id=900001'), panel: await menu('uppanel', 'view=cpanel'), cat: await menu('upcat', 'view=records&section_id=900001&cat_id=5'), gone: await menu('upgone', 'view=records&section_id=999999') };
+  const before = await counts();
+
+  try {
+    // ---- Before the start
+    const ready = await call('upgrade.status');
+    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 12, loaded.text || ready.raw);
+    const kind = (type) => ready.data.preview.fieldTypes.filter((item) => item.type === type).map((item) => item.becomes);
+    check('it says what becomes of each field', kind('digits')[0] === 'Number' && kind('mystars')[0] === null && kind('select').length === 2 && kind('select').includes(null), JSON.stringify(ready.data.preview.fieldTypes));
+    const refused = await Promise.all(['status', 'run', 'undo', 'convert'].flatMap((action) => [builder.api(`upgrade.${action}`, { id: FIELD.stars }, { lane: 'administrator/' }), member.api(`upgrade.${action}`), guest.api(`upgrade.${action}`)]));
+    check('only a Super User may upgrade', refused.every((answer) => [401, 403].includes(answer.status)) && (await call('upgrade.status')).data.state === 'ready', refused.map((answer) => answer.status).join(' '));
+    check('others are not told about it', !(await member.go(link('view=manage'))).text.includes('&quot;upgrade&quot;:&quot;ready') && (await builder.go('administrator/index.php?option=com_joomcck')).text.includes('&quot;upgrade&quot;:&quot;none&quot;'));
+
+    // ---- Two windows and the command line at the same time
+    const runs = await Promise.all([call('upgrade.run'), call('upgrade.run'), joomla(site, ['joomcck:upgrade'])]);
+    const done = await call('upgrade.status');
+    const rows = done.data.steps.find((step) => step.name === 'records');
+    check('it finishes, also when three do it at once', done.data.state === 'done' && done.data.steps.every((step) => step.finished) && rows.done === rows.total && runs[2].code === 0, runs.map((run) => run.raw ?? run.text).join(' | ').slice(0, 250));
+    check('every record is there once', await sql(site, 'SELECT COUNT(*) FROM jc7_joomcck_records WHERE id IN (SELECT id FROM jc7_js_res_record)') === String(MANY + 12));
+    check('new records get higher numbers', Number(await sql(site, 'SELECT AUTO_INCREMENT FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name="jc7_joomcck_records"')) > 900000 || Number(await sql(site, 'SHOW TABLE STATUS LIKE "jc7_joomcck_records"').then((text) => text.split('\t')[10])) > 900000);
+
+    // ---- Settings
+    const one = async (table, id) => JSON.parse(await sql(site, `SELECT JSON_OBJECT(${{ apps: "'title',title,'alias',alias,'state',state,'access',access,'description',description,'params',params", types: "'title',title,'params',params", fields: "'name',name,'type',field_type,'state',state,'view',access_view,'required',required,'list',show_list,'params',params", records: "'title',title,'state',state,'access',access,'language',language,'created',created,'by',created_by,'modified',modified,'up',publish_up,'down',publish_down,'hits',hits,'version',version,'featured',featured,'metadesc',metadesc" }[table]}) FROM jc7_joomcck_${table} WHERE id=${id}`).then((text) => text.replace(/\\\\/g, '\\')));
+    const params = (row) => typeof row.params === 'string' ? JSON.parse(row.params) : row.params;
+    const [homes, shop, staff] = await Promise.all([900001, 900002, 900003].map((id) => one('apps', id)));
+    check('a section is an App with the same settings', homes.title === 'Old Homes' && homes.alias === 'old-homes' && homes.state === 1 && params(homes).sort === 'oldest' && params(homes).featured_first === 1, JSON.stringify(homes));
+    check('scripts in its description are gone', homes.description.includes('<h2>Hello</h2>') && !homes.description.includes('script'));
+    check('an offline section stays closed, with its own alias', shop.state === 0 && shop.alias !== 'old-homes');
+    check('a level that is gone is Nobody', staff.access === 0 && (await one('fields', FIELD.gone)).view === 0);
+    const oldType = params(await one('types', 900001));
+    check('a type keeps its rules', Number(oldType.submit_access) === 2 && Number(oldType.autopublish) === 0 && Number(oldType.edit_own) === 1 && Number(oldType.delete_own) === 0 && Number(oldType.review_edits) === 0, JSON.stringify(oldType));
+    const fields = Object.fromEntries(await Promise.all(Object.entries(FIELD).map(async ([name, id]) => [name, await one('fields', id)])));
+    check('fields keep their names, and get another one when it is taken', fields.city.name === 'city' && fields.city.required === 1 && fields.size.name !== 'city' && fields.size.state === 0, JSON.stringify([fields.city.name, fields.size.name, fields.story.name]));
+    check('settings grow with the values', params(fields.city).maxlength >= 14 && params(fields.price).decimals === 1 && params(fields.tags).options.includes('typed in') && params(fields.links).max === 2 && params(fields.links).labels === 1, JSON.stringify([fields.city, fields.price, fields.tags, fields.links].map(params)));
+    check('a field without a type is kept', fields.stars.type === 'v6:mystars' && fields.sql.type === 'v6:select');
+
+    // ---- Records
+    const records = Object.fromEntries(await Promise.all(Array.from({ length: 12 }, (_, i) => 900001 + i).map(async (id) => [id - 900000, await one('records', id)])));
+    check('dates, author and numbers stay', records[1].created.startsWith('2020-05-06 07:08:09') && records[1].modified.startsWith('2021-05-06') && records[1].by === owner && records[1].hits === 41 && records[1].version === 3 && records[1].featured === 1 && records[1].metadesc === 'About it', JSON.stringify(records[1]));
+    check('archived, hidden and unpublished stay out of sight', records[2].state === 2 && records[3].state === 0 && records[12].state === 0);
+    check('a date in the future publishes later, an expired one is over', records[4].up?.startsWith('2099') && records[5].down?.startsWith('2021'));
+    check('empty dates and titles get sensible ones', records[6].title === '#900006' && !records[6].created.startsWith('0000') && records[6].down === null && records[6].language === '*' && records[6].version === 1, JSON.stringify(records[6]));
+
+    // ---- What people see
+    const list = await guest.go(link('view=records&app_id=900001'));
+    check('visitors see the published ones, oldest first', list.text.includes('Good home') && !/Archived home|Hidden home|Future home|Expired home|Secret home|Waiting home|Other type/.test(list.text), list.text.match(/(Archived|Hidden|Future|Expired|Secret|Waiting) home|Other type/)?.[0] ?? list.url);
+    clean('upgraded list', list);
+    const page = await guest.go(link('view=record&id=900001'));
+    check('all values are there', ['Fès &amp; Rabat', '<strong>bold</strong>', 'EUR 1,250.5', 'Red', 'typed in', 'example.com/a', 'My &quot;site&quot;', '<em>story</em>', 'Has none'].every((text) => page.text.includes(text)), ['Fès &amp; Rabat', '<strong>bold</strong>', 'EUR 1,250.5', 'Red', 'typed in', 'example.com/a', 'My &quot;site&quot;', '<em>story</em>', 'Has none'].filter((text) => !page.text.includes(text)).join(' ; '));
+    check('and nothing dangerous', !/<script[^>]*>\s*alert|onclick="x|javascript:alert/.test(page.text), page.text.match(/.{0,40}(<script[^>]*>\s*alert|onclick="x|javascript:alert).{20}/)?.[0]);
+    check('a field without its type is not shown', fields.mail.type === 'v6:email' && !/owner(@|&#64;)/.test((await member.go(link('view=record&id=900001'))).text));
+    await email(1);
+    const converted = await call('upgrade.convert', { id: FIELD.mail });
+    const mail = await one('fields', FIELD.mail);
+    check('it can be converted when the type is there', converted.status === 200 && converted.data.waiting.length === 2 && mail.type === 'email' && !JSON.stringify(mail).includes('version6'), converted.raw.slice(0, 200));
+    check('the stricter of two levels wins', mail.view === 2);
+    check('the address of a person needs its level', !/>\s*Mail\s*</.test(page.text) && !/owner(@|&#64;)/.test(page.text) && />\s*Mail\s*</.test((await member.go(link('view=record&id=900001'))).text));
+    check('a value without a field type is for editors only', !/4 of 5|>\s*Stars\s*</.test(page.text) && (await author2.go(link('view=record&id=900001'))).text.includes('4 of 5'));
+    clean('upgraded record', page);
+    const wrong = await guest.go(link('view=record&id=900008'));
+    check('values that do not fit are left out', !/a lot|31\.12\.2020|alert\(4\)/.test(wrong.text) && wrong.text.includes('Long city name'));
+
+    // ---- Rights are the same as before
+    const may = async (who, id) => /name="jform\[title\]"/.test((await who.go(link(`view=form&id=${id}`))).text);
+    check('who could moderate still can', await may(author1, 900001) && await may(author1, 900002));
+    check('and nobody finds a record by such a value', !(await guest.go(link('view=records&app_id=900001&q=4+of+5'))).text.includes('Good home') && (await guest.go(link('view=records&app_id=900001&q=Rabat'))).text.includes('Good home'));
+    check('others still can not', !(await may(member, 900001)) && !(await may(guest, 900001)));
+    const rules = JSON.parse(await sql(site, "SELECT rules FROM jc7_assets WHERE name='com_joomcck.app.900002'"));
+    check('nobody gets more than before', rules['core.edit']?.['6'] === 0 && rules['core.edit.state']?.['6'] === 0 && !('8' in rules['core.edit']), JSON.stringify(rules));
+
+    // ---- A saved record keeps what no field type can show
+    const form = await author2.go(link('view=form&id=900001'));
+    check('the form opens with the old values', form.text.includes('value="Fès &amp; Rabat"') && !form.text.includes(SECRET), form.text.match(/jform\[fields\]\[city\]"[^>]*/)?.[0] ?? form.url);
+    const version = form.text.match(/name="jform\[version\]"[^>]*value="(\d+)"/)?.[1] ?? form.text.match(/value="(\d+)"[^>]*name="jform\[version\]"/)?.[1];
+    const saved = await submit({ appId: 900001, typeId: 900001 }, author2, { 'jform[title]': 'Better home', 'jform[version]': version, 'jform[fields][city]': 'Oujda' }, link('view=form&id=900001'), { id: '900001' });
+    check('it saves', saved.text.includes('Better home') && saved.text.includes('Oujda'), saved.text.match(/alert-message[^<]*<?[^<]*/)?.[0] ?? saved.url);
+    check('and keeps the values without a field type', saved.text.includes('4 of 5') && await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_values WHERE record_id=900001 AND field_id IN (${FIELD.stars},${FIELD.sql})`) === '2');
+
+    // ---- Notes
+    const codes = done.data.notes.map((note) => note.code);
+    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'value_lost', 'menu', 'menu_left', 'menu_whole_app'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
+    check('secrets of old fields are not shown', !JSON.stringify([done.data, (await call('types.get', { id: 900001 })).data, await call('fields.get', { id: FIELD.stars }), (await call('apps.export', { id: 900001 })).data]).includes(SECRET));
+    check('control: the other fields are in the file', JSON.stringify((await call('apps.export', { id: 900001 })).data).includes('typed in'));
+    check('fields wait for their type', done.data.waiting.length === 3 && done.data.waiting.every((item) => !item.ready) && (await call('upgrade.convert', { id: FIELD.stars })).status === 400);
+
+    // ---- Menu and addresses
+    check('menu items lead to the new pages', (await menuLink(items.list)).endsWith('view=records&app_id=900001') && (await menuLink(items.form)).endsWith('view=form&app_id=900001&type_id=900001') && (await menuLink(items.panel)).endsWith('view=manage') && (await menuLink(items.cat)).endsWith('app_id=900001') && (await menuLink(items.gone)).includes('section_id=999999'));
+    const moved = async (path) => { const answer = await fetch(`${w.base}/${path}`, { redirect: 'manual' }); return `${answer.status} ${answer.headers.get('location') ?? ''}`; };
+    const old = await Promise.all([link('view=records&section_id=900001:old-homes'), 'index.php/component/joomcck/items/900001-old-homes', 'index.php/component/joomcck/category-items/900001-old-homes/12-flats', 'index.php/component/joomcck/list/featured/900001-old-homes', 'index.php/component/joomcck/item/12-flats/900001-good-home', `index.php/uplist-${stamp}/item/900001-good-home`].map(moved));
+    check('old addresses lead to the new ones', old.every((answer) => answer.startsWith('301 ') && !/section_id|version6/.test(answer)) && old.slice(-2).every((answer) => /900001-[a-z]+-home/.test(answer)), old.join(' | '));
+    const hidden = await Promise.all(['index.php/component/joomcck/item/900009-x', 'index.php/component/joomcck/item/999999-x', 'index.php/component/joomcck/items/999999-x', 'index.php/component/joomcck/items/900002-x'].map(moved));
+    check('and tell nothing about private ones', hidden.every((answer) => !/secret|shop/i.test(answer) && !answer.startsWith('200')), hidden.join(' | '));
+    const followed = await guest.go('index.php/component/joomcck/item/12-flats/900001-good-home');
+    check('the new address opens the record', followed.status === 200 && followed.text.includes('Better home'), followed.url);
+    const again = await joomla(site, ['joomcck:upgrade']);
+    check('a second run changes nothing', again.code === 0 && await sql(site, 'SELECT COUNT(*) FROM jc7_joomcck_records WHERE app_id=900001') === String(MANY + 11), again.text);
+  } finally {
+    await email(1);
+    // ---- And back
+    const undone = await call('upgrade.undo');
+    check('it can be taken back', undone.data?.state === 'ready' && await counts() === before, `${undone.raw?.slice(0, 120)} ${before} / ${await counts()}`);
+    check('menu items have their old links', (await menuLink(items.list)).includes('section_id=900001:old-homes') && (await menuLink(items.panel)).endsWith('view=cpanel'));
+    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators`);
+  }
+}

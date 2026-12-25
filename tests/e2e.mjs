@@ -11,8 +11,9 @@ const chosen = wanted.filter((arg) => parts.includes(arg));
 const jobs = (sites.length ? sites : ['jcck-j44', 'jcck-j54', 'jcck-j62'])
   .flatMap((site) => (chosen.length ? chosen : parts).map((part) => ({ site, part, results: [] })));
 
-// It installs plugins, and Joomla empties its caches meanwhile: other requests would see half a site.
-const alone = ['developer'];
+// One installs plugins, and Joomla empties its caches meanwhile: other requests would see half a site.
+// The other upgrades a whole site.
+const alone = ['developer', 'upgrade'];
 
 const work = (batch) => Promise.all(batch.map(async (job, index) => {
   const started = Date.now();
@@ -27,7 +28,7 @@ const work = (batch) => Promise.all(batch.map(async (job, index) => {
 }));
 
 await work(jobs.filter((job) => !alone.includes(job.part)));
-await work(jobs.filter((job) => alone.includes(job.part)));
+for (const part of alone) await work(jobs.filter((job) => job.part === part));
 
 let failed = 0;
 

@@ -10,10 +10,10 @@ namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
-use Joomla\CMS\Application\ApplicationHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Form\FormFactoryInterface;
@@ -168,15 +168,7 @@ abstract class Actions
     /** A free alias made from the wanted one, or from the title. */
     protected function alias(string $table, string $wanted, string $title, int $id): string
     {
-        $base  = mb_substr(ApplicationHelper::stringURLSafe($wanted !== '' ? $wanted : $title), 0, 180);
-        $base  = trim($base, '-') !== '' ? $base : Factory::getDate()->format('YmdHis');
-        $alias = $base;
-
-        for ($i = 2; $this->taken($table, $alias, $id); $i++) {
-            $alias = $base . '-' . $i;
-        }
-
-        return $alias;
+        return Names::alias($wanted, $title, fn (string $alias) => $this->taken($table, $alias, $id));
     }
 
     private function taken(string $table, string $alias, int $id): bool

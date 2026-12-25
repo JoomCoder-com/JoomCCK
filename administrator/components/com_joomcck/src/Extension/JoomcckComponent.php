@@ -13,6 +13,7 @@ use JoomCoder\Component\Joomcck\Administrator\Api\BlueprintActions;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
@@ -85,6 +86,12 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function blueprint(int $appId): array
     {
         return (new BlueprintActions($this->services))->export(['id' => $appId], new User());
+    }
+
+    /** Takes over the data of JoomCCK 6. Asks for no permission: that is up to the caller. */
+    public function migrator(): Migrator
+    {
+        return $this->services->get(Migrator::class);
     }
 
     public function api(): Kernel

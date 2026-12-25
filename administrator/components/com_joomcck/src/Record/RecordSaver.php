@@ -12,7 +12,6 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
-use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
@@ -213,35 +212,10 @@ final class RecordSaver
      */
     private function storeValues(int $recordId, FieldDefinition $field, array $values, array $slots): void
     {
-        $plugin  = $this->registry->get($field->fieldType);
-        $storage = $plugin->storage();
+        $plugin = $this->registry->get($field->fieldType);
 
         foreach (array_values($values) as $ordering => $value) {
-            $row = (object) [
-                'record_id'    => $recordId,
-                'field_id'     => $field->id,
-                'ordering'     => $ordering,
-                'value_string' => null,
-                'value_text'   => null,
-                'value_number' => null,
-                'value_date'   => null,
-                'value_data'   => null,
-            ];
-
-            if ($storage === Storage::Number || $storage === Storage::Date) {
-                $row->{$storage->value} = $value;
-            } else {
-                $text              = $storage === Storage::Data ? $plugin->plainText($value) : $value;
-                $row->value_string = mb_substr($text, 0, 191);
-
-                if ($storage === Storage::Text || mb_strlen($text) > 191) {
-                    $row->value_text = $text;
-                }
-
-                if ($storage === Storage::Data) {
-                    $row->value_data = $value;
-                }
-            }
+            $row = ValueRow::make($plugin, $recordId, $field->id, $ordering, $value);
 
             if (isset($slots[$ordering])) {
                 $row->id = $slots[$ordering];
