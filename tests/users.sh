@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Adds the test accounts to the local sites. Safe to run again: existing accounts stay.
+# builder1 is an Administrator, not a Super User, who may build Apps: that permission is set here too.
+MYSQL=${MYSQL:-/e/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysql.exe}
 PHP=${PHP83:-/e/laragon/bin/php/php-8.3.33-Win32-vs16-x64/php.exe}
 cd "$(dirname "$0")/../.." || exit 1
 for site in jcck-j44 jcck-j54 jcck-j62; do
-  (cd "$site" && for pair in "author1:Author" "author2:Author" "member1:Registered" "manager1:Manager"; do
+  (cd "$site" && for pair in "author1:Author" "author2:Author" "member1:Registered" "manager1:Manager" "builder1:Administrator"; do
     "$PHP" cli/joomla.php user:add --username="${pair%%:*}" --name="${pair%%:*}" --password='local-test-password' \
       --email="${pair%%:*}@example.com" --usergroup="${pair##*:}" -n --no-ansi 2>&1 | grep -E 'OK|ERROR' | sed "s/^/$site ${pair%%:*}: /"
-  done) &
+  done
+  "$MYSQL" -uroot -e "update ${site/-/_}.jc7_assets set rules='{\"core.manage\":{\"7\":1},\"joomcck.structure\":{\"7\":1}}' where name='com_joomcck'") &
 done
 wait

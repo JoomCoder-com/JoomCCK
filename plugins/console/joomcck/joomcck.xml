@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="console" method="upgrade">
+	<name>plg_console_joomcck</name>
+	<author>JoomCoder</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2012 JoomCoder</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorEmail>support@joomcoder.com</authorEmail>
+	<authorUrl>https://www.joomcoder.com</authorUrl>
+	<version>##VERSION##</version>
+	<description>PLG_CONSOLE_JOOMCCK_XML_DESCRIPTION</description>
+	<namespace path="src">JoomCoder\Plugin\Console\Joomcck</namespace>
+	<files>
+		<folder>language</folder>
+		<folder plugin="joomcck">services</folder>
+		<folder>src</folder>
+		<folder>stubs</folder>
+	</files>
+</extension>

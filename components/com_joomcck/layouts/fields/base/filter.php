@@ -31,16 +31,16 @@ $one  = is_scalar($value) ? (string) $value : (is_array($value) && is_scalar(res
             <?php endforeach; ?>
         </fieldset>
     <?php else : ?>
-        <label for="<?php echo $id; ?>"><?php echo $this->escape($field->label); ?></label>
+        <label for="<?php echo $this->escape($id); ?>"><?php echo $this->escape($field->label); ?></label>
         <?php if ($kind === 'options') : ?>
-            <select class="form-select" id="<?php echo $id; ?>" name="<?php echo $this->escape($name); ?>">
+            <select class="form-select" id="<?php echo $this->escape($id); ?>" name="<?php echo $this->escape($name); ?>">
                 <option value=""><?php echo Text::_('JALL'); ?></option>
                 <?php foreach ($options as $key => $label) : ?>
                     <option value="<?php echo $this->escape((string) $key); ?>"<?php echo $one === (string) $key ? ' selected' : ''; ?>><?php echo $this->escape($label); ?></option>
                 <?php endforeach; ?>
             </select>
         <?php else : ?>
-            <input class="form-control" type="text" id="<?php echo $id; ?>" name="<?php echo $this->escape($name); ?>" value="<?php echo $this->escape($one); ?>">
+            <input class="form-control" type="text" id="<?php echo $this->escape($id); ?>" name="<?php echo $this->escape($name); ?>" value="<?php echo $this->escape($one); ?>">
         <?php endif; ?>
     <?php endif; ?>
 </div>

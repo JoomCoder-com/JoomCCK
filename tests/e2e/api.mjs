@@ -29,6 +29,22 @@ export default async function (w) {
   const known = [...kernel.matchAll(/^\s+'([a-z]+\.[a-z]+)'\s*=> \[Ability::/gm)].map((m) => m[1]);
   check('this test covers every API action', known.length > 0 && known.every((action) => actions.includes(action)), known.filter((action) => !actions.includes(action)).join());
 
+  // ---- Someone who builds Apps but is no Super User. Level 6 is Super Users, 3 is Special (which they have).
+  const builder = await visitor().loginAdmin('builder1');
+  const build = (action, data) => builder.api(action, data, { lane: 'administrator/' });
+  const secret = await field(typeId, 'text', 'Secret', { access_view: '6', access_edit: '6' });
+  const values = (view, edit) => ({ label: 'Secret', access_view: view, access_edit: edit, params: {} });
+  const opened = await build('fields.save', { id: secret.data.id, values: values('1', '1') });
+  check('nobody opens a field that is closed to them', opened.status === 403, `${opened.status} ${opened.raw}`);
+  const closed = await build('fields.save', { id: 0, type: 'text', typeId, values: values('6', '1') });
+  check('nor gives a level they do not have', closed.status === 403, `${closed.status} ${closed.raw}`);
+  const kept = await build('fields.save', { id: secret.data.id, values: { ...values('6', '6'), description: 'Help' } });
+  check('control: they can change its other settings', kept.status === 200, kept.raw);
+  const special = await build('fields.save', { id: 0, type: 'text', typeId, values: { ...values('3', '3'), label: 'Special' } });
+  check('control: they can use the levels they have', special.status === 200, special.raw);
+  const smuggled = await build('apps.import', { blueprint: { joomcck: 1, app: { title: `Smuggled ${stamp}` }, types: [{ title: 'T', fields: [{ type: 'text', label: 'A', access_view: 'Super Users' }] }] } });
+  check('an App file is held to the same rule', smuggled.status === 403, `${smuggled.status} ${smuggled.raw}`);
+
   // ---- Values the forms refuse
   const list = await call('apps.save', { id: 0, values: { title: ['a', 'b'], params: {} } });
   check('a list sent for a text is refused, not an error', list.status === 422, `${list.status} ${list.raw}`);

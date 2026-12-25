@@ -27,9 +27,9 @@ use Joomla\CMS\Router\Route;
             <a class="jcck-button" href="<?php echo $this->escape($ui->url($record)); ?>"><?php echo Text::_('JCANCEL'); ?></a>
         </div>
         <input type="hidden" name="task" value="record.save">
-        <input type="hidden" name="app_id" value="<?php echo $app->id; ?>">
-        <input type="hidden" name="type_id" value="<?php echo $type->id; ?>">
-        <input type="hidden" name="id" value="<?php echo $record?->id ?? 0; ?>">
+        <input type="hidden" name="app_id" value="<?php echo (int) $app->id; ?>">
+        <input type="hidden" name="type_id" value="<?php echo (int) $type->id; ?>">
+        <input type="hidden" name="id" value="<?php echo (int) ($record?->id ?? 0); ?>">
         <?php echo HTMLHelper::_('form.token'); ?>
     </form>
 </div>

@@ -22,6 +22,7 @@
 		<file type="plugin" group="joomcck" id="text">plg_joomcck_text.zip</file>
 		<file type="plugin" group="joomcck" id="textarea">plg_joomcck_textarea.zip</file>
 		<file type="plugin" group="joomcck" id="url">plg_joomcck_url.zip</file>
+		<file type="plugin" group="console" id="joomcck">plg_console_joomcck.zip</file>
 		<file type="plugin" group="joomcckapps" id="events">plg_joomcckapps_events.zip</file>
 	</files>
 	<languages folder="language">

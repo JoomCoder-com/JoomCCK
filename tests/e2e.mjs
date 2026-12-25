@@ -1,6 +1,6 @@
 // End-to-end test over HTTP: node tests/e2e.mjs [part ...] [site ...]
-// Run tests/users.sh once before. Every part makes its own Apps, so the parts and the sites run at the same
-// time, and it can run again and again.
+// Run tests/users.sh once before. Every part makes its own Apps, so the sites and most parts run at
+// the same time, and it can run again and again.
 import { readdirSync } from 'node:fs';
 import { world } from './lib/world.mjs';
 
@@ -11,7 +11,10 @@ const chosen = wanted.filter((arg) => parts.includes(arg));
 const jobs = (sites.length ? sites : ['jcck-j44', 'jcck-j54', 'jcck-j62'])
   .flatMap((site) => (chosen.length ? chosen : parts).map((part) => ({ site, part, results: [] })));
 
-await Promise.all(jobs.map(async (job, index) => {
+// It installs plugins, and Joomla empties its caches meanwhile: other requests would see half a site.
+const alone = ['developer'];
+
+const work = (batch) => Promise.all(batch.map(async (job, index) => {
   const started = Date.now();
   // A crash still shows the checks before it: the first failure is usually the reason.
   try {
@@ -22,6 +25,9 @@ await Promise.all(jobs.map(async (job, index) => {
   }
   job.seconds = Math.round((Date.now() - started) / 1000);
 }));
+
+await work(jobs.filter((job) => !alone.includes(job.part)));
+await work(jobs.filter((job) => alone.includes(job.part)));
 
 let failed = 0;
 

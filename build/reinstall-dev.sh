@@ -15,3 +15,4 @@ for site in jcck-j44 jcck-j54 jcck-j62; do
 done
 wait
 bash build/install-dev.sh "$@"
+bash tests/users.sh > /dev/null

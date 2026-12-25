@@ -1,0 +1,48 @@
+<?php
+
+namespace {{namespace}};
+
+\defined('_JEXEC') or die;
+
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
+use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use Joomla\CMS\Language\Text;
+
+/**
+ * A field type. JoomCCK does the rest around it: permissions, SQL, saving, search and escaping.
+ * Every method you can add is in FieldType and in docs/fields.md.
+ */
+final class {{Class}} extends FieldType
+{
+    /** A Font Awesome icon name. */
+    public function icon(): string
+    {
+        return 'pen';
+    }
+
+    /** The Joomla form field people fill in: any type, with its attributes. */
+    public function input(FieldDefinition $field): array
+    {
+        return ['type' => 'text', 'maxlength' => (string) $field->params->get('maxlength', 100)];
+    }
+
+    /** Return a message when a value is wrong, or null. It is only asked when there is a value. */
+    public function validate(array $values, FieldDefinition $field): ?string
+    {
+        $max = (int) $field->params->get('maxlength', 100);
+
+        return mb_strlen($values[0]) > $max ? Text::sprintf('PLG_JOOMCCK_{{NAME}}_TOO_LONG', $max) : null;
+    }
+
+    /** The values as plain text for people. The layout escapes it. */
+    public function display(array $values, FieldDefinition $field): array
+    {
+        return $values;
+    }
+
+    /** How visitors filter by it: text, options, range, or '' for no filter. */
+    public function filterKind(FieldDefinition $field): string
+    {
+        return 'text';
+    }
+}

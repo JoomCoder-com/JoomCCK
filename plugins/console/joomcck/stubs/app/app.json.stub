@@ -1,0 +1,18 @@
+{
+  "joomcck": 1,
+  "app": {
+    "title": "{{Title}}",
+    "description": "",
+    "access": "Public",
+    "params": { "list_layout": "{{name}}", "sort": "title", "limit": 12, "featured_first": 1, "show_search": 1 }
+  },
+  "types": [
+    {
+      "title": "{{Title}}",
+      "params": { "submit_access": "Registered", "autopublish": 0, "review_edits": 1, "default_access": "Public" },
+      "fields": [
+        { "type": "textarea", "name": "about", "label": "About", "searchable": 1 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<?php
+
+\defined('_JEXEC') or die;
+
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldPluginProvider;
+use {{plugin}}\Extension\{{Class}};
+
+return new FieldPluginProvider('{{name}}', {{Class}}::class);

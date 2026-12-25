@@ -1,0 +1,13 @@
+<?php
+
+\defined('_JEXEC') or die;
+
+/**
+ * How the value looks. A site template can replace this file with
+ * templates/<template>/html/com_joomcck/layouts/fields/{{type}}/output.php
+ *
+ * @var \Joomla\CMS\Layout\FileLayout $this
+ * @var array{texts: string[], values: string[], field: object, record: object} $displayData
+ */
+?>
+<span class="jcck-{{type}}"><?php echo $this->escape(implode(', ', $displayData['texts'])); ?></span>

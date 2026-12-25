@@ -1,0 +1,95 @@
+// The commands for developers: make a field and an App package, use them, and check custom code.
+import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { folderOf, joomla, sql } from '../lib/cli.mjs';
+
+export default async function (w) {
+  const { site, check, clean, guest, call, submit, stamp } = w;
+  const root = folderOf(site);
+  const [field, app] = [`f${stamp}`, `a${stamp}`];
+
+  try {
+    const wrong = await Promise.all([['joomcck:make:field', '../x'], ['joomcck:make:app', 'Bad Name'], ['joomcck:make:field', 'stars', '--app=../../x'], ['joomcck:make:app', 'fine', '--vendor=1x']].map((args) => joomla(site, args)));
+    check('unsafe names are refused', wrong.every((answer) => answer.code === 1) && !existsSync(`${root}/plugins/joomcckapps/fine`), wrong.map((answer) => answer.text).join(' | '));
+
+    const made = await joomla(site, ['joomcck:make:field', field, '--vendor=Acme']);
+    check('a field is made', made.code === 0 && made.text.includes('ready to use'), made.text);
+    const package_ = await joomla(site, ['joomcck:make:app', app, '--vendor=Acme']);
+    check('an App package is made', package_.code === 0 && package_.text.includes('is ready'), package_.text);
+    const inside = await joomla(site, ['joomcck:make:field', 'open_hours', `--app=${app}`]);
+    check('a field is added to the package', inside.code === 0, inside.text);
+    const twice = await joomla(site, ['joomcck:make:field', 'open_hours', `--app=${app}`]);
+    check('nothing is replaced when it exists', twice.code === 1 && twice.text.includes('exists already'), twice.text);
+
+    // ---- They work at once
+    const kinds = (await call('fields.types')).data ?? [];
+    check('both fields can be picked', [field, `${app}_openhours`].every((type) => kinds.some((kind) => kind.type === type && !kind.title.startsWith('PLG_'))), JSON.stringify(kinds));
+    const created = await call('apps.create', { package: app });
+    check('an App is made from the package', created.status === 200, created.raw);
+    const ids = { appId: created.data.id, typeId: created.data.types[0] };
+    for (const [type, label] of [[field, 'Mine'], [`${app}_openhours`, 'Open']]) {
+      const saved = await call('fields.save', { id: 0, type, typeId: ids.typeId, values: { label, state: '1', show_record: '1', show_list: '1', filterable: '1', access_view: '1', access_edit: '1', params: { maxlength: '5' } } });
+      check(`the settings of "${label}" are saved`, saved.status === 200, saved.raw);
+    }
+    const admin = await w.person('admin');
+    const values = (mine) => ({ 'jform[title]': `One ${stamp}`, 'jform[fields][about]': 'Text', 'jform[fields][mine]': mine, 'jform[fields][open]': '<b>9', 'jform[state]': '1', 'jform[access]': '1' });
+    const long = await submit(ids, admin, values('123456'));
+    check('its own check runs', long.text.includes('Use 5 characters or fewer.'), long.url);
+    const record = await submit(ids, admin, values('12345'));
+    check('a record with both fields is saved and shown', record.text.includes(`<span class="jcck-${field}">12345</span>`) && record.text.includes(`<span class="jcck-${app}_openhours">`) && !record.text.includes('<b>9'), record.url);
+    clean('record with made fields', record);
+    const list = await guest.go(`index.php?option=com_joomcck&view=records&app_id=${ids.appId}`);
+    check('the list uses the made layout', list.text.includes(`class="${app}-list"`) && list.text.includes(`One ${stamp}`), list.status);
+    clean('made layout', list);
+
+    // ---- A package from an App that exists, with its layouts from the template
+    const alias = (await call('apps.list')).data.find((row) => row.id === ids.appId).alias;
+    const override = `${root}/templates/cassiopeia/html/com_joomcck/apps/${alias}`;
+    mkdirSync(`${override}/fields/mine`, { recursive: true });
+    writeFileSync(`${override}/fields/mine/output.php`, "<?php defined('_JEXEC') or die; ?>MINE <?php echo $this->escape($displayData['texts'][0]); ?>");
+    const copied = await joomla(site, ['joomcck:make:app', `${app}b`, `--from=${ids.appId}`]);
+    const json = copied.code === 0 ? JSON.parse(readFileSync(`${root}/plugins/joomcckapps/${app}b/app.json`, 'utf8')) : {};
+    check('a package is made from an App', json.types?.[0].fields.length === 3 && existsSync(`${root}/plugins/joomcckapps/${app}b/layouts/fields/mine/output.php`), copied.text);
+
+    // ---- Checking code
+    const good = await Promise.all([`plugins/joomcck/${field}`, `plugins/joomcckapps/${app}`, 'components/com_joomcck/layouts', 'plugins/joomcck/url', 'plugins/joomcck/select', 'plugins/joomcckapps/events', `templates/cassiopeia/html/com_joomcck/apps/${alias}`].map((path) => joomla(site, ['joomcck:check', path])));
+    check('made code and our own layouts pass the check', good.every((answer) => answer.code === 0), good.map((answer) => answer.text).filter((text) => !text.includes('[OK]')).join(' | '));
+
+    const bad = `${root}/plugins/joomcckapps/${app}/layouts/bad`;
+    mkdirSync(bad);
+    const samples = {
+      nodie: ["<?php echo 1;", '_JEXEC'],
+      old: ["<?php defined('_JEXEC') or die; $x = JoomcckApi::getField(1);", 'JoomcckApi is gone'],
+      table: ["<?php defined('_JEXEC') or die; $sql = 'SELECT * FROM #__js_res_record';", 'belong to JoomCCK 6'],
+      request: ["<?php defined('_JEXEC') or die; $x = $_GET['x'];", '$_GET'],
+      echo: ["<?php defined('_JEXEC') or die; echo '<b>' . $record->title;", '$record is printed'],
+      short: ["<?php defined('_JEXEC') or die; ?><?= $title ?>", '$title is printed'],
+      elvis: ["<?php defined('_JEXEC') or die; echo $title ?: 'x';", '$title is printed'],
+      half: ["<?php defined('_JEXEC') or die; echo $this->escape($a) . $b;", '$b is printed'],
+      sql: ["<?php defined('_JEXEC') or die; $q->where('id = ' . $id);", 'goes into SQL'],
+      sqltext: ["<?php defined('_JEXEC') or die; $db->setQuery(\"DELETE FROM x WHERE id = $id\");", 'goes into SQL'],
+      evil: ["<?php defined('_JEXEC') or die; \\unserialize($x);", 'unserialize() is not safe'],
+      broken: ["<?php defined('_JEXEC') or die; if (", "PHP can't read"],
+      fine: ["<?php defined('_JEXEC') or die; echo $a ? 'x' : 'y', (int) $b, $this->escape($c . $d), $ui->field($record, 'x'); $q->where($db->quoteName($x) . ' = :id');", null],
+    };
+    for (const [name, [code]] of Object.entries(samples)) writeFileSync(`${bad}/${name}.php`, code);
+    const report = (await joomla(site, ['joomcck:check', `plugins/joomcckapps/${app}/layouts/bad`])).raw.split('\n').filter((line) => /bad\/\w+\.php:/.test(line));
+    for (const [name, [, message]] of Object.entries(samples)) {
+      const lines = report.filter((line) => line.includes(`/${name}.php:`));
+      check(`joomcck:check: ${name}`, message ? lines.some((line) => line.includes(message)) : lines.length === 0, lines.join(' | ') || 'nothing reported');
+    }
+    const everything = await joomla(site, ['joomcck:check']);
+    check('without a folder it checks all custom code, not ours', everything.text.includes(`${app}/layouts/bad/old.php`) && !everything.text.includes('joomcckapps/events'), everything.text.slice(-200));
+    rmSync(`${root}/templates/cassiopeia/html/com_joomcck/apps/${alias}`, { recursive: true, force: true });
+    // Also the folders around it, when nothing else is in them.
+    for (const folder of ['com_joomcck/apps', 'com_joomcck']) try { rmdirSync(`${root}/templates/cassiopeia/html/${folder}`); } catch { /* not empty */ }
+  } finally {
+    // Only what this run made. The names hold its stamp.
+    for (const [group, name] of [['joomcck', field], ['joomcckapps', app], ['joomcckapps', `${app}b`]]) {
+      const id = await sql(site, `select extension_id from jc7_extensions where type='plugin' and folder='${group}' and element='${name}'`);
+      if (id) await joomla(site, ['extension:remove', id], 'yes\n');
+      rmSync(`${root}/plugins/${group}/${name}`, { recursive: true, force: true });
+    }
+  }
+  const left = await sql(site, `select element from jc7_extensions where element like '%${stamp}%'`);
+  check('the test plugins are removed again', left === '', left);
+}

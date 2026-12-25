@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="joomcck" method="upgrade">
+	<name>plg_joomcck_{{name}}</name>
+	<author>{{vendor}}</author>
+	<creationDate>{{month}}</creationDate>
+	<version>1.0.0</version>
+	<description>PLG_JOOMCCK_{{NAME}}_XML_DESCRIPTION</description>
+	<namespace path="src">{{plugin}}</namespace>
+	<files>
+		<folder>forms</folder>
+		<folder>language</folder>
+		<folder>layouts</folder>
+		<folder plugin="{{name}}">services</folder>
+		<folder>src</folder>
+	</files>
+</extension>

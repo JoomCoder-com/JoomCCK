@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Extension;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
+use JoomCoder\Component\Joomcck\Administrator\Api\BlueprintActions;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
@@ -20,6 +21,7 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Component\Router\RouterServiceInterface;
 use Joomla\CMS\Component\Router\RouterServiceTrait;
 use Joomla\CMS\Extension\MVCComponent;
+use Joomla\CMS\User\User;
 use Joomla\DI\Container;
 
 \defined('_JEXEC') or die;
@@ -77,6 +79,12 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function layouts(): LayoutRenderer
     {
         return $this->services->get(LayoutRenderer::class);
+    }
+
+    /** An App as data, the way app.json holds it: types, fields and settings, no records. */
+    public function blueprint(int $appId): array
+    {
+        return (new BlueprintActions($this->services))->export(['id' => $appId], new User());
     }
 
     public function api(): Kernel

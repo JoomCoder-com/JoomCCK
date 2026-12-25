@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form label="PLG_JOOMCCKAPPS_{{NAME}}_STYLE">
+	<field name="show_date" type="radio" label="PLG_JOOMCCKAPPS_{{NAME}}_SHOW_DATE" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+</form>

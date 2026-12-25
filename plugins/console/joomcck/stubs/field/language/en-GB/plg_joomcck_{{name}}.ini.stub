@@ -1,0 +1,3 @@
+PLG_JOOMCCK_{{NAME}}_MAXLENGTH="Maximum length"
+PLG_JOOMCCK_{{NAME}}_TITLE="{{Title}}"
+PLG_JOOMCCK_{{NAME}}_TOO_LONG="Use %d characters or fewer."

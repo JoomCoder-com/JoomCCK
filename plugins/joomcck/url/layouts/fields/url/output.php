@@ -14,4 +14,4 @@ $params = $displayData['field']->params;
 $url    = $displayData['texts'][0] ?? '';
 $rel    = trim('noopener noreferrer' . ((int) $params->get('nofollow', 1) ? ' nofollow ugc' : ''));
 ?>
-<a href="<?php echo $this->escape($url); ?>" rel="<?php echo $rel; ?>"<?php echo (int) $params->get('new_tab', 1) ? ' target="_blank"' : ''; ?>><?php echo $this->escape(preg_replace('#^https?://(www\.)?|/$#i', '', $url)); ?></a>
+<a href="<?php echo $this->escape($url); ?>" rel="<?php echo $this->escape($rel); ?>"<?php echo (int) $params->get('new_tab', 1) ? ' target="_blank"' : ''; ?>><?php echo $this->escape(preg_replace('#^https?://(www\.)?|/$#i', '', $url)); ?></a>

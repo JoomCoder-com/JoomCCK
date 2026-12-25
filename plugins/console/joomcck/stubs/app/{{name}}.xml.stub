@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="joomcckapps" method="upgrade">
+	<name>plg_joomcckapps_{{name}}</name>
+	<author>{{vendor}}</author>
+	<creationDate>{{month}}</creationDate>
+	<version>1.0.0</version>
+	<description>PLG_JOOMCCKAPPS_{{NAME}}_XML_DESCRIPTION</description>
+	<namespace path="src">{{plugin}}</namespace>
+	<files>
+		<filename>app.json</filename>
+		<folder>forms</folder>
+		<folder>language</folder>
+		<folder>layouts</folder>
+		<folder plugin="{{name}}">services</folder>
+		<folder>src</folder>
+	</files>
+</extension>

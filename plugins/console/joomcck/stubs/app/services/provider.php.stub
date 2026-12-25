@@ -1,0 +1,7 @@
+<?php
+
+\defined('_JEXEC') or die;
+
+use JoomCoder\Component\Joomcck\Administrator\Packages\AppPackageProvider;
+
+return new AppPackageProvider('{{name}}', '{{plugin}}');
