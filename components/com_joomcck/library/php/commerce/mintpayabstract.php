@@ -169,7 +169,7 @@ class MintPayAbstract
 		if(!is_dir($folder))
 		{
 			\Joomla\Filesystem\Folder::create($folder, 0755);
-			\Joomla\Filesystem\File::write($folder. DIRECTORY_SEPARATOR .'index.html', $index = ' ');
+			file_put_contents($folder. DIRECTORY_SEPARATOR .'index.html', ' ');
 		}
 		if(is_array($add))
 		{

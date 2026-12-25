@@ -398,7 +398,7 @@ class JFormFieldCImage extends CFormField
 		if(!is_dir(JPATH_ROOT . $upload_path))
 		{
 			Folder::create(JPATH_ROOT . $upload_path, 0755);
-			File::write(JPATH_ROOT . $upload_path . DIRECTORY_SEPARATOR . 'index.html', $index = '<html><body></body></html>');
+			file_put_contents(JPATH_ROOT . $upload_path . DIRECTORY_SEPARATOR . 'index.html', '<html><body></body></html>');
 		}
 		$upload_path .= DIRECTORY_SEPARATOR . time() . '_' . md5($file) . '.' . strtolower(pathinfo(basename($file),PATHINFO_EXTENSION));
 

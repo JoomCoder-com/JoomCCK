@@ -238,7 +238,7 @@ class JoomcckControllerUsercategory extends MControllerForm
 			if(!is_dir($path))
 			{
 				\Joomla\Filesystem\Folder::create($path, 0755);
-				\Joomla\Filesystem\File::write($path . DIRECTORY_SEPARATOR . 'index.html', '<html><body></body></html>');
+				file_put_contents($path . DIRECTORY_SEPARATOR . 'index.html', '<html><body></body></html>');
 			}
 
 			if(\Joomla\Filesystem\File::upload($files['icon']['tmp_name'], $path . $id . '.' . $ext))
