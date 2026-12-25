@@ -45,6 +45,17 @@ class FormModel extends BaseDatabaseModel
         $app  = $component->structure()->app($appId);
         $type = $component->structure()->type($typeId);
 
+        // No type in the address: take the only one there is, or the only one this person may add.
+        if ($typeId === 0 && $app !== null) {
+            $types = $component->structure()->typesOf($app);
+            $mine  = array_filter(
+                $types,
+                static fn ($type) => $component->policy()->can($user, Ability::CreateRecord, $app, $type)
+            );
+            $types = $mine ?: $types;
+            $type  = \count($types) === 1 ? reset($types) : null;
+        }
+
         if ($app === null || $type === null) {
             throw new \RuntimeException(Text::_('COM_JOOMCCK_ERROR_NOT_FOUND'), 404);
         }

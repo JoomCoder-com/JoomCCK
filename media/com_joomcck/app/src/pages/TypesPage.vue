@@ -19,7 +19,7 @@ const { data: types, error } = useLoad(() => call<TypeRow[]>('types.list'));
   <ul v-else-if="types" class="jcck-rows-list">
     <li v-for="type in types" :key="type.id">
       <RouterLink :to="`/types/${type.id}`" class="jcck-link jcck:grow jcck:font-medium">{{ type.title }}</RouterLink>
-      <span class="jcck:text-sm jcck:text-slate-500 jcck:dark:text-slate-400">{{ t('N_FIELDS', type.fields) }}</span>
+      <span class="jcck:text-sm jcck:text-slate-600 jcck:dark:text-slate-400">{{ t('N_FIELDS', type.fields) }}</span>
       <StateBadge :state="type.state" />
     </li>
   </ul>

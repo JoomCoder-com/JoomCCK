@@ -67,7 +67,7 @@ async function setState(row: Row, value: number): Promise<void> {
     <ul v-else class="jcck-rows-list">
       <li v-for="row in data.items" :key="row.id">
         <a :href="siteUrl(`index.php?option=com_joomcck&view=record&id=${row.id}&app_id=${appId}`)" target="_blank" rel="noopener" class="jcck-link jcck:grow jcck:font-medium">{{ row.title }}</a>
-        <span class="jcck:text-sm jcck:text-slate-500 jcck:dark:text-slate-400">{{ row.type }}</span>
+        <span class="jcck:text-sm jcck:text-slate-600 jcck:dark:text-slate-400">{{ row.type }}</span>
         <StateBadge :state="row.state" />
         <button v-if="row.canState && row.state !== 1" type="button" class="jcck-btn jcck-btn-small" @click="setState(row, 1)">{{ t(row.state === -2 ? 'RESTORE' : 'PUBLISH') }}</button>
         <button v-if="row.canState && row.state === 1" type="button" class="jcck-btn jcck-btn-small" @click="setState(row, 0)">{{ t('UNPUBLISH') }}</button>

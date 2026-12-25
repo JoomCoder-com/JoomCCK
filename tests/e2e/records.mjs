@@ -56,6 +56,8 @@ export default async function (w) {
     const answer = await submit(app, author, home(`Bad ${what} ${stamp}`, { [`jform[fields][${what}]`]: value }));
     check(`a wrong ${what} is refused`, answer.text.includes('jform[title]') && !answer.text.includes('jcck-record'), answer.url);
   }
+  const third = await submit(app, author, home(`Bad decimals ${stamp}`, { 'jform[fields][price]': '10.125' }));
+  check('a third decimal is refused when two are allowed', third.text.includes('Use 2 decimals or fewer.') && /jform\[fields\]\[price\][^>]*step="0\.01"|step="0\.01"[^>]*jform\[fields\]\[price\]/.test(third.text), third.text.match(/<input[^>]*fields\]\[price\][^>]*>/)?.[0]);
 
   // ---- List, search, filters, sorting
   const list = await guest.go(listUrl);

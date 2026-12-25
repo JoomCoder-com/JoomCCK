@@ -89,10 +89,10 @@ async function move(index: number, step: number): Promise<void> {
         </span>
         <button v-if="!field.missing" type="button" class="jcck-link-btn jcck:grow" @click="open({ id: field.id })">
           {{ field.label }}<span v-if="field.required" class="jcck:text-rose-600"> *</span>
-          <code class="jcck:ml-2 jcck:text-xs jcck:text-slate-500 jcck:dark:text-slate-400">{{ field.name }}</code>
+          <code class="jcck:ml-2 jcck:text-xs jcck:text-slate-600 jcck:dark:text-slate-400">{{ field.name }}</code>
         </button>
         <span v-else class="jcck:grow">{{ field.label }} <span class="jcck-help">{{ t('FIELD_MISSING') }}</span></span>
-        <span class="jcck:text-sm jcck:text-slate-500 jcck:dark:text-slate-400">{{ field.typeName }}</span>
+        <span class="jcck:text-sm jcck:text-slate-600 jcck:dark:text-slate-400">{{ field.typeName }}</span>
         <StateBadge :state="field.state" />
       </li>
     </ul>

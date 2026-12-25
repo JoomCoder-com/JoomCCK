@@ -31,7 +31,8 @@ final class Number extends FieldType
     {
         return array_filter([
             'type' => 'number',
-            'step' => 'any',
+            // Joomla turns step="any" into no step at all, and the browser then takes whole numbers only.
+            'step' => (string) 10 ** -$this->decimals($field),
             'min'  => (string) $field->params->get('min', ''),
             'max'  => (string) $field->params->get('max', ''),
         ], static fn (string $value) => $value !== '');
@@ -52,6 +53,12 @@ final class Number extends FieldType
             return Text::_('PLG_JOOMCCK_NUMBER_INVALID');
         }
 
+        $decimals = $this->decimals($field);
+
+        if (\strlen(rtrim(explode('.', $values[0])[1] ?? '', '0')) > $decimals) {
+            return Text::plural('PLG_JOOMCCK_NUMBER_N_DECIMALS', $decimals);
+        }
+
         $min = $field->params->get('min', '');
         $max = $field->params->get('max', '');
 
@@ -64,10 +71,10 @@ final class Number extends FieldType
 
     public function display(array $values, FieldDefinition $field): array
     {
-        return array_map(static fn (string $value) => $field->params->get('prefix', '')
+        return array_map(fn (string $value) => $field->params->get('prefix', '')
             . number_format(
                 (float) $value,
-                (int) $field->params->get('decimals', 0),
+                $this->decimals($field),
                 Text::_('DECIMALS_SEPARATOR'),
                 Text::_('THOUSANDS_SEPARATOR')
             )
@@ -77,5 +84,10 @@ final class Number extends FieldType
     public function filterKind(FieldDefinition $field): string
     {
         return 'range';
+    }
+
+    private function decimals(FieldDefinition $field): int
+    {
+        return min(6, max(0, (int) $field->params->get('decimals', 0)));
     }
 }
