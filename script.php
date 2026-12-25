@@ -17,6 +17,9 @@ use Joomla\Database\DatabaseInterface;
 return new class () implements InstallerScriptInterface {
     private const JS = JPATH_ROOT . '/media/com_joomcck/js';
 
+    /** @var int[] The JoomCCK plugins that were here before: someone may have switched them off on purpose. */
+    private array $known = [];
+
     public function install(InstallerAdapter $adapter): bool
     {
         return true;
@@ -58,6 +61,8 @@ return new class () implements InstallerScriptInterface {
             return false;
         }
 
+        $this->known = array_keys($this->plugins());
+
         if ($type === 'update') {
             $this->rememberPreviousChunks();
         }
@@ -67,14 +72,8 @@ return new class () implements InstallerScriptInterface {
 
     public function postflight(string $type, InstallerAdapter $adapter): bool
     {
-        if ($type === 'install' || $type === 'discover_install') {
-            $db    = Factory::getContainer()->get(DatabaseInterface::class);
-            $query = $db->getQuery(true)
-                ->update($db->quoteName('#__extensions'))
-                ->set($db->quoteName('enabled') . ' = 1')
-                ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
-                ->where($db->quoteName('folder') . ' = ' . $db->quote('joomcck'));
-            $db->setQuery($query)->execute();
+        if ($type !== 'uninstall') {
+            $this->enableNewPlugins();
         }
 
         if ($type !== 'uninstall') {
@@ -82,6 +81,32 @@ return new class () implements InstallerScriptInterface {
         }
 
         return true;
+    }
+
+    private function enableNewPlugins(): void
+    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+
+        foreach ($this->plugins() as $id => $plugin) {
+            if (!\in_array($id, $this->known, true)) {
+                $row = (object) ['extension_id' => $id, 'enabled' => 1];
+                $db->updateObject('#__extensions', $row, 'extension_id');
+            }
+        }
+    }
+
+    /** @return array<int, string> The plugins of this package, extension id => element */
+    private function plugins(): array
+    {
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = (method_exists($db, 'createQuery') ? $db->createQuery() : $db->getQuery(true))
+            ->select($db->quoteName(['extension_id', 'element']))
+            ->from($db->quoteName('#__extensions'))
+            ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
+            ->where('(' . $db->quoteName('folder') . ' IN (' . $db->quote('joomcck') . ', ' . $db->quote('joomcckapps') . ')'
+                . ' OR (' . $db->quoteName('folder') . ' = ' . $db->quote('console') . ' AND ' . $db->quoteName('element') . ' = ' . $db->quote('joomcck') . '))');
+
+        return $db->setQuery($query)->loadAssocList('extension_id', 'element') ?: [];
     }
 
     /** A tab left open during the update still loads the old chunks: they stay for one more release. */
@@ -112,7 +137,7 @@ return new class () implements InstallerScriptInterface {
         }
 
         $previous = json_decode((string) @file_get_contents(self::JS . '/manifest.previous.json'), true);
-        $keep     = ['com_joomcck.app.js' => true];
+        $keep     = ['com_joomcck.app.js' => true, 'com_joomcck.site.js' => true];
 
         foreach (array_merge(array_values($chunks), \is_array($previous) ? $previous : []) as $chunk) {
             if (\is_array($chunk) && isset($chunk['file'])) {

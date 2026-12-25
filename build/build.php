@@ -22,7 +22,7 @@ $dist = $root . '/dist';
 @mkdir($dist);
 chdir($root);
 
-foreach (['js/com_joomcck.app.js', 'js/manifest.json', 'css/app.css', 'css/site.css'] as $file) {
+foreach (['js/com_joomcck.app.js', 'js/com_joomcck.site.js', 'js/manifest.json', 'css/app.css', 'css/site.css'] as $file) {
     is_file("media/com_joomcck/$file") || exit("Missing media/com_joomcck/$file: build the app first.\n");
 }
 
@@ -73,9 +73,15 @@ $parts = [pack_zip("$dist/com_joomcck.zip", [
     'media/com_joomcck/joomla.asset.json' => 'media/joomla.asset.json',
 ], $version)];
 
-foreach (glob('plugins/joomcck/*', GLOB_ONLYDIR) as $plugin) {
-    $parts[] = pack_zip("$dist/plg_joomcck_" . basename($plugin) . '.zip', [$plugin => ''], $version);
+foreach (glob('plugins/*/*', GLOB_ONLYDIR) as $plugin) {
+    $parts[] = pack_zip("$dist/plg_" . basename(dirname($plugin)) . '_' . basename($plugin) . '.zip', [$plugin => ''], $version);
 }
+
+// Every plugin in the tree ships, and the package names no other.
+preg_match_all('/>(plg_\w+\.zip)</', file_get_contents('pkg_joomcck.xml'), $named);
+$built = array_values(array_filter(array_map('basename', $parts), static fn (string $name) => str_starts_with($name, 'plg_')));
+$wrong = array_merge(array_diff($named[1], $built), array_diff($built, $named[1]));
+$wrong === [] || exit('pkg_joomcck.xml and plugins/ differ: ' . implode(', ', $wrong) . "\n");
 
 $sources = ['pkg_joomcck.xml' => 'pkg_joomcck.xml', 'script.php' => 'script.php', 'language' => 'language'];
 

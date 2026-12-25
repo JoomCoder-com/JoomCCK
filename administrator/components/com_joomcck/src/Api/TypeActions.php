@@ -70,6 +70,7 @@ final class TypeActions extends Actions
         $row  = $this->row('Type', $id);
         $data = $this->validated($this->form('type'), (array) ($input['values'] ?? []));
 
+        $this->guardLevels($id > 0 ? (new Registry($row->params))->toArray() : [], $data['params'] ?? [], $user);
         $data['alias'] = $this->alias('#__joomcck_types', (string) ($data['alias'] ?? $row->alias), $data['title'], $id);
 
         return ['id' => $this->store($row, $data, $user)];

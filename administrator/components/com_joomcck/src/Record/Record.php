@@ -29,7 +29,9 @@ final class Record
         public readonly ?string $publishUp,
         public readonly ?string $publishDown,
         public readonly string $metadesc,
-        public readonly array $values = []
+        public readonly array $values = [],
+        /** Goes up with every change; the form sends it back so nobody overwrites a newer one. */
+        public readonly int $version = 0
     ) {
     }
 

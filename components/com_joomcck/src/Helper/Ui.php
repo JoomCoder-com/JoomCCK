@@ -14,6 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
+use Joomla\CMS\Factory;
 use Joomla\CMS\User\User;
 
 \defined('_JEXEC') or die;
@@ -38,6 +39,17 @@ final class Ui
     public function render(string $layout, array $data = []): string
     {
         return $this->component->layouts()->render($layout, $data + ['ui' => $this, 'app' => $this->app], $this->app);
+    }
+
+    public function has(string $layout): bool
+    {
+        return $this->component->layouts()->exists($layout, $this->app);
+    }
+
+    /** A setting of the list style in use, from the XML next to its layout. */
+    public function styleSetting(string $name, mixed $default = null): mixed
+    {
+        return $this->app->params->get('styles.' . $this->app->params->get('list_layout', 'cards') . '.' . $name, $default);
     }
 
     /** @return FieldDefinition[] The fields of a record that have a value, for "list" or "record". */
@@ -80,6 +92,13 @@ final class Ui
             ],
             $this->app
         );
+    }
+
+    /** Adds a style sheet of a package or template to the page, for example "plg_joomcckapps_events/agenda.css". */
+    public function addStyle(string $file): void
+    {
+        Factory::getApplication()->getDocument()->getWebAssetManager()
+            ->registerAndUseStyle('joomcck.' . strtr($file, '/', '.'), $file, ['version' => 'auto']);
     }
 
     /** The filter control of one field. */

@@ -8,7 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
-use JoomCoder\Component\Joomcck\Administrator\Fields\FieldPlugin;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
@@ -23,7 +23,7 @@ final class FieldActions extends Actions
 {
     public function types(array $input, User $user): array
     {
-        return array_values(array_map(static fn (FieldPlugin $field) => [
+        return array_values(array_map(static fn (FieldType $field) => [
             'type'  => $field->type(),
             'title' => $field->title(),
             'icon'  => $field->icon(),
@@ -58,6 +58,7 @@ final class FieldActions extends Actions
 
         $data = $this->validated($this->fieldForm($type), (array) ($input['values'] ?? []));
 
+        $this->guardLevels($id > 0 ? $row->getProperties() : [], $data, $user);
         $data['name'] = $this->name($typeId, $id, (string) ($data['name'] ?? $row->name), $data['label']);
 
         if ($id === 0) {
@@ -96,7 +97,7 @@ final class FieldActions extends Actions
         return ['ids' => $wanted];
     }
 
-    private function plugin(string $type): FieldPlugin
+    private function plugin(string $type): FieldType
     {
         return $this->container->get(FieldRegistry::class)->get($type)
             ?? throw new ApiError(404, Text::_('COM_JOOMCCK_ERROR_FIELD_TYPE'));
@@ -107,7 +108,7 @@ final class FieldActions extends Actions
         $form     = $this->form('field');
         $settings = $this->plugin($type)->settingsFile();
 
-        if ($settings !== null) {
+        if (is_file($settings)) {
             $form->loadFile($settings);
         }
 

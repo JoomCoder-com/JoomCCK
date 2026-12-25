@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
@@ -51,6 +52,11 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function fields(): FieldRegistry
     {
         return $this->services->get(FieldRegistry::class);
+    }
+
+    public function packages(): PackageRegistry
+    {
+        return $this->services->get(PackageRegistry::class);
     }
 
     public function finder(): RecordFinder

@@ -247,7 +247,8 @@ final class RecordFinder
             $row->publish_up,
             $row->publish_down,
             (string) $row->metadesc,
-            $values[(int) $row->id] ?? []
+            $values[(int) $row->id] ?? [],
+            (int) $row->version
         ), $rows);
     }
 

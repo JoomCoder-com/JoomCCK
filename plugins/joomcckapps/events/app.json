@@ -1,0 +1,30 @@
+{
+  "joomcck": 1,
+  "app": {
+    "title": "Events",
+    "description": "What is on, and when.",
+    "access": "Public",
+    "params": {
+      "list_layout": "agenda",
+      "sort": "day.asc",
+      "limit": 20,
+      "featured_first": 0,
+      "show_search": 1,
+      "styles": { "agenda": { "months": 1, "date_field": "day" } }
+    }
+  },
+  "types": [
+    {
+      "title": "Event",
+      "params": { "submit_access": "Registered", "autopublish": 0, "review_edits": 1, "default_access": "Public" },
+      "fields": [
+        { "type": "date", "name": "day", "label": "Day", "required": 1, "filterable": 1, "sortable": 1 },
+        { "type": "events_hours", "name": "hours", "label": "Time", "params": { "format": "24" } },
+        { "type": "text", "name": "place", "label": "Place", "searchable": 1, "filterable": 1 },
+        { "type": "number", "name": "price", "label": "Price", "filterable": 1, "sortable": 1, "params": { "min": "0", "decimals": "2" } },
+        { "type": "textarea", "name": "about", "label": "About", "show_list": 0, "searchable": 1 },
+        { "type": "url", "name": "website", "label": "Website", "show_list": 0 }
+      ]
+    }
+  ]
+}

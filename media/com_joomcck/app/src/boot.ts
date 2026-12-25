@@ -16,6 +16,7 @@ export function start(): void {
     routes: [
       { path: '/', redirect: '/apps' },
       { path: '/apps', component: () => import('./pages/AppsPage.vue') },
+      { path: '/apps/new', component: () => import('./pages/NewAppPage.vue'), ...structure },
       { path: '/apps/:id(\\d+)', component: () => import('./pages/AppPage.vue'), props: true, ...structure },
       { path: '/apps/:id(\\d+)/records', component: () => import('./pages/RecordsPage.vue'), props: true },
       { path: '/types', component: () => import('./pages/TypesPage.vue'), ...structure },

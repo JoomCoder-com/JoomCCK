@@ -56,6 +56,7 @@ final class RecordFormBuilder
                 'state'    => $record->state,
                 'featured' => (int) $record->featured,
                 'access'   => $record->access,
+                'version'  => $record->version,
                 'fields'   => [],
             ];
         }

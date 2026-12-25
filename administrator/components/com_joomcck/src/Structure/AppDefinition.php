@@ -23,7 +23,9 @@ final class AppDefinition
         public readonly int $state,
         public readonly int $access,
         public readonly Registry $params,
-        public readonly array $typeIds
+        public readonly array $typeIds,
+        /** The App package it was made from, or ''. Never taken from a form. */
+        public readonly string $package = ''
     ) {
     }
 }

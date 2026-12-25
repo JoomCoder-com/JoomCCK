@@ -43,7 +43,8 @@ final class StructureRepository
                 (int) $row->state,
                 (int) $row->access,
                 new Registry($row->params),
-                $this->typeIds($id)
+                $this->typeIds($id),
+                (string) $row->package
             );
         }
 

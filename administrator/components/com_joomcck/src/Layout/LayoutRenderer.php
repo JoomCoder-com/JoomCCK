@@ -9,8 +9,10 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Layout;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\FileLayout;
 
 \defined('_JEXEC') or die;
@@ -21,23 +23,15 @@ use Joomla\CMS\Layout\FileLayout;
  *  2. templates/<template>/html/com_joomcck/layouts/            every App
  *  3. the App package's own layouts
  *  4. components/com_joomcck/layouts/
- *  5. the layouts of the field plugins
+ *  5. for field layouts: the folder of the field type itself
  */
 final class LayoutRenderer
 {
-    /** @var array<string, string[]> App alias => layout folders of its package */
-    private array $packages = [];
-
-    public function __construct(private readonly FieldRegistry $fields)
+    public function __construct(private readonly FieldRegistry $fields, private readonly PackageRegistry $packages)
     {
     }
 
-    public function addPackage(string $appAlias, string $folder): void
-    {
-        $this->packages[$appAlias][] = $folder;
-    }
-
-    /** @param string $id For example "list.cards" */
+    /** @param string $id For example "list.card" */
     public function render(string $id, array $data = [], ?AppDefinition $app = null): string
     {
         return $this->layout($id, $app)->render($data);
@@ -63,13 +57,57 @@ final class LayoutRenderer
 
         $file = str_replace('.', '/', $id) . '.php';
 
-        foreach ($this->folders($app) as $folder) {
+        foreach ($this->folders($app, $id) as $folder) {
             if (is_file($folder . '/' . $file)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * The list styles an App can use: every file list/style/<name>.php of the core, of its package and of
+     * the site templates. The XML next to it holds the name to show and the settings of the style.
+     *
+     * @return array<string, array{label: string, settings: \SimpleXMLElement|null}>
+     */
+    public function styles(?AppDefinition $app): array
+    {
+        $folders = [JPATH_ROOT . '/components/com_joomcck/layouts'];
+        $package = $app ? $this->packages->get($app->package) : null;
+
+        if ($package !== null) {
+            $folders[] = $package->layoutFolder();
+        }
+
+        array_push($folders, ...(glob(JPATH_ROOT . '/templates/*/html/com_joomcck/layouts', GLOB_ONLYDIR) ?: []));
+
+        if ($this->folderName($app) !== '') {
+            array_push($folders, ...(glob(JPATH_ROOT . '/templates/*/html/com_joomcck/apps/' . $app->alias, GLOB_ONLYDIR) ?: []));
+        }
+
+        $styles = [];
+
+        foreach ($folders as $folder) {
+            foreach (glob($folder . '/list/style/*.php') ?: [] as $file) {
+                $name = basename($file, '.php');
+                $xml  = is_file($folder . '/list/style/' . $name . '.xml')
+                    ? simplexml_load_file($folder . '/list/style/' . $name . '.xml')
+                    : false;
+
+                // An override of the PHP alone keeps the name and settings of the original.
+                if ($this->isValid($name) && ($xml || !isset($styles[$name]))) {
+                    $label         = $xml ? (string) $xml['label'] : '';
+                    $styles[$name] = [
+                        'label'    => $label !== '' ? Text::_($label) : ucfirst(strtr($name, '_-', '  ')),
+                        'settings' => $xml && isset($xml->field) ? $xml : null,
+                    ];
+                }
+            }
+        }
+
+        return $styles;
     }
 
     private function layout(string $id, ?AppDefinition $app): FileLayout
@@ -79,7 +117,7 @@ final class LayoutRenderer
         }
 
         $layout = new FileLayout($id, null, ['component' => 'com_joomcck', 'client' => 0]);
-        $layout->setIncludePaths($this->folders($app));
+        $layout->setIncludePaths($this->folders($app, $id));
 
         return $layout;
     }
@@ -89,11 +127,17 @@ final class LayoutRenderer
         return preg_match('/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/', $id) === 1;
     }
 
+    /** The App's alias when it is safe as a folder name, or ''. */
+    private function folderName(?AppDefinition $app): string
+    {
+        return $app && preg_match('/^[\p{L}\p{N}_-]+$/u', $app->alias) ? $app->alias : '';
+    }
+
     /** @return string[] */
-    private function folders(?AppDefinition $app): array
+    private function folders(?AppDefinition $app, string $id): array
     {
         $folders = [];
-        $alias   = $app && preg_match('/^[\p{L}\p{N}_-]+$/u', $app->alias) ? $app->alias : '';
+        $alias   = $this->folderName($app);
         $cms     = Factory::getApplication();
 
         if ($cms->isClient('site')) {
@@ -109,10 +153,13 @@ final class LayoutRenderer
             }
         }
 
-        $folders   = array_merge($folders, $this->packages[$alias] ?? []);
+        if ($app && ($package = $this->packages->get($app->package)) !== null) {
+            $folders[] = $package->layoutFolder();
+        }
+
         $folders[] = JPATH_ROOT . '/components/com_joomcck/layouts';
 
-        foreach ($this->fields->all() as $field) {
+        if (preg_match('/^fields\.([a-z0-9_-]+)\./', $id, $match) && ($field = $this->fields->get($match[1])) !== null) {
             $folders[] = $field->layoutFolder();
         }
 

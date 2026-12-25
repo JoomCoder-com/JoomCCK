@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form label="PLG_JOOMCCKAPPS_EVENTS_STYLE_AGENDA">
+	<field name="months" type="radio" label="PLG_JOOMCCKAPPS_EVENTS_MONTHS" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+	<field name="date_field" type="text" label="PLG_JOOMCCKAPPS_EVENTS_DATE_FIELD" description="PLG_JOOMCCKAPPS_EVENTS_DATE_FIELD_DESC" default="day" maxlength="64" />
+</form>

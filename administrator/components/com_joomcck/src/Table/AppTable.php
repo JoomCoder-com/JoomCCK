@@ -22,6 +22,26 @@ class AppTable extends Table
         parent::__construct('#__joomcck_apps', 'id', $db, $dispatcher);
     }
 
+    public function store($updateNulls = false)
+    {
+        // See saveAsset().
+        $this->_trackAssets = false;
+
+        return parent::store($updateNulls);
+    }
+
+    /**
+     * Gives the App its own permissions. Joomla locks the assets table for that, and MySQL then ends a
+     * running transaction, so it is done separately, after everything else is saved. Until then the App
+     * has the permissions of the component.
+     */
+    public function saveAsset(): bool
+    {
+        $this->_trackAssets = true;
+
+        return parent::store();
+    }
+
     protected function _getAssetName()
     {
         return 'com_joomcck.app.' . (int) $this->id;

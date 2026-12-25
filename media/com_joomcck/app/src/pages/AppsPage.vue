@@ -11,7 +11,7 @@ const { data: apps, error } = useLoad(() => call<AppRow[]>('apps.list'));
 
 <template>
   <PageHead :title="t('APPS')">
-    <RouterLink v-if="canBuild()" to="/apps/0" class="jcck-btn jcck-btn-primary">{{ t('NEW_APP') }}</RouterLink>
+    <RouterLink v-if="canBuild()" to="/apps/new" class="jcck-btn jcck-btn-primary">{{ t('NEW_APP') }}</RouterLink>
   </PageHead>
 
   <p v-if="error" role="alert" class="jcck-alert">{{ error }}</p>

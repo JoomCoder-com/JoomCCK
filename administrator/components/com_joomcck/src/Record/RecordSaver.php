@@ -16,6 +16,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Application\ApplicationHelper;
@@ -90,32 +91,31 @@ final class RecordSaver
             $row += ['app_id' => $app->id, 'type_id' => $type->id, 'created' => $now, 'created_by' => (int) $user->id];
         }
 
-        $this->db->transactionStart();
+        return Transaction::run($this->db, function () use ($record, $row, $values, $data): int {
+            // The lock has to be the first query: from the first one on, MySQL shows this transaction the
+            // data as it was then, and making a table object already runs a query.
+            if ($record !== null) {
+                $row['version'] = $this->lockVersion($record->id, (int) ($data['version'] ?? 0)) + 1;
+            }
 
-        try {
             $table = $this->mvc->createTable('Record', 'Administrator');
 
             if ($record !== null) {
                 $table->load($record->id);
-                $row['version'] = (int) $table->version + 1;
             }
 
             if (!$table->bind($row) || !$table->check() || !$table->store()) {
                 throw new \RuntimeException($table->getError() ?: 'The record could not be saved.');
             }
 
+            $stored = $record !== null ? $this->storedSlots($record->id) : [];
+
             foreach ($values as [$field, $list]) {
-                $this->storeValues((int) $table->id, $field, $list);
+                $this->storeValues((int) $table->id, $field, $list, $stored[$field->id] ?? []);
             }
 
-            $this->db->transactionCommit();
-        } catch (\Throwable $error) {
-            $this->db->transactionRollback();
-
-            throw $error;
-        }
-
-        return (int) $table->id;
+            return (int) $table->id;
+        });
     }
 
     /** Publish (1), unpublish (0) or trash (-2). */
@@ -167,22 +167,64 @@ final class RecordSaver
         return $checked;
     }
 
-    /** @param string[] $values */
-    private function storeValues(int $recordId, FieldDefinition $field, array $values): void
+    /**
+     * Holds the record until the end of the transaction, so two people cannot save it at the same moment.
+     * Someone who opened the form before the last change has to look again instead of undoing it unseen.
+     *
+     * @param int $seen The version the form was made from, 0 when the caller does not say
+     */
+    private function lockVersion(int $id, int $seen): int
     {
-        $fieldId = $field->id;
-        $query   = Sql::query($this->db)
-            ->delete($this->db->quoteName('#__joomcck_values'))
-            ->where($this->db->quoteName('record_id') . ' = :record')
-            ->where($this->db->quoteName('field_id') . ' = :field')
-            ->bind(':record', $recordId, ParameterType::INTEGER)
-            ->bind(':field', $fieldId, ParameterType::INTEGER);
-        $this->db->setQuery($query)->execute();
+        $query = Sql::query($this->db)
+            ->select($this->db->quoteName('version'))
+            ->from($this->db->quoteName('#__joomcck_records'))
+            ->where($this->db->quoteName('id') . ' = ' . $id);
+        $version = (int) $this->db->setQuery($query . ' FOR UPDATE')->loadResult();
 
+        if ($seen > 0 && $seen !== $version) {
+            throw new InvalidRecord([Text::_('COM_JOOMCCK_ERROR_CHANGED')]);
+        }
+
+        return $version;
+    }
+
+    /** @return array<int, array<int, int>> Field id => [position => row id] */
+    private function storedSlots(int $recordId): array
+    {
+        $query = Sql::query($this->db)
+            ->select($this->db->quoteName(['id', 'field_id', 'ordering']))
+            ->from($this->db->quoteName('#__joomcck_values'))
+            ->where($this->db->quoteName('record_id') . ' = ' . $recordId);
+        $slots = [];
+
+        foreach ($this->db->setQuery($query)->loadObjectList() ?: [] as $row) {
+            $slots[(int) $row->field_id][(int) $row->ordering] = (int) $row->id;
+        }
+
+        return $slots;
+    }
+
+    /**
+     * Changes rows by their id only. Deleting "all values of this field" first would lock the space next to
+     * them, and two people saving different records at once would block each other.
+     *
+     * @param string[]        $values
+     * @param array<int, int> $slots Position => row id of what is stored now
+     */
+    private function storeValues(int $recordId, FieldDefinition $field, array $values, array $slots): void
+    {
         $storage = $this->registry->get($field->fieldType)->storage();
 
         foreach (array_values($values) as $ordering => $value) {
-            $row = (object) ['record_id' => $recordId, 'field_id' => $fieldId, 'ordering' => $ordering];
+            $row = (object) [
+                'record_id'    => $recordId,
+                'field_id'     => $field->id,
+                'ordering'     => $ordering,
+                'value_string' => null,
+                'value_text'   => null,
+                'value_number' => null,
+                'value_date'   => null,
+            ];
 
             if ($storage === Storage::Number || $storage === Storage::Date) {
                 $row->{$storage->value} = $value;
@@ -194,7 +236,21 @@ final class RecordSaver
                 }
             }
 
-            $this->db->insertObject('#__joomcck_values', $row);
+            if (isset($slots[$ordering])) {
+                $row->id = $slots[$ordering];
+                $this->db->updateObject('#__joomcck_values', $row, 'id', true);
+                unset($slots[$ordering]);
+            } else {
+                $this->db->insertObject('#__joomcck_values', $row);
+            }
+        }
+
+        if ($slots !== []) {
+            $this->db->setQuery(
+                Sql::query($this->db)
+                    ->delete($this->db->quoteName('#__joomcck_values'))
+                    ->where($this->db->quoteName('id') . ' IN (' . implode(',', $slots) . ')')
+            )->execute();
         }
     }
 

@@ -16,7 +16,7 @@ final class RegisterFieldsEvent extends Event
 {
     public const NAME = 'onJoomcckRegisterFields';
 
-    /** @var array<string, FieldPlugin> */
+    /** @var array<string, FieldType> */
     private array $fields = [];
 
     public function __construct()
@@ -24,12 +24,12 @@ final class RegisterFieldsEvent extends Event
         parent::__construct(self::NAME);
     }
 
-    public function add(FieldPlugin $field): void
+    public function add(FieldType $field): void
     {
         $this->fields[$field->type()] = $field;
     }
 
-    /** @return array<string, FieldPlugin> */
+    /** @return array<string, FieldType> */
     public function fields(): array
     {
         return $this->fields;

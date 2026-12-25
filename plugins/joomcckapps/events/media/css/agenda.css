@@ -1,0 +1,9 @@
+.jcck-agenda { display: grid; gap: 0.75rem; }
+.jcck-agenda-month { margin: 1.25rem 0 0.25rem; font-size: 1.25rem; }
+.jcck-agenda-month:first-child { margin-top: 0; }
+.jcck-agenda-item { display: flex; gap: 1rem; align-items: center; padding: 0.875rem; border: 1px solid var(--jcck-border); border-radius: var(--jcck-radius); background: var(--jcck-surface); }
+.jcck-agenda-day { display: grid; flex: none; width: 4rem; padding-block: 0.375rem; text-align: center; font-size: 0.8125rem; line-height: 1.25; border-radius: calc(var(--jcck-radius) - 0.125rem); color: var(--jcck-accent-text); background: var(--jcck-accent); }
+.jcck-agenda-day strong { font-size: 1.5rem; line-height: 1.1; }
+.jcck-agenda-text { min-width: 0; }
+.com-joomcck .jcck-agenda-text .jcck-card-title { margin-bottom: 0.25rem; }
+.jcck-agenda-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; color: var(--jcck-muted); }

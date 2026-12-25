@@ -8,6 +8,7 @@
     { "name": "com_joomcck.app", "type": "style", "uri": "com_joomcck/app.css" },
     { "name": "com_joomcck.app", "type": "script", "uri": "com_joomcck/com_joomcck.app.js", "attributes": { "type": "module" } },
     { "name": "com_joomcck.app", "type": "preset", "dependencies": ["com_joomcck.app#style", "com_joomcck.app#script"] },
-    { "name": "com_joomcck.site", "type": "style", "uri": "com_joomcck/site.css" }
+    { "name": "com_joomcck.site", "type": "style", "uri": "com_joomcck/site.css" },
+    { "name": "com_joomcck.site", "type": "script", "uri": "com_joomcck/com_joomcck.site.js", "attributes": { "type": "module" } }
   ]
 }

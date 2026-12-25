@@ -1,3 +1,5 @@
+export interface Condition { or: boolean; path: string; not: boolean; values: string[] }
+
 export interface SchemaField {
   path: string;
   type: string;
@@ -10,11 +12,13 @@ export interface SchemaField {
   rows?: number;
   options?: { value: string; label: string }[];
   html?: string;
+  showon?: Condition[];
 }
 
 export interface SchemaSet {
   name: string;
   label: string;
+  showon?: Condition[];
   fields: SchemaField[];
 }
 
@@ -32,6 +36,16 @@ export function initialValues(sets: SchemaSet[]): FormValues {
   }
 
   return values;
+}
+
+/** Joomla's "showon": is this part of the form shown for these values? */
+export function isShown(conditions: Condition[] | undefined, values: FormValues): boolean {
+  return (conditions ?? []).reduce((shown, { or, path, not, values: wanted }, index) => {
+    const current = values[path];
+    const match = (Array.isArray(current) ? current : [current]).some((value) => wanted.includes(text(value))) !== not;
+
+    return index === 0 ? match : or ? shown || match : shown && match;
+  }, true);
 }
 
 /** { "params.limit": 5 } becomes { params: { limit: 5 } }, the shape Joomla's form expects. */

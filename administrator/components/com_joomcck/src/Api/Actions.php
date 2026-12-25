@@ -8,9 +8,11 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
+use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
 use Joomla\CMS\Application\ApplicationHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
@@ -22,12 +24,16 @@ use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 use Joomla\DI\Container;
+use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
 
 /** What the actions share: forms from XML, validated saving, unique aliases. */
 abstract class Actions
 {
+    /** Fields that hold one plain value; a list sent for one of them is refused. */
+    private const PLAIN = ['text', 'textarea', 'number', 'email', 'url', 'list', 'radio', 'accesslevel'];
+
     protected readonly DatabaseInterface $db;
 
     public function __construct(protected readonly Container $container)
@@ -63,6 +69,16 @@ abstract class Actions
 
     protected function validated(Form $form, array $input): array
     {
+        $registry = new Registry($input);
+
+        foreach ($form->getFieldset() as $field) {
+            $path = ($field->group ? $field->group . '.' : '') . $field->fieldname;
+
+            if (!$field->multiple && !\is_scalar($registry->get($path) ?? '') && \in_array(strtolower($field->type), self::PLAIN, true)) {
+                throw new ApiError(422, Text::sprintf('JLIB_FORM_VALIDATE_FIELD_INVALID', Text::_((string) $field->getAttribute('label'))));
+            }
+        }
+
         $data = $form->filter($input);
 
         if (!$form->validate($data)) {
@@ -75,6 +91,43 @@ abstract class Actions
         }
 
         return $data;
+    }
+
+    /**
+     * You can only give access you have yourself, and only change a level you are in: otherwise someone
+     * who builds Apps could open a field that was closed to them.
+     *
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $new
+     */
+    protected function guardLevels(array $old, array $new, User $user): void
+    {
+        $policy = $this->container->get(Policy::class);
+
+        foreach (['access', 'access_view', 'access_edit', 'submit_access', 'default_access'] as $name) {
+            $before = isset($old[$name]) ? (int) $old[$name] : null;
+            $after  = isset($new[$name]) ? (int) $new[$name] : $before;
+
+            if ($after === $before) {
+                continue;
+            }
+
+            if (!$policy->inLevel($user, $after) || ($before !== null && !$policy->inLevel($user, $before))) {
+                throw new ApiError(403, Text::_('COM_JOOMCCK_ERROR_LEVEL'));
+            }
+        }
+    }
+
+    /** All or nothing, also when one action uses another. */
+    protected function transaction(callable $work): mixed
+    {
+        try {
+            return Transaction::run($this->db, $work);
+        } catch (\Throwable $error) {
+            $this->structure()->reset();
+
+            throw $error;
+        }
     }
 
     protected function store(Table $table, array $data, User $user): int

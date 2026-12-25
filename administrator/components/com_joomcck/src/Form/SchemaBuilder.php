@@ -32,11 +32,41 @@ final class SchemaBuilder
             $fields = array_values(array_map(fn (FormField $field) => $this->field($field), $form->getFieldset($set->name)));
 
             if ($fields !== []) {
-                $sets[] = ['name' => $set->name, 'label' => Text::_($set->label), 'fields' => $fields];
+                $sets[] = [
+                    'name'   => $set->name,
+                    'label'  => Text::_($set->label),
+                    'showon' => $this->showOn((string) ($set->showon ?? ''), ''),
+                    'fields' => $fields,
+                ];
             }
         }
 
         return $sets;
+    }
+
+    /**
+     * Joomla's "showon" as data: a:1,2[AND]b!:3. A name with a dot is a full path, any other name is in
+     * the same group. Only for showing and hiding: the server checks every field in any case.
+     *
+     * @return array<int, array{or: bool, path: string, not: bool, values: string[]}>
+     */
+    private function showOn(string $rule, string $group): array
+    {
+        $parts      = $rule === '' ? [] : preg_split('/\[(AND|OR)\]/', $rule, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $conditions = [];
+
+        for ($i = 0, $count = \count($parts); $i < $count; $i += 2) {
+            if (preg_match('/^([\w.-]+)(!?):(.*)$/s', $parts[$i], $match)) {
+                $conditions[] = [
+                    'or'     => $i > 0 && $parts[$i - 1] === 'OR',
+                    'path'   => str_contains($match[1], '.') || $group === '' ? $match[1] : $group . '.' . $match[1],
+                    'not'    => $match[2] === '!',
+                    'values' => explode(',', $match[3]),
+                ];
+            }
+        }
+
+        return $conditions;
     }
 
     private function field(FormField $field): array
@@ -49,6 +79,7 @@ final class SchemaBuilder
             'required'    => (bool) $field->required,
             'multiple'    => (bool) $field->multiple,
             'value'       => $field->value,
+            'showon'      => $this->showOn((string) $field->getAttribute('showon'), (string) $field->group),
         ];
 
         if ($field instanceof ListField || $type === 'radio') {

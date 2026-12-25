@@ -28,6 +28,10 @@ final class Kernel
         'apps.list'     => [Ability::ManageRecords, AppActions::class, 'list'],
         'apps.get'      => [Ability::ManageStructure, AppActions::class, 'get'],
         'apps.save'     => [Ability::ManageStructure, AppActions::class, 'save'],
+        'apps.create'   => [Ability::ManageStructure, BlueprintActions::class, 'create'],
+        'apps.import'   => [Ability::ManageStructure, BlueprintActions::class, 'import'],
+        'apps.export'   => [Ability::ManageStructure, BlueprintActions::class, 'export'],
+        'packages.list' => [Ability::ManageStructure, BlueprintActions::class, 'packages'],
         'types.list'    => [Ability::ManageStructure, TypeActions::class, 'list'],
         'types.get'     => [Ability::ManageStructure, TypeActions::class, 'get'],
         'types.save'    => [Ability::ManageStructure, TypeActions::class, 'save'],
@@ -57,6 +61,8 @@ final class Kernel
             return (new $class($this->container))->$method($data, $user);
         } catch (AccessDenied $error) {
             throw new ApiError(403, $error->getMessage());
+        } catch (\InvalidArgumentException $error) {
+            throw new ApiError(400, $error->getMessage());
         } catch (InvalidRecord $error) {
             throw new ApiError(422, $error->messages[0] ?? '', $error->messages);
         }

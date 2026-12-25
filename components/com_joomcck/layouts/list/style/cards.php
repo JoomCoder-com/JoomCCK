@@ -12,7 +12,7 @@
 /** @var array $displayData */
 $ui = $displayData['ui'];
 ?>
-<div class="jcck-cards">
+<div class="jcck-cards" data-columns="<?php echo (int) $ui->styleSetting('columns', 0); ?>">
     <?php foreach ($displayData['records'] as $record) : ?>
         <?php echo $ui->render('list.card', ['record' => $record]); ?>
     <?php endforeach; ?>

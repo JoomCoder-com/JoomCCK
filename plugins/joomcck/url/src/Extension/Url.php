@@ -8,13 +8,13 @@
 
 namespace JoomCoder\Plugin\Joomcck\Url\Extension;
 
-use JoomCoder\Component\Joomcck\Administrator\Fields\FieldPlugin;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
 
-final class Url extends FieldPlugin
+final class Url extends FieldType
 {
     public function icon(): string
     {

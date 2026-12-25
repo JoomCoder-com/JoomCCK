@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="format" type="list" label="PLG_JOOMCCK_EVENTS_HOURS_FORMAT" default="24" validate="options"><option value="24">18:30</option><option value="12">6:30 pm</option></field>
+		</fieldset>
+	</fields>
+</form>

@@ -14,6 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
@@ -45,12 +46,16 @@ return new class () implements ServiceProviderInterface {
             static fn (Container $c) => new FieldRegistry($c->get(DispatcherInterface::class))
         );
         $container->share(
+            PackageRegistry::class,
+            static fn (Container $c) => new PackageRegistry($c->get(DispatcherInterface::class))
+        );
+        $container->share(
             StructureRepository::class,
             static fn (Container $c) => new StructureRepository($c->get(DatabaseInterface::class))
         );
         $container->share(
             LayoutRenderer::class,
-            static fn (Container $c) => new LayoutRenderer($c->get(FieldRegistry::class))
+            static fn (Container $c) => new LayoutRenderer($c->get(FieldRegistry::class), $c->get(PackageRegistry::class))
         );
         $container->share(
             RecordFinder::class,

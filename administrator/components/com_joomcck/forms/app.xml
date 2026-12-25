@@ -10,7 +10,8 @@
 	</fieldset>
 	<fields name="params">
 		<fieldset name="list" label="COM_JOOMCCK_TAB_LIST">
-			<field name="list_layout" type="list" label="COM_JOOMCCK_LIST_LAYOUT" default="cards" validate="options"><option value="cards">COM_JOOMCCK_LAYOUT_CARDS</option><option value="rows">COM_JOOMCCK_LAYOUT_ROWS</option><option value="table">COM_JOOMCCK_LAYOUT_TABLE</option></field>
+			<!-- The list styles found on the site are added in AppActions::appForm() -->
+			<field name="list_layout" type="list" label="COM_JOOMCCK_LIST_LAYOUT" default="cards" validate="options" />
 			<field name="limit" type="number" label="COM_JOOMCCK_PER_PAGE" default="12" min="1" max="100" filter="integer" validate="number" />
 			<field name="sort" type="list" label="COM_JOOMCCK_DEFAULT_SORT" default="newest" validate="options"><option value="newest">COM_JOOMCCK_SORT_NEWEST</option><option value="oldest">COM_JOOMCCK_SORT_OLDEST</option><option value="title">COM_JOOMCCK_SORT_TITLE</option></field>
 			<field name="featured_first" type="radio" label="COM_JOOMCCK_FEATURED_FIRST" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>

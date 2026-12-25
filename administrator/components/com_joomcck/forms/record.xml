@@ -2,6 +2,7 @@
 <form>
 	<fieldset name="record">
 		<field name="title" type="text" label="JGLOBAL_TITLE" required="true" maxlength="255" />
+		<field name="version" type="hidden" filter="integer" />
 	</fieldset>
 	<fieldset name="publishing" label="JGLOBAL_FIELDSET_PUBLISHING">
 		<field name="state" type="list" label="JSTATUS" default="1" filter="integer" validate="options"><option value="1">JPUBLISHED</option><option value="0">JUNPUBLISHED</option></field>

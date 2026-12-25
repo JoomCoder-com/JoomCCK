@@ -8,13 +8,13 @@
 
 namespace JoomCoder\Plugin\Joomcck\Select\Extension;
 
-use JoomCoder\Component\Joomcck\Administrator\Fields\FieldPlugin;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
 
-final class Select extends FieldPlugin
+final class Select extends FieldType
 {
     public function icon(): string
     {

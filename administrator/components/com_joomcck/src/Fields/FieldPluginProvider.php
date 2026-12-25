@@ -8,13 +8,10 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Fields;
 
+use JoomCoder\Component\Joomcck\Administrator\Extension\PluginBuilder;
 use Joomla\CMS\Extension\PluginInterface;
-use Joomla\CMS\Factory;
-use Joomla\CMS\Plugin\CMSPlugin;
-use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
-use Joomla\Event\DispatcherInterface;
 
 \defined('_JEXEC') or die;
 
@@ -24,7 +21,7 @@ use Joomla\Event\DispatcherInterface;
  */
 final class FieldPluginProvider implements ServiceProviderInterface
 {
-    /** @param class-string<FieldPlugin> $class */
+    /** @param class-string<FieldType> $class */
     public function __construct(private readonly string $element, private readonly string $class)
     {
     }
@@ -32,14 +29,9 @@ final class FieldPluginProvider implements ServiceProviderInterface
     public function register(Container $container): void
     {
         $container->set(PluginInterface::class, function (Container $container) {
-            $config = (array) PluginHelper::getPlugin('joomcck', $this->element);
-
-            // Joomla 4.4 wants the dispatcher first; 5 and later deprecate that.
-            $wantsDispatcher = (new \ReflectionMethod(CMSPlugin::class, '__construct'))->getNumberOfRequiredParameters() > 0;
-            $dispatcher      = $container->get(DispatcherInterface::class);
-            $plugin          = $wantsDispatcher ? new $this->class($dispatcher, $config) : new $this->class($config);
-
-            $plugin->setApplication(Factory::getApplication());
+            $folder = JPATH_PLUGINS . '/joomcck/' . $this->element;
+            $plugin = PluginBuilder::make(FieldPlugin::class, 'joomcck', $this->element, $container);
+            $plugin->setField(new $this->class($this->element, $folder . '/forms/settings.xml', $folder . '/layouts'));
 
             return $plugin;
         });

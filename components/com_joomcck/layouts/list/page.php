@@ -19,7 +19,7 @@ use Joomla\CMS\Language\Text;
 ['ui' => $ui, 'app' => $app, 'records' => $records, 'total' => $total, 'pagination' => $pagination] = $displayData;
 
 $style = (string) $app->params->get('list_layout', 'cards');
-$style = in_array($style, ['cards', 'rows', 'table'], true) ? $style : 'cards';
+$style = $ui->has('list.style.' . $style) ? $style : 'cards';
 ?>
 <div class="com-joomcck jcck-page jcck-app-<?php echo $this->escape($app->alias); ?>">
     <header class="jcck-header">
@@ -45,7 +45,7 @@ $style = in_array($style, ['cards', 'rows', 'table'], true) ? $style : 'cards';
     <?php if ($records === []) : ?>
         <?php echo $ui->render('list.empty', $displayData); ?>
     <?php else : ?>
-        <?php echo $ui->render('list.' . $style, $displayData); ?>
+        <?php echo $ui->render('list.style.' . $style, $displayData); ?>
         <?php if ($pagination->pagesTotal > 1) : ?>
             <nav class="jcck-pagination" aria-label="<?php echo $this->escape(Text::_('JLIB_HTML_PAGINATION')); ?>">
                 <?php echo $pagination->getPagesLinks(); ?>

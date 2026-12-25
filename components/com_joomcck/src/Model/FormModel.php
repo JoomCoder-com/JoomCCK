@@ -66,6 +66,8 @@ class FormModel extends BaseDatabaseModel
 
         if (\is_array($typed)) {
             $form->bind($typed);
+            // They have now seen the message about a newer version, so the next save counts.
+            $form->setValue('version', null, $record?->version);
             $cms->setUserState($key, null);
         }
 

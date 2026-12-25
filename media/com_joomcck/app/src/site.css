@@ -34,8 +34,22 @@
 .com-joomcck .jcck-filter fieldset legend { grid-column: 1 / -1; }
 .com-joomcck .jcck-filter-range { @apply jcck:min-w-56; }
 .com-joomcck .jcck-filter-actions { @apply jcck:flex jcck:gap-2; }
+.com-joomcck .jcck-filters-toggle { display: none; }
+/* On a phone the filters wait behind a button, so the results come first. Without scripts they all show. */
+@media (max-width: 40rem) and (scripting: enabled) {
+  .com-joomcck .jcck-filters-toggle { display: inline-flex; }
+  .com-joomcck .jcck-filter { flex-basis: 100%; }
+  .com-joomcck .jcck-filters:not([data-open]) .jcck-filter:not(.jcck-filter-search) { display: none; }
+}
 .com-joomcck .jcck-count { @apply jcck:mb-3 jcck:text-sm; color: var(--jcck-muted); }
 .com-joomcck .jcck-cards { @apply jcck:grid; gap: var(--jcck-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.com-joomcck .jcck-cards[data-columns="1"] { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) {
+  .com-joomcck .jcck-cards[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .com-joomcck .jcck-cards[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .com-joomcck .jcck-cards[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.com-joomcck .jcck-number { white-space: nowrap; }
 .com-joomcck .jcck-rows { @apply jcck:grid; gap: calc(var(--jcck-gap) * 0.6); }
 .com-joomcck .jcck-card { @apply jcck:border jcck:border-solid jcck:p-5; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-card-featured { border-color: var(--jcck-accent); }

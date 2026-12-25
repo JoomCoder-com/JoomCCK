@@ -13,21 +13,22 @@ use Joomla\Event\DispatcherInterface;
 
 \defined('_JEXEC') or die;
 
-/** The field types installed on this site: the enabled plugins of the "joomcck" group. */
+/** The field types installed on this site: enabled plugins of the "joomcck" group, and the fields inside App packages. */
 final class FieldRegistry
 {
-    /** @var array<string, FieldPlugin>|null */
+    /** @var array<string, FieldType>|null */
     private ?array $fields = null;
 
     public function __construct(private readonly DispatcherInterface $dispatcher)
     {
     }
 
-    /** @return array<string, FieldPlugin> */
+    /** @return array<string, FieldType> */
     public function all(): array
     {
         if ($this->fields === null) {
             PluginHelper::importPlugin('joomcck', null, true, $this->dispatcher);
+            PluginHelper::importPlugin('joomcckapps', null, true, $this->dispatcher);
 
             $event = new RegisterFieldsEvent();
             $this->dispatcher->dispatch(RegisterFieldsEvent::NAME, $event);
@@ -40,7 +41,7 @@ final class FieldRegistry
     }
 
     /** Null when its plugin is missing or off: the values stay stored, the field is just not shown. */
-    public function get(string $type): ?FieldPlugin
+    public function get(string $type): ?FieldType
     {
         return $this->all()[$type] ?? null;
     }

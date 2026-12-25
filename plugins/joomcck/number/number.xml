@@ -13,6 +13,7 @@
 	<files>
 		<folder>forms</folder>
 		<folder>language</folder>
+		<folder>layouts</folder>
 		<folder plugin="number">services</folder>
 		<folder>src</folder>
 	</files>

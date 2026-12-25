@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useId, watch } from 'vue';
 import { ApiError, t } from '../lib/api';
-import { initialValues, nested, readHtmlField, type FormValues, type SchemaSet } from '../lib/form';
+import { initialValues, isShown, nested, readHtmlField, type FormValues, type SchemaSet } from '../lib/form';
 
 const props = defineProps<{ sets: SchemaSet[]; save: (values: Record<string, unknown>) => Promise<void>; cancel?: () => void }>();
 
@@ -49,10 +49,10 @@ async function submit(): Promise<void> {
       <p v-for="message in errors" :key="message" class="jcck:m-0">{{ message }}</p>
     </div>
 
-    <section v-for="set in sets" :key="set.name" class="jcck-panel">
+    <section v-for="set in sets" v-show="isShown(set.showon, values)" :key="set.name" class="jcck-panel">
       <h3 class="jcck-panel-title">{{ set.label }}</h3>
       <div class="jcck:grid jcck:gap-4 jcck:md:grid-cols-2">
-        <div v-for="field in set.fields" :key="field.path" :class="{ 'jcck:md:col-span-2': field.type === 'textarea' || field.type === 'html' }">
+        <div v-for="field in set.fields" v-show="isShown(field.showon, values)" :key="field.path" :class="{ 'jcck:md:col-span-2': field.type === 'textarea' || field.type === 'html' }">
           <label v-if="!field.toggle" :for="`${uid}-${field.path}`" class="jcck-label">
             {{ field.label }}<span v-if="field.required" aria-hidden="true" class="jcck:text-rose-600"> *</span>
           </label>

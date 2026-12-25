@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form label="COM_JOOMCCK_LAYOUT_CARDS">
+	<field name="columns" type="list" label="COM_JOOMCCK_COLUMNS" default="0" filter="integer" validate="options"><option value="0">COM_JOOMCCK_COLUMNS_AUTO</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></field>
+</form>

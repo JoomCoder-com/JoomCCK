@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="joomcckapps" method="upgrade">
+	<name>plg_joomcckapps_events</name>
+	<author>JoomCoder</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2012 JoomCoder</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorEmail>support@joomcoder.com</authorEmail>
+	<authorUrl>https://www.joomcoder.com</authorUrl>
+	<version>##VERSION##</version>
+	<description>PLG_JOOMCCKAPPS_EVENTS_XML_DESCRIPTION</description>
+	<namespace path="src">JoomCoder\Plugin\JoomcckApps\Events</namespace>
+	<files>
+		<filename>app.json</filename>
+		<folder>forms</folder>
+		<folder>language</folder>
+		<folder>layouts</folder>
+		<folder plugin="events">services</folder>
+		<folder>src</folder>
+	</files>
+	<media folder="media" destination="plg_joomcckapps_events">
+		<folder>css</folder>
+	</media>
+</extension>

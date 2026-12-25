@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_apps` (
   `asset_id` int unsigned NOT NULL DEFAULT 0,
   `title` varchar(255) NOT NULL DEFAULT '',
   `alias` varchar(191) NOT NULL DEFAULT '',
+  `package` varchar(64) NOT NULL DEFAULT '',
   `description` mediumtext,
   `state` tinyint NOT NULL DEFAULT 1,
   `access` int unsigned NOT NULL DEFAULT 1,

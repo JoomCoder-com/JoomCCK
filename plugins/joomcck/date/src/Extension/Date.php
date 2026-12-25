@@ -8,7 +8,7 @@
 
 namespace JoomCoder\Plugin\Joomcck\Date\Extension;
 
-use JoomCoder\Component\Joomcck\Administrator\Fields\FieldPlugin;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -17,7 +17,7 @@ use Joomla\CMS\Language\Text;
 \defined('_JEXEC') or die;
 
 /** A day is stored as it is. A moment is stored in UTC and shown in the visitor's time zone. */
-final class Date extends FieldPlugin
+final class Date extends FieldType
 {
     private const STORED = 'Y-m-d H:i:s';
 

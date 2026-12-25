@@ -19,6 +19,7 @@ $search  = (int) $app->params->get('show_search', 1) === 1;
 $filters = $ui->filters();
 $sorts   = $ui->sortable();
 $action  = new Uri($ui->url());
+$used    = count(array_filter($criteria->filters, static fn ($value) => array_filter((array) $value, static fn ($part) => $part !== '') !== []));
 $active  = $criteria->search !== '' || array_filter($criteria->filters) !== [];
 
 if (!$search && $filters === [] && $sorts === []) {
@@ -35,6 +36,12 @@ if (!$search && $filters === [] && $sorts === []) {
             <label for="jcck-q"><?php echo Text::_('JSEARCH_FILTER'); ?></label>
             <input class="form-control" type="search" id="jcck-q" name="q" value="<?php echo $this->escape($criteria->search); ?>">
         </div>
+    <?php endif; ?>
+
+    <?php if ($filters !== []) : ?>
+        <button class="jcck-button jcck-filters-toggle" type="button" aria-expanded="false">
+            <?php echo $used > 0 ? Text::sprintf('COM_JOOMCCK_N_FILTERS', $used) : Text::_('COM_JOOMCCK_FILTERS'); ?>
+        </button>
     <?php endif; ?>
 
     <?php foreach ($filters as $field) : ?>

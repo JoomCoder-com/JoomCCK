@@ -50,7 +50,7 @@ class HtmlView extends BaseHtmlView
         $menu     = $cms->getMenu()->getActive();
         $document->setTitle($menu && $menu->getParams()->get('page_title') ? $menu->getParams()->get('page_title') : $app->title);
         $document->getWebAssetManager()->getRegistry()->addExtensionRegistryFile('com_joomcck');
-        $document->getWebAssetManager()->useStyle('com_joomcck.site');
+        $document->getWebAssetManager()->useStyle('com_joomcck.site')->useScript('com_joomcck.site');
 
         parent::display($tpl);
     }

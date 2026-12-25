@@ -8,14 +8,14 @@
 
 namespace JoomCoder\Plugin\Joomcck\Boolean\Extension;
 
-use JoomCoder\Component\Joomcck\Administrator\Fields\FieldPlugin;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
 
-final class Boolean extends FieldPlugin
+final class Boolean extends FieldType
 {
     public function icon(): string
     {
