@@ -1,0 +1,28 @@
+import { createApp } from 'vue';
+import { createRouter, createWebHashHistory } from 'vue-router';
+import App from './App.vue';
+import { setup } from './lib/api';
+
+export function start(): void {
+  const root = document.getElementById('joomcck-app');
+
+  if (!root) return;
+
+  const boot = setup(root.dataset.boot ?? '{}');
+  const structure = { beforeEnter: () => boot.structure || '/apps' };
+
+  const router = createRouter({
+    history: createWebHashHistory(),
+    routes: [
+      { path: '/', redirect: '/apps' },
+      { path: '/apps', component: () => import('./pages/AppsPage.vue') },
+      { path: '/apps/:id(\\d+)', component: () => import('./pages/AppPage.vue'), props: true, ...structure },
+      { path: '/apps/:id(\\d+)/records', component: () => import('./pages/RecordsPage.vue'), props: true },
+      { path: '/types', component: () => import('./pages/TypesPage.vue'), ...structure },
+      { path: '/types/:id(\\d+)', component: () => import('./pages/TypePage.vue'), props: true, ...structure },
+      { path: '/:rest(.*)*', redirect: '/apps' },
+    ],
+  });
+
+  createApp(App).use(router).mount(root);
+}

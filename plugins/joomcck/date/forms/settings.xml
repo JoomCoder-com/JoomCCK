@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="time" type="radio" label="PLG_JOOMCCK_DATE_TIME" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		</fieldset>
+	</fields>
+</form>

@@ -1,0 +1,64 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+namespace JoomCoder\Component\Joomcck\Administrator\Api;
+
+use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
+use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
+use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
+use JoomCoder\Component\Joomcck\Administrator\Record\InvalidRecord;
+use Joomla\CMS\User\User;
+use Joomla\DI\Container;
+
+\defined('_JEXEC') or die;
+
+/**
+ * Runs the actions of the management app. An action exists only if it is in this list, and the list
+ * names the ability it needs, reads included. The site and the backend use the same list.
+ */
+final class Kernel
+{
+    /** @var array<string, array{Ability, class-string, string}> */
+    public const ACTIONS = [
+        'apps.list'     => [Ability::ManageRecords, AppActions::class, 'list'],
+        'apps.get'      => [Ability::ManageStructure, AppActions::class, 'get'],
+        'apps.save'     => [Ability::ManageStructure, AppActions::class, 'save'],
+        'types.list'    => [Ability::ManageStructure, TypeActions::class, 'list'],
+        'types.get'     => [Ability::ManageStructure, TypeActions::class, 'get'],
+        'types.save'    => [Ability::ManageStructure, TypeActions::class, 'save'],
+        'fields.types'  => [Ability::ManageStructure, FieldActions::class, 'types'],
+        'fields.get'    => [Ability::ManageStructure, FieldActions::class, 'get'],
+        'fields.save'   => [Ability::ManageStructure, FieldActions::class, 'save'],
+        'fields.order'  => [Ability::ManageStructure, FieldActions::class, 'order'],
+        'records.list'  => [Ability::ManageRecords, RecordActions::class, 'list'],
+        'records.state' => [Ability::ManageRecords, RecordActions::class, 'state'],
+    ];
+
+    public function __construct(private readonly Container $container, private readonly Policy $policy)
+    {
+    }
+
+    public function run(string $action, array $data, User $user): mixed
+    {
+        if (!isset(self::ACTIONS[$action])) {
+            throw new ApiError(404, 'Unknown action');
+        }
+
+        [$ability, $class, $method] = self::ACTIONS[$action];
+
+        try {
+            $this->policy->demand($user, $ability);
+
+            return (new $class($this->container))->$method($data, $user);
+        } catch (AccessDenied $error) {
+            throw new ApiError(403, $error->getMessage());
+        } catch (InvalidRecord $error) {
+            throw new ApiError(422, $error->messages[0] ?? '', $error->messages);
+        }
+    }
+}

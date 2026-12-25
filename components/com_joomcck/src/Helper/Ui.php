@@ -1,0 +1,160 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+namespace JoomCoder\Component\Joomcck\Site\Helper;
+
+use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
+use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
+use JoomCoder\Component\Joomcck\Administrator\Record\Record;
+use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
+use Joomla\CMS\User\User;
+
+\defined('_JEXEC') or die;
+
+/**
+ * What every layout gets as $displayData['ui']: the small set of things a layout needs.
+ * field() and render() return finished HTML; everything else is plain and has to be escaped.
+ */
+final class Ui
+{
+    /** @var FieldDefinition[]|null */
+    private ?array $viewable = null;
+
+    public function __construct(
+        private readonly JoomcckComponent $component,
+        public readonly AppDefinition $app,
+        public readonly User $user
+    ) {
+    }
+
+    /** Another layout of this App, with the same override rules. */
+    public function render(string $layout, array $data = []): string
+    {
+        return $this->component->layouts()->render($layout, $data + ['ui' => $this, 'app' => $this->app], $this->app);
+    }
+
+    /** @return FieldDefinition[] The fields of a record that have a value, for "list" or "record". */
+    public function fields(Record $record, string $place = 'record'): array
+    {
+        return array_values(array_filter(
+            $this->viewable(),
+            static fn (FieldDefinition $field) => $field->typeId === $record->typeId
+                && ($place === 'list' ? $field->showList : $field->showRecord)
+                && $record->value($field->name) !== []
+        ));
+    }
+
+    /** The finished HTML of one field of a record; empty when it has no value or may not be seen. */
+    public function field(Record $record, string|FieldDefinition $field): string
+    {
+        if (\is_string($field)) {
+            $found = array_filter(
+                $this->viewable(),
+                static fn (FieldDefinition $item) => $item->typeId === $record->typeId && $item->name === $field
+            );
+            $field = reset($found);
+        }
+
+        $plugin = $field ? $this->component->fields()->get($field->fieldType) : null;
+
+        if ($plugin === null || $record->value($field->name) === []) {
+            return '';
+        }
+
+        return $this->component->layouts()->renderFirst(
+            ['fields.' . $field->name . '.output', 'fields.' . $field->fieldType . '.output', 'fields.base.output'],
+            [
+                'ui'     => $this,
+                'app'    => $this->app,
+                'field'  => $field,
+                'record' => $record,
+                'values' => $record->value($field->name),
+                'texts'  => $plugin->display($record->value($field->name), $field),
+            ],
+            $this->app
+        );
+    }
+
+    /** The filter control of one field. */
+    public function filter(FieldDefinition $field, mixed $value): string
+    {
+        $plugin = $this->component->fields()->get($field->fieldType);
+        $kind   = $plugin?->filterKind($field) ?? '';
+
+        if ($kind === '') {
+            return '';
+        }
+
+        return $this->component->layouts()->renderFirst(
+            ['fields.' . $field->fieldType . '.filter', 'fields.base.filter'],
+            [
+                'ui'      => $this,
+                'field'   => $field,
+                'kind'    => $kind,
+                'options' => $plugin->options($field),
+                'input'   => $plugin->input($field),
+                'value'   => $value,
+            ],
+            $this->app
+        );
+    }
+
+    /** @return FieldDefinition[] */
+    public function filters(): array
+    {
+        return array_values(array_filter($this->viewable(), static fn (FieldDefinition $field) => $field->filterable));
+    }
+
+    /** @return FieldDefinition[] */
+    public function sortable(): array
+    {
+        return array_values(array_filter($this->viewable(), static fn (FieldDefinition $field) => $field->sortable));
+    }
+
+    public function url(?Record $record = null): string
+    {
+        return $record ? RouteHelper::record($record, $this->app) : RouteHelper::records($this->app);
+    }
+
+    public function editUrl(Record $record): string
+    {
+        return $this->canEdit($record) ? RouteHelper::form($this->app, $record->typeId, $record->id) : '';
+    }
+
+    public function canEdit(Record $record): bool
+    {
+        return $this->component->policy()->can($this->user, Ability::EditRecord, $this->app, null, $record);
+    }
+
+    /** @return array<string, string> Address of the form => name of the content type. */
+    public function submitLinks(): array
+    {
+        $links = [];
+
+        foreach ($this->component->structure()->typesOf($this->app) as $type) {
+            if ($this->component->policy()->can($this->user, Ability::CreateRecord, $this->app, $type)) {
+                $links[RouteHelper::form($this->app, $type->id)] = $type->title;
+            }
+        }
+
+        return $links;
+    }
+
+    public function type(Record $record): ?TypeDefinition
+    {
+        return $this->component->structure()->type($record->typeId);
+    }
+
+    /** @return FieldDefinition[] */
+    private function viewable(): array
+    {
+        return $this->viewable ??= $this->component->finder()->viewableFields($this->app, $this->user);
+    }
+}

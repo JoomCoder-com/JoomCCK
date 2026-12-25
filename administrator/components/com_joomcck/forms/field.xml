@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fieldset name="general" label="COM_JOOMCCK_TAB_GENERAL">
+		<field name="label" type="text" label="COM_JOOMCCK_FIELD_LABEL" required="true" maxlength="255" />
+		<field name="name" type="text" label="COM_JOOMCCK_FIELD_NAME" description="COM_JOOMCCK_FIELD_NAME_DESC" maxlength="64" />
+		<field name="description" type="textarea" label="COM_JOOMCCK_FIELD_HELP" rows="2" />
+		<field name="required" type="radio" label="COM_JOOMCCK_REQUIRED" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		<field name="state" type="list" label="JSTATUS" default="1" filter="integer" validate="options"><option value="1">JPUBLISHED</option><option value="0">JUNPUBLISHED</option></field>
+	</fieldset>
+	<fieldset name="display" label="COM_JOOMCCK_TAB_DISPLAY">
+		<field name="show_list" type="radio" label="COM_JOOMCCK_SHOW_LIST" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		<field name="show_record" type="radio" label="COM_JOOMCCK_SHOW_RECORD" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		<field name="searchable" type="radio" label="COM_JOOMCCK_SEARCHABLE" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		<field name="filterable" type="radio" label="COM_JOOMCCK_FILTERABLE" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		<field name="sortable" type="radio" label="COM_JOOMCCK_SORTABLE" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+	</fieldset>
+	<fieldset name="access" label="COM_JOOMCCK_TAB_ACCESS">
+		<field name="access_view" type="accesslevel" label="COM_JOOMCCK_ACCESS_VIEW" description="COM_JOOMCCK_ACCESS_VIEW_DESC" default="1" />
+		<field name="access_edit" type="accesslevel" label="COM_JOOMCCK_ACCESS_EDIT" default="1" />
+	</fieldset>
+</form>

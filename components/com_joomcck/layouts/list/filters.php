@@ -1,0 +1,71 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+\defined('_JEXEC') or die;
+
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Uri\Uri;
+
+/** @var \Joomla\CMS\Layout\FileLayout $this */
+/** @var array $displayData */
+['ui' => $ui, 'app' => $app, 'criteria' => $criteria] = $displayData;
+
+$search  = (int) $app->params->get('show_search', 1) === 1;
+$filters = $ui->filters();
+$sorts   = $ui->sortable();
+$action  = new Uri($ui->url());
+$active  = $criteria->search !== '' || array_filter($criteria->filters) !== [];
+
+if (!$search && $filters === [] && $sorts === []) {
+    return;
+}
+?>
+<form class="jcck-filters" method="get" action="<?php echo $this->escape($action->toString(['path'])); ?>" role="search">
+    <?php foreach ($action->getQuery(true) as $name => $value) : ?>
+        <input type="hidden" name="<?php echo $this->escape($name); ?>" value="<?php echo $this->escape($value); ?>">
+    <?php endforeach; ?>
+
+    <?php if ($search) : ?>
+        <div class="jcck-filter jcck-filter-search">
+            <label for="jcck-q"><?php echo Text::_('JSEARCH_FILTER'); ?></label>
+            <input class="form-control" type="search" id="jcck-q" name="q" value="<?php echo $this->escape($criteria->search); ?>">
+        </div>
+    <?php endif; ?>
+
+    <?php foreach ($filters as $field) : ?>
+        <?php echo $ui->filter($field, $criteria->filters[$field->name] ?? null); ?>
+    <?php endforeach; ?>
+
+    <div class="jcck-filter">
+        <label for="jcck-sort"><?php echo Text::_('COM_JOOMCCK_SORT'); ?></label>
+        <select class="form-select" id="jcck-sort" name="sort">
+            <?php
+            $choices = [
+                'newest' => Text::_('COM_JOOMCCK_SORT_NEWEST'),
+                'oldest' => Text::_('COM_JOOMCCK_SORT_OLDEST'),
+                'title'  => Text::_('COM_JOOMCCK_SORT_TITLE'),
+            ];
+
+            foreach ($sorts as $field) {
+                $choices[$field->name . '.asc']  = Text::sprintf('COM_JOOMCCK_SORT_ASC', $field->label);
+                $choices[$field->name . '.desc'] = Text::sprintf('COM_JOOMCCK_SORT_DESC', $field->label);
+            }
+
+            foreach ($choices as $value => $label) : ?>
+                <option value="<?php echo $this->escape($value); ?>"<?php echo $criteria->sort === $value ? ' selected' : ''; ?>><?php echo $this->escape($label); ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+
+    <div class="jcck-filter-actions">
+        <button class="jcck-button jcck-button-primary" type="submit"><?php echo Text::_('COM_JOOMCCK_APPLY'); ?></button>
+        <?php if ($active) : ?>
+            <a class="jcck-button" href="<?php echo $this->escape($ui->url()); ?>"><?php echo Text::_('JCLEAR'); ?></a>
+        <?php endif; ?>
+    </div>
+</form>

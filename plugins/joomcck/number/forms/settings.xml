@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="min" type="text" label="PLG_JOOMCCK_NUMBER_MIN" />
+			<field name="max" type="text" label="PLG_JOOMCCK_NUMBER_MAX" />
+			<field name="decimals" type="number" label="PLG_JOOMCCK_NUMBER_DECIMALS" default="0" min="0" max="6" filter="integer" validate="number" />
+			<field name="prefix" type="text" label="PLG_JOOMCCK_NUMBER_PREFIX" />
+			<field name="suffix" type="text" label="PLG_JOOMCCK_NUMBER_SUFFIX" />
+		</fieldset>
+	</fields>
+</form>

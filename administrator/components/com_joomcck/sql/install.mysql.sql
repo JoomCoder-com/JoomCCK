@@ -1,0 +1,107 @@
+CREATE TABLE IF NOT EXISTS `#__joomcck_apps` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `asset_id` int unsigned NOT NULL DEFAULT 0,
+  `title` varchar(255) NOT NULL DEFAULT '',
+  `alias` varchar(191) NOT NULL DEFAULT '',
+  `description` mediumtext,
+  `state` tinyint NOT NULL DEFAULT 1,
+  `access` int unsigned NOT NULL DEFAULT 1,
+  `ordering` int NOT NULL DEFAULT 0,
+  `params` mediumtext,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  `modified` datetime NOT NULL,
+  `modified_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_apps_alias` (`alias`),
+  KEY `idx_joomcck_apps_state` (`state`, `ordering`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_types` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL DEFAULT '',
+  `alias` varchar(191) NOT NULL DEFAULT '',
+  `description` mediumtext,
+  `state` tinyint NOT NULL DEFAULT 1,
+  `params` mediumtext,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  `modified` datetime NOT NULL,
+  `modified_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_types_alias` (`alias`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_app_types` (
+  `app_id` int unsigned NOT NULL,
+  `type_id` int unsigned NOT NULL,
+  `ordering` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`app_id`, `type_id`),
+  KEY `idx_joomcck_app_types_type` (`type_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_fields` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `type_id` int unsigned NOT NULL,
+  `name` varchar(64) NOT NULL,
+  `label` varchar(255) NOT NULL DEFAULT '',
+  `description` text,
+  `field_type` varchar(64) NOT NULL,
+  `state` tinyint NOT NULL DEFAULT 1,
+  `ordering` int NOT NULL DEFAULT 0,
+  `required` tinyint NOT NULL DEFAULT 0,
+  `show_list` tinyint NOT NULL DEFAULT 1,
+  `show_record` tinyint NOT NULL DEFAULT 1,
+  `searchable` tinyint NOT NULL DEFAULT 0,
+  `filterable` tinyint NOT NULL DEFAULT 0,
+  `sortable` tinyint NOT NULL DEFAULT 0,
+  `access_view` int unsigned NOT NULL DEFAULT 1,
+  `access_edit` int unsigned NOT NULL DEFAULT 1,
+  `params` mediumtext,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_fields_name` (`type_id`, `name`),
+  KEY `idx_joomcck_fields_order` (`type_id`, `state`, `ordering`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `app_id` int unsigned NOT NULL,
+  `type_id` int unsigned NOT NULL,
+  `title` varchar(255) NOT NULL DEFAULT '',
+  `alias` varchar(191) NOT NULL DEFAULT '',
+  `state` tinyint NOT NULL DEFAULT 0,
+  `featured` tinyint NOT NULL DEFAULT 0,
+  `access` int unsigned NOT NULL DEFAULT 1,
+  `language` char(7) NOT NULL DEFAULT '*',
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  `modified` datetime NOT NULL,
+  `modified_by` int unsigned NOT NULL DEFAULT 0,
+  `publish_up` datetime DEFAULT NULL,
+  `publish_down` datetime DEFAULT NULL,
+  `hits` int unsigned NOT NULL DEFAULT 0,
+  `version` int unsigned NOT NULL DEFAULT 1,
+  `metadesc` varchar(320) NOT NULL DEFAULT '',
+  `params` mediumtext,
+  PRIMARY KEY (`id`),
+  KEY `idx_joomcck_records_list` (`app_id`, `state`, `created`),
+  KEY `idx_joomcck_records_type` (`type_id`),
+  KEY `idx_joomcck_records_author` (`created_by`),
+  KEY `idx_joomcck_records_alias` (`alias`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_values` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `record_id` int unsigned NOT NULL,
+  `field_id` int unsigned NOT NULL,
+  `ordering` int unsigned NOT NULL DEFAULT 0,
+  `value_string` varchar(191) DEFAULT NULL,
+  `value_text` longtext,
+  `value_number` decimal(24,6) DEFAULT NULL,
+  `value_date` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_values_slot` (`record_id`, `field_id`, `ordering`),
+  KEY `idx_joomcck_values_string` (`field_id`, `value_string`),
+  KEY `idx_joomcck_values_number` (`field_id`, `value_number`),
+  KEY `idx_joomcck_values_date` (`field_id`, `value_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="maxlength" type="number" label="PLG_JOOMCCK_TEXT_MAXLENGTH" default="255" min="1" max="10000" filter="integer" validate="number" />
+			<field name="placeholder" type="text" label="PLG_JOOMCCK_TEXT_PLACEHOLDER" />
+		</fieldset>
+	</fields>
+</form>

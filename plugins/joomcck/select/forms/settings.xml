@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="options" type="textarea" label="PLG_JOOMCCK_SELECT_OPTIONS" description="PLG_JOOMCCK_SELECT_OPTIONS_DESC" rows="8" required="true" />
+			<field name="multiple" type="radio" label="PLG_JOOMCCK_SELECT_MULTIPLE" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		</fieldset>
+	</fields>
+</form>

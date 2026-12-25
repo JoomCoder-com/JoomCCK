@@ -1,0 +1,56 @@
+/* The public pages. Layouts and template overrides use the stable jcck-* classes below, never utilities,
+   and a template restyles them with the variables. Colours follow the template's own text colour. */
+@import "tailwindcss/theme" layer(theme) prefix(jcck);
+@import "tailwindcss/utilities" source(none) prefix(jcck);
+
+.com-joomcck {
+  --jcck-accent: var(--bs-primary, #1d4ed8);
+  --jcck-accent-text: #fff;
+  --jcck-surface: var(--bs-body-bg, #fff);
+  --jcck-border: color-mix(in srgb, currentColor 18%, transparent);
+  --jcck-muted: color-mix(in srgb, currentColor 72%, transparent);
+  --jcck-radius: 0.5rem;
+  --jcck-gap: 1.25rem;
+}
+
+.com-joomcck .jcck-header { @apply jcck:mb-6 jcck:flex jcck:flex-wrap jcck:items-start jcck:justify-between jcck:gap-4; }
+.com-joomcck .jcck-title { @apply jcck:m-0; overflow-wrap: anywhere; }
+.com-joomcck .jcck-lead { @apply jcck:mt-2 jcck:mb-0 jcck:max-w-prose; color: var(--jcck-muted); }
+.com-joomcck .jcck-actions { @apply jcck:flex jcck:flex-wrap jcck:gap-2; }
+.com-joomcck .jcck-button {
+  @apply jcck:inline-flex jcck:cursor-pointer jcck:items-center jcck:border jcck:border-solid jcck:px-4 jcck:py-2 jcck:no-underline;
+  color: inherit; background: transparent; border-color: var(--jcck-border); border-radius: var(--jcck-radius);
+}
+.com-joomcck .jcck-button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.com-joomcck .jcck-button-primary, .com-joomcck .jcck-button-primary:hover { color: var(--jcck-accent-text); background: var(--jcck-accent); border-color: var(--jcck-accent); }
+.com-joomcck .jcck-button-primary:hover { filter: brightness(0.9); }
+.com-joomcck .jcck-filters {
+  @apply jcck:mb-5 jcck:flex jcck:flex-wrap jcck:items-end jcck:gap-3 jcck:border jcck:border-solid jcck:p-4;
+  border-color: var(--jcck-border); border-radius: var(--jcck-radius);
+}
+.com-joomcck .jcck-filter { @apply jcck:min-w-40 jcck:flex-1; }
+.com-joomcck .jcck-filter label, .com-joomcck .jcck-filter legend { @apply jcck:mb-1 jcck:block jcck:text-sm; float: none; width: auto; }
+.com-joomcck .jcck-filter fieldset { @apply jcck:m-0 jcck:grid jcck:grid-cols-2 jcck:gap-2 jcck:border-0 jcck:p-0; }
+.com-joomcck .jcck-filter fieldset legend { grid-column: 1 / -1; }
+.com-joomcck .jcck-filter-range { @apply jcck:min-w-56; }
+.com-joomcck .jcck-filter-actions { @apply jcck:flex jcck:gap-2; }
+.com-joomcck .jcck-count { @apply jcck:mb-3 jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-cards { @apply jcck:grid; gap: var(--jcck-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.com-joomcck .jcck-rows { @apply jcck:grid; gap: calc(var(--jcck-gap) * 0.6); }
+.com-joomcck .jcck-card { @apply jcck:border jcck:border-solid jcck:p-5; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-card-featured { border-color: var(--jcck-accent); }
+.com-joomcck .jcck-card-title { @apply jcck:mt-0 jcck:mb-2 jcck:text-xl; overflow-wrap: anywhere; }
+.com-joomcck .jcck-badge { @apply jcck:mb-2 jcck:inline-block jcck:rounded-full jcck:border jcck:border-solid jcck:px-2.5 jcck:py-0.5 jcck:text-xs; border-color: var(--jcck-accent); }
+.com-joomcck .jcck-badge-warning { color: #713f12; background: #fef3c7; border-color: #fcd34d; }
+.com-joomcck .jcck-fields { @apply jcck:m-0 jcck:grid jcck:gap-3; }
+.com-joomcck .jcck-field dt { @apply jcck:text-sm jcck:font-normal; color: var(--jcck-muted); }
+.com-joomcck .jcck-field dd { @apply jcck:m-0; overflow-wrap: anywhere; }
+.com-joomcck .jcck-record > .jcck-fields, .com-joomcck.jcck-record > .jcck-fields { @apply jcck:max-w-3xl jcck:gap-5; }
+.com-joomcck .jcck-meta { @apply jcck:mt-6 jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-empty { @apply jcck:border jcck:border-dashed jcck:p-10 jcck:text-center; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-pagination { @apply jcck:mt-6; }
+.com-joomcck .jcck-table-wrap { @apply jcck:overflow-x-auto; }
+.com-joomcck .jcck-table { @apply jcck:w-full; border-collapse: collapse; }
+.com-joomcck .jcck-table :is(th, td) { @apply jcck:border-0 jcck:border-b jcck:border-solid jcck:px-3 jcck:py-2 jcck:text-left; border-color: var(--jcck-border); }
+.com-joomcck .jcck-form { @apply jcck:mt-5 jcck:max-w-3xl; }
+.com-joomcck :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--jcck-accent); outline-offset: 2px; }

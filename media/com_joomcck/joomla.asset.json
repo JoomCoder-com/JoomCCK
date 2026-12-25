@@ -1,90 +1,13 @@
 {
   "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
   "name": "com_joomcck",
-  "version": "4.0",
-  "description": "Joomla CMS",
+  "version": "7.0.0",
+  "description": "JoomCCK",
   "license": "GPL-2.0-or-later",
   "assets": [
-    {
-      "name": "com_joomcck.tom-select",
-      "type": "script",
-      "uri": "com_joomcck/tom-select.js"
-    },
-    {
-      "name": "com_joomcck.tom-select",
-      "type": "style",
-      "uri": "com_joomcck/tom-select.css"
-    },
-    {
-      "name": "com_joomcck.submission",
-      "type": "style",
-      "uri": "com_joomcck/submission.css"
-    },
-    {
-      "name": "com_joomcck.responsive-video",
-      "type": "style",
-      "uri": "com_joomcck/responsive-video.css"
-    },
-    {
-      "name": "com_joomcck.modern-css",
-      "type": "style",
-      "uri": "com_joomcck/modern-daisyui.css",
-      "version": "4.1.0"
-    },
-    {
-      "name": "com_joomcck.vue",
-      "type": "script",
-      "uri": "com_joomcck/js/vue/lib/vue.global.prod.js",
-      "version": "3.5.26",
-      "attributes": {
-        "defer": true
-      }
-    },
-    {
-      "name": "com_joomcck.vue-core",
-      "type": "script",
-      "uri": "com_joomcck/js/vue/joomcck-vue.js",
-      "dependencies": ["com_joomcck.vue", "jquery"]
-    },
-    {
-      "name": "com_joomcck.vue-validation-rules",
-      "type": "script",
-      "uri": "com_joomcck/js/vue/mixins/validation-rules.js",
-      "dependencies": ["com_joomcck.vue-core"]
-    },
-    {
-      "name": "com_joomcck.form-validator",
-      "type": "script",
-      "uri": "com_joomcck/js/vue/components/form-validator.js",
-      "dependencies": ["com_joomcck.vue-validation-rules"]
-    },
-    {
-      "name": "com_joomcck.jquery-bridge",
-      "type": "script",
-      "uri": "com_joomcck/js/vue/bridges/jquery-bridge.js",
-      "dependencies": ["com_joomcck.form-validator"]
-    },
-    {
-      "name": "com_joomcck.chartjs",
-      "type": "script",
-      "uri": "com_joomcck/js/vendor/chart.umd.js",
-      "version": "4.4.3",
-      "attributes": {
-        "defer": true
-      }
-    },
-    {
-      "name": "com_joomcck.cpanel-dashboard",
-      "type": "script",
-      "uri": "com_joomcck/js/cpanel/dashboard.js",
-      "version": "1.0",
-      "dependencies": ["com_joomcck.chartjs", "jquery"]
-    },
-    {
-      "name": "com_joomcck.cpanel-dashboard",
-      "type": "style",
-      "uri": "com_joomcck/css/cpanel/dashboard.css",
-      "version": "1.0"
-    }
+    { "name": "com_joomcck.app", "type": "style", "uri": "com_joomcck/app.css" },
+    { "name": "com_joomcck.app", "type": "script", "uri": "com_joomcck/com_joomcck.app.js", "attributes": { "type": "module" } },
+    { "name": "com_joomcck.app", "type": "preset", "dependencies": ["com_joomcck.app#style", "com_joomcck.app#script"] },
+    { "name": "com_joomcck.site", "type": "style", "uri": "com_joomcck/site.css" }
   ]
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fieldset name="record">
+		<field name="title" type="text" label="JGLOBAL_TITLE" required="true" maxlength="255" />
+	</fieldset>
+	<fieldset name="publishing" label="JGLOBAL_FIELDSET_PUBLISHING">
+		<field name="state" type="list" label="JSTATUS" default="1" filter="integer" validate="options"><option value="1">JPUBLISHED</option><option value="0">JUNPUBLISHED</option></field>
+		<field name="featured" type="list" label="JFEATURED" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+		<field name="access" type="accesslevel" label="JFIELD_ACCESS_LABEL" default="1" />
+	</fieldset>
+</form>

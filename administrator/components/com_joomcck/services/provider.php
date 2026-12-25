@@ -1,0 +1,98 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+\defined('_JEXEC') or die;
+
+use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
+use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
+use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
+use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
+use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
+use Joomla\CMS\Component\Router\RouterFactoryInterface;
+use Joomla\CMS\Dispatcher\ComponentDispatcherFactoryInterface;
+use Joomla\CMS\Extension\ComponentInterface;
+use Joomla\CMS\Extension\Service\Provider\ComponentDispatcherFactory;
+use Joomla\CMS\Extension\Service\Provider\MVCFactory;
+use Joomla\CMS\Extension\Service\Provider\RouterFactory;
+use Joomla\CMS\Form\FormFactoryInterface;
+use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
+use Joomla\Database\DatabaseInterface;
+use Joomla\DI\Container;
+use Joomla\DI\ServiceProviderInterface;
+use Joomla\Event\DispatcherInterface;
+
+return new class () implements ServiceProviderInterface {
+    public function register(Container $container): void
+    {
+        $container->registerServiceProvider(new MVCFactory('\\JoomCoder\\Component\\Joomcck'));
+        $container->registerServiceProvider(new ComponentDispatcherFactory('\\JoomCoder\\Component\\Joomcck'));
+        $container->registerServiceProvider(new RouterFactory('\\JoomCoder\\Component\\Joomcck'));
+
+        $container->share(Policy::class, static fn () => new Policy());
+        $container->share(SchemaBuilder::class, static fn () => new SchemaBuilder());
+        $container->share(
+            FieldRegistry::class,
+            static fn (Container $c) => new FieldRegistry($c->get(DispatcherInterface::class))
+        );
+        $container->share(
+            StructureRepository::class,
+            static fn (Container $c) => new StructureRepository($c->get(DatabaseInterface::class))
+        );
+        $container->share(
+            LayoutRenderer::class,
+            static fn (Container $c) => new LayoutRenderer($c->get(FieldRegistry::class))
+        );
+        $container->share(
+            RecordFinder::class,
+            static fn (Container $c) => new RecordFinder(
+                $c->get(DatabaseInterface::class),
+                $c->get(StructureRepository::class),
+                $c->get(FieldRegistry::class),
+                $c->get(Policy::class)
+            )
+        );
+        $container->share(
+            RecordFormBuilder::class,
+            static fn (Container $c) => new RecordFormBuilder(
+                $c->get(FormFactoryInterface::class),
+                $c->get(StructureRepository::class),
+                $c->get(FieldRegistry::class),
+                $c->get(Policy::class)
+            )
+        );
+        $container->share(
+            RecordSaver::class,
+            static fn (Container $c) => new RecordSaver(
+                $c->get(DatabaseInterface::class),
+                $c->get(MVCFactoryInterface::class),
+                $c->get(StructureRepository::class),
+                $c->get(FieldRegistry::class),
+                $c->get(RecordFormBuilder::class),
+                $c->get(Policy::class)
+            )
+        );
+        $container->share(Kernel::class, static fn (Container $c) => new Kernel($c, $c->get(Policy::class)));
+
+        $container->set(
+            ComponentInterface::class,
+            static function (Container $c) {
+                $component = new JoomcckComponent($c->get(ComponentDispatcherFactoryInterface::class));
+                $component->setMVCFactory($c->get(MVCFactoryInterface::class));
+                $component->setRouterFactory($c->get(RouterFactoryInterface::class));
+                $component->setServices($c);
+
+                return $component;
+            }
+        );
+    }
+};

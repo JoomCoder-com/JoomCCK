@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="joomcck" method="upgrade">
+	<name>plg_joomcck_url</name>
+	<author>JoomCoder</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2012 JoomCoder</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorEmail>support@joomcoder.com</authorEmail>
+	<authorUrl>https://www.joomcoder.com</authorUrl>
+	<version>##VERSION##</version>
+	<description>PLG_JOOMCCK_URL_XML_DESCRIPTION</description>
+	<namespace path="src">JoomCoder\Plugin\Joomcck\Url</namespace>
+	<files>
+		<folder>forms</folder>
+		<folder>language</folder>
+		<folder>layouts</folder>
+		<folder plugin="url">services</folder>
+		<folder>src</folder>
+	</files>
+</extension>

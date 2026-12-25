@@ -1,0 +1,33 @@
+/* The management app. Every utility is prefixed (jcck:flex) and there is no global reset, so Joomla's own
+   styles stay as they are. Not in a cascade layer: Joomla's unlayered styles would always win over it. */
+@import "tailwindcss/theme" layer(theme) prefix(jcck);
+@import "tailwindcss/utilities" prefix(jcck);
+
+@source "./**/*.vue";
+@custom-variant dark (&:where([data-bs-theme=dark] *, [data-color-scheme=dark] *));
+
+.jcck-app {
+  color: var(--jcck-color-slate-800);
+  &, & *, & ::before, & ::after { box-sizing: border-box; }
+  &:where([data-bs-theme=dark] *, [data-color-scheme=dark] *) { color: var(--jcck-color-slate-200); }
+}
+
+.jcck-app .jcck-panel { @apply jcck:mb-5 jcck:rounded-lg jcck:border jcck:border-solid jcck:border-slate-200 jcck:bg-white jcck:p-5 jcck:dark:border-slate-700 jcck:dark:bg-slate-900; }
+.jcck-app .jcck-panel-title { @apply jcck:mt-0 jcck:mb-4 jcck:text-base jcck:font-semibold; }
+.jcck-app .jcck-label { @apply jcck:mb-1 jcck:block jcck:text-sm jcck:font-medium; }
+.jcck-app .jcck-help { @apply jcck:mt-1 jcck:mb-0 jcck:text-sm jcck:text-slate-500 jcck:dark:text-slate-400; }
+.jcck-app .jcck-input { @apply jcck:block jcck:w-full jcck:rounded-md jcck:border jcck:border-solid jcck:border-slate-300 jcck:bg-white jcck:px-3 jcck:py-2 jcck:text-sm jcck:text-slate-900 jcck:dark:border-slate-600 jcck:dark:bg-slate-800 jcck:dark:text-slate-100; }
+.jcck-app .jcck-btn { @apply jcck:inline-flex jcck:cursor-pointer jcck:items-center jcck:justify-center jcck:gap-2 jcck:rounded-md jcck:border jcck:border-solid jcck:border-slate-300 jcck:bg-white jcck:px-4 jcck:py-2 jcck:text-sm jcck:font-medium jcck:text-slate-800 jcck:no-underline jcck:hover:bg-slate-50 jcck:disabled:cursor-default jcck:disabled:opacity-50 jcck:dark:border-slate-600 jcck:dark:bg-slate-800 jcck:dark:text-slate-100 jcck:dark:hover:bg-slate-700; }
+.jcck-app .jcck-btn-primary { @apply jcck:border-blue-700 jcck:bg-blue-700 jcck:text-white jcck:hover:bg-blue-800 jcck:dark:border-blue-600 jcck:dark:bg-blue-600 jcck:dark:hover:bg-blue-500; }
+.jcck-app .jcck-btn-small { @apply jcck:px-2.5 jcck:py-1; }
+.jcck-app .jcck-icon-btn { @apply jcck:cursor-pointer jcck:rounded jcck:border-0 jcck:bg-transparent jcck:px-2 jcck:py-1 jcck:text-slate-500 jcck:hover:bg-slate-100 jcck:disabled:cursor-default jcck:disabled:opacity-30 jcck:dark:text-slate-400 jcck:dark:hover:bg-slate-800; }
+.jcck-app .jcck-link { @apply jcck:text-blue-700 jcck:no-underline jcck:hover:underline jcck:dark:text-blue-300; }
+.jcck-app .jcck-link-btn { @apply jcck:cursor-pointer jcck:border-0 jcck:bg-transparent jcck:p-0 jcck:text-left jcck:font-medium jcck:text-blue-700 jcck:hover:underline jcck:dark:text-blue-300; }
+.jcck-app .jcck-alert { @apply jcck:mb-4 jcck:rounded-md jcck:border jcck:border-solid jcck:border-rose-300 jcck:bg-rose-50 jcck:px-4 jcck:py-3 jcck:text-sm jcck:text-rose-900 jcck:dark:border-rose-800 jcck:dark:bg-rose-950 jcck:dark:text-rose-100; }
+.jcck-app .jcck-switch { @apply jcck:relative jcck:m-0 jcck:h-6 jcck:w-11 jcck:shrink-0 jcck:cursor-pointer jcck:appearance-none jcck:rounded-full jcck:border-0 jcck:bg-slate-400 jcck:transition-colors jcck:checked:bg-blue-700 jcck:dark:bg-slate-600 jcck:dark:checked:bg-blue-500; }
+.jcck-app .jcck-switch::before { content: ""; @apply jcck:absolute jcck:top-0.5 jcck:left-0.5 jcck:size-5 jcck:rounded-full jcck:bg-white jcck:transition-transform; }
+.jcck-app .jcck-switch:checked::before { transform: translateX(1.25rem); }
+.jcck-app .jcck-rows-list { @apply jcck:m-0 jcck:list-none jcck:rounded-lg jcck:border jcck:border-solid jcck:border-slate-200 jcck:bg-white jcck:p-0 jcck:dark:border-slate-700 jcck:dark:bg-slate-900; }
+.jcck-app .jcck-rows-list > li { @apply jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-3 jcck:px-4 jcck:py-3; }
+.jcck-app .jcck-rows-list > li + li { @apply jcck:border-0 jcck:border-t jcck:border-solid jcck:border-slate-200 jcck:dark:border-slate-700; }
+.jcck-app :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--jcck-color-blue-600); outline-offset: 2px; }

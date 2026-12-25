@@ -1,0 +1,140 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+namespace JoomCoder\Component\Joomcck\Administrator\Api;
+
+use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Sql;
+use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
+use Joomla\CMS\Application\ApplicationHelper;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Form\Form;
+use Joomla\CMS\Form\FormFactoryInterface;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
+use Joomla\CMS\Table\Table;
+use Joomla\CMS\User\User;
+use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
+use Joomla\DI\Container;
+
+\defined('_JEXEC') or die;
+
+/** What the actions share: forms from XML, validated saving, unique aliases. */
+abstract class Actions
+{
+    protected readonly DatabaseInterface $db;
+
+    public function __construct(protected readonly Container $container)
+    {
+        $this->db = $container->get(DatabaseInterface::class);
+    }
+
+    protected function structure(): StructureRepository
+    {
+        return $this->container->get(StructureRepository::class);
+    }
+
+    protected function table(string $name): Table
+    {
+        return $this->container->get(MVCFactoryInterface::class)->createTable($name, 'Administrator');
+    }
+
+    protected function form(string $name): Form
+    {
+        $form = $this->container->get(FormFactoryInterface::class)
+            ->createForm('com_joomcck.' . $name, ['control' => 'jform']);
+        $form->loadFile(JPATH_ADMINISTRATOR . '/components/com_joomcck/forms/' . $name . '.xml');
+
+        return $form;
+    }
+
+    protected function schema(Form $form, array $data): array
+    {
+        $form->bind($data);
+
+        return $this->container->get(SchemaBuilder::class)->describe($form);
+    }
+
+    protected function validated(Form $form, array $input): array
+    {
+        $data = $form->filter($input);
+
+        if (!$form->validate($data)) {
+            $messages = array_map(
+                static fn ($error) => $error instanceof \Throwable ? $error->getMessage() : (string) $error,
+                $form->getErrors()
+            );
+
+            throw new ApiError(422, $messages[0] ?? '', $messages);
+        }
+
+        return $data;
+    }
+
+    protected function store(Table $table, array $data, User $user): int
+    {
+        $now  = Factory::getDate()->toSql();
+        $data = ['modified' => $now, 'modified_by' => (int) $user->id] + $data;
+
+        if (isset($data['params']) && \is_array($data['params'])) {
+            $data['params'] = json_encode($data['params'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        }
+
+        if (!(int) $table->id) {
+            $data += ['created' => $now, 'created_by' => (int) $user->id];
+        }
+
+        if (!$table->bind($data) || !$table->check() || !$table->store()) {
+            throw new \RuntimeException($table->getError() ?: 'Could not save');
+        }
+
+        $this->structure()->reset();
+
+        return (int) $table->id;
+    }
+
+    /** The row with this id, a new one for id 0, or a 404. */
+    protected function row(string $table, int $id): Table
+    {
+        $row = $this->table($table);
+
+        if ($id > 0 && !$row->load($id)) {
+            throw new ApiError(404, Text::_('COM_JOOMCCK_ERROR_NOT_FOUND'));
+        }
+
+        return $row;
+    }
+
+    /** A free alias made from the wanted one, or from the title. */
+    protected function alias(string $table, string $wanted, string $title, int $id): string
+    {
+        $base  = mb_substr(ApplicationHelper::stringURLSafe($wanted !== '' ? $wanted : $title), 0, 180);
+        $base  = trim($base, '-') !== '' ? $base : Factory::getDate()->format('YmdHis');
+        $alias = $base;
+
+        for ($i = 2; $this->taken($table, $alias, $id); $i++) {
+            $alias = $base . '-' . $i;
+        }
+
+        return $alias;
+    }
+
+    private function taken(string $table, string $alias, int $id): bool
+    {
+        $query = Sql::query($this->db)
+            ->select('COUNT(*)')
+            ->from($this->db->quoteName($table))
+            ->where($this->db->quoteName('alias') . ' = :alias')
+            ->where($this->db->quoteName('id') . ' <> :id')
+            ->bind(':alias', $alias)
+            ->bind(':id', $id, ParameterType::INTEGER);
+
+        return (int) $this->db->setQuery($query)->loadResult() > 0;
+    }
+}

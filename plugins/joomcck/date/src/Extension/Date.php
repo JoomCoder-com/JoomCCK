@@ -1,0 +1,101 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+namespace JoomCoder\Plugin\Joomcck\Date\Extension;
+
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldPlugin;
+use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
+use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
+
+\defined('_JEXEC') or die;
+
+/** A day is stored as it is. A moment is stored in UTC and shown in the visitor's time zone. */
+final class Date extends FieldPlugin
+{
+    private const STORED = 'Y-m-d H:i:s';
+
+    public function icon(): string
+    {
+        return 'calendar';
+    }
+
+    public function storage(): Storage
+    {
+        return Storage::Date;
+    }
+
+    public function input(FieldDefinition $field): array
+    {
+        return [
+            'type'           => 'nativedate',
+            'addfieldprefix' => 'JoomCoder\\Component\\Joomcck\\Administrator\\Field',
+            'showtime'       => $this->hasTime($field) ? 'true' : 'false',
+        ];
+    }
+
+    public function normalise(mixed $raw, FieldDefinition $field): array
+    {
+        return array_map(function (string $value) use ($field) {
+            $format = $this->hasTime($field) ? 'Y-m-d\TH:i' : 'Y-m-d';
+            $text   = $this->hasTime($field) ? substr($value, 0, 16) : $value;
+            $date   = \DateTimeImmutable::createFromFormat('!' . $format, $text, $this->zone($field));
+
+            // createFromFormat() turns 31 February into 3 March; that is a typing mistake, not a date.
+            return $date && $date->format($format) === $text
+                ? $date->setTimezone(new \DateTimeZone('UTC'))->format(self::STORED)
+                : 'invalid';
+        }, parent::normalise($raw, $field));
+    }
+
+    public function validate(array $values, FieldDefinition $field): ?string
+    {
+        return $values[0] === 'invalid' ? Text::_('PLG_JOOMCCK_DATE_INVALID') : null;
+    }
+
+    public function toForm(array $values, FieldDefinition $field): mixed
+    {
+        if ($values === []) {
+            return '';
+        }
+
+        return (new \DateTimeImmutable($values[0], new \DateTimeZone('UTC')))
+            ->setTimezone($this->zone($field))
+            ->format($this->hasTime($field) ? 'Y-m-d\TH:i' : 'Y-m-d');
+    }
+
+    public function display(array $values, FieldDefinition $field): array
+    {
+        return array_map(fn (string $value) => $this->hasTime($field)
+            ? HTMLHelper::_('date', $value, Text::_('DATE_FORMAT_LC2'))
+            : HTMLHelper::_('date', $value, Text::_('DATE_FORMAT_LC3'), null), $values);
+    }
+
+    public function filterKind(FieldDefinition $field): string
+    {
+        return 'range';
+    }
+
+    private function hasTime(FieldDefinition $field): bool
+    {
+        return (int) $field->params->get('time', 0) === 1;
+    }
+
+    private function zone(FieldDefinition $field): \DateTimeZone
+    {
+        if (!$this->hasTime($field)) {
+            return new \DateTimeZone('UTC');
+        }
+
+        $app  = $this->getApplication();
+        $site = (string) $app->get('offset', 'UTC');
+
+        return new \DateTimeZone((string) ($app->getIdentity()?->getParam('timezone', $site) ?: $site));
+    }
+}

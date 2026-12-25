@@ -1,47 +1,29 @@
-<?xml version="1.0" encoding="UTF-8" ?>
-<extension type="package" version="3.4" method="upgrade">
-    <name>JoomCCK</name>
-    <packagename>joomcck</packagename>
-    <version>##VERSION##</version>
-    <url>https://www.joomcoder.com</url>
-    <creationDate>27/03/2023</creationDate>
-    <copyright>(C) 2012 - 2023 JoomCoder. All rights reserved.</copyright>
-    <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-    <authorEmail>support@joomcoder.com</authorEmail>
-    <authorUrl>https://www.joomcoder.com</authorUrl>
-    <author>JoomCoder</author>
-    <packager>JoomCCK</packager>
-    <packagerurl>https://www.joomcoder.com</packagerurl>
-    <description>JoomCCK Full package</description>
-    <scriptfile>pkg_joomcck.script.php</scriptfile>
-    <blockChildUninstall>true</blockChildUninstall>
-    <files>
-
-        <!-- install libraries -->
-        <file type="library" id="mint">libraries/mint</file>
-
-        <!-- Install components -->
-        <file type="component" id="com_joomcck">components/com_joomcck</file>
-
-        <!-- Install plugins -->
-        <folder enable="1" type="plugin" id="joomcck" group="system">plugins/plg_system_joomcck</folder>
-        <folder enable="1" type="plugin" id="content_glossary" group="content">plugins/plg_content_glossary</folder>
-        <folder enable="1" type="plugin" id="content_joomcck" group="content">plugins/plg_content_joomcck</folder>
-        <folder enable="1" type="plugin" id="finder_joomcck" group="finder">plugins/plg_finder_joomcck</folder>
-        <folder enable="0" type="plugin" id="search_joomcck" group="search">plugins/plg_search_joomcck</folder>
-
-        <!-- Install modules -->
-        <file type="module" id="mod_joomcck_category" client="site">modules/mod_joomcck_category</file>
-        <file type="module" id="mod_joomcck_filters" client="site">modules/mod_joomcck_filters</file>
-        <file type="module" id="mod_joomcck_records" client="site">modules/mod_joomcck_records</file>
-        <file type="module" id="mod_joomcck_submitbutton" client="site">modules/mod_joomcck_submitbutton</file>
-        <file type="module" id="mod_joomcck_tagcloud" client="site">modules/mod_joomcck_tagcloud</file>
-    </files>
-
-    <updateservers>
-        <server type="extension" priority="1" name="JoomCCK Update">
-            <![CDATA[https://raw.githubusercontent.com/JoomCoder-com/JoomCCK/main/update.xml]]>
-        </server>
-    </updateservers>
-
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="package" method="upgrade">
+	<name>pkg_joomcck</name>
+	<packagename>joomcck</packagename>
+	<author>JoomCoder</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2012 JoomCoder</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorEmail>support@joomcoder.com</authorEmail>
+	<authorUrl>https://www.joomcoder.com</authorUrl>
+	<version>##VERSION##</version>
+	<description>PKG_JOOMCCK_XML_DESCRIPTION</description>
+	<scriptfile>script.php</scriptfile>
+	<blockChildUninstall>true</blockChildUninstall>
+	<files folder="packages">
+		<file type="component" id="com_joomcck">com_joomcck.zip</file>
+		<file type="plugin" group="joomcck" id="boolean">plg_joomcck_boolean.zip</file>
+		<file type="plugin" group="joomcck" id="date">plg_joomcck_date.zip</file>
+		<file type="plugin" group="joomcck" id="email">plg_joomcck_email.zip</file>
+		<file type="plugin" group="joomcck" id="number">plg_joomcck_number.zip</file>
+		<file type="plugin" group="joomcck" id="select">plg_joomcck_select.zip</file>
+		<file type="plugin" group="joomcck" id="text">plg_joomcck_text.zip</file>
+		<file type="plugin" group="joomcck" id="textarea">plg_joomcck_textarea.zip</file>
+		<file type="plugin" group="joomcck" id="url">plg_joomcck_url.zip</file>
+	</files>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/pkg_joomcck.sys.ini</language>
+	</languages>
 </extension>

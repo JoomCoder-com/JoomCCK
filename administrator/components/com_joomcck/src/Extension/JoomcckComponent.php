@@ -1,0 +1,80 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+namespace JoomCoder\Component\Joomcck\Administrator\Extension;
+
+use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
+use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
+use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
+use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
+use Joomla\CMS\Component\Router\RouterServiceInterface;
+use Joomla\CMS\Component\Router\RouterServiceTrait;
+use Joomla\CMS\Extension\MVCComponent;
+use Joomla\DI\Container;
+
+\defined('_JEXEC') or die;
+
+/**
+ * The component, and the public PHP API of JoomCCK:
+ * Factory::getApplication()->bootComponent('com_joomcck')->finder()->search(...)
+ */
+final class JoomcckComponent extends MVCComponent implements RouterServiceInterface
+{
+    use RouterServiceTrait;
+
+    private Container $services;
+
+    public function setServices(Container $services): void
+    {
+        $this->services = $services;
+    }
+
+    public function policy(): Policy
+    {
+        return $this->services->get(Policy::class);
+    }
+
+    public function structure(): StructureRepository
+    {
+        return $this->services->get(StructureRepository::class);
+    }
+
+    public function fields(): FieldRegistry
+    {
+        return $this->services->get(FieldRegistry::class);
+    }
+
+    public function finder(): RecordFinder
+    {
+        return $this->services->get(RecordFinder::class);
+    }
+
+    public function saver(): RecordSaver
+    {
+        return $this->services->get(RecordSaver::class);
+    }
+
+    public function recordForms(): RecordFormBuilder
+    {
+        return $this->services->get(RecordFormBuilder::class);
+    }
+
+    public function layouts(): LayoutRenderer
+    {
+        return $this->services->get(LayoutRenderer::class);
+    }
+
+    public function api(): Kernel
+    {
+        return $this->services->get(Kernel::class);
+    }
+}

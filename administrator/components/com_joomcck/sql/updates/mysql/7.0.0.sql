@@ -1,0 +1,1 @@
+-- First schema of the 7.x line; see install.mysql.sql.

@@ -1,78 +1,40 @@
-<?xml version="1.0" encoding="utf-8"?>
-<extension type="component" version="3.0" method="upgrade">
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="component" method="upgrade">
 	<name>com_joomcck</name>
 	<author>JoomCoder</author>
-	<creationDate>21/09/2023</creationDate>
-	<copyright><![CDATA[ (c) 2013-2023 JoomCoder]]></copyright>
-	<license>GNU/GPL http://www.gnu.org/copyleft/gpl.html</license>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2012 JoomCoder</copyright>
+	<license>GNU General Public License version 2 or later</license>
 	<authorEmail>support@joomcoder.com</authorEmail>
 	<authorUrl>https://www.joomcoder.com</authorUrl>
 	<version>##VERSION##</version>
-	<scriptfile>install.php</scriptfile>
-	<install>
-		<sql>
-			<file driver="mysql" charset="utf8">sql/update.utf8.v.ip2c.sql</file>
-		</sql>
-	</install>
-	<update>
-		<schemas>
-			<schemapath type="mysql">sql/updates/mysql</schemapath>
-		</schemas>
-	</update>
-	<media destination="com_joomcck" folder="media">
-		<folder>css</folder>
-		<folder>icons</folder>
-		<folder>img</folder>
-		<folder>js</folder>
-		<folder>vendors</folder>
-		<filename>blank.png</filename>
-		<filename>joomla.asset.json</filename>
-	</media>
-
+	<description>COM_JOOMCCK_XML_DESCRIPTION</description>
+	<namespace path="src">JoomCoder\Component\Joomcck</namespace>
+	<install><sql><file driver="mysql" charset="utf8">sql/install.mysql.sql</file></sql></install>
+	<uninstall><sql><file driver="mysql" charset="utf8">sql/uninstall.mysql.sql</file></sql></uninstall>
+	<update><schemas><schemapath type="mysql">sql/updates/mysql</schemapath></schemas></update>
 	<files folder="site">
-		<filename>api.php</filename>
-		<filename>joomcck.php</filename>
-		<filename>controller.php</filename>
-		<filename>index.html</filename>
-		<filename>router.php</filename>
-		<folder>configs/</folder>
-		<folder>fields</folder>
-		<folder>controllers/</folder>
-		<folder>images/</folder>
-		<folder>layouts/</folder>
-		<folder>library/</folder>
-		<folder>libraries</folder>
-		<folder>models/</folder>
-		<folder>routers/</folder>
-		<folder>tables/</folder>
-		<folder>views/</folder>
+		<folder>language</folder>
+		<folder>layouts</folder>
 		<folder>src</folder>
+		<folder>tmpl</folder>
 	</files>
-	<languages folder="site">
-		<language tag="en-GB">language/en-GB/com_joomcck.ini</language>
-	</languages>
+	<media folder="media" destination="com_joomcck">
+		<filename>joomla.asset.json</filename>
+		<folder>css</folder>
+		<folder>js</folder>
+	</media>
 	<administration>
-		<menu link="option=com_joomcck&amp;view=start">com_joomcck</menu>
-		<submenu>
-			<menu link="option=com_joomcck&amp;view=start">Start</menu>
-			<menu link="option=com_config&amp;view=component&amp;component=com_joomcck">Configuration</menu>
-			<menu link="option=com_config&amp;view=component&amp;component=com_joomcck">About Us</menu>
-		</submenu>
+		<menu img="class:cubes">COM_JOOMCCK</menu>
 		<files folder="admin">
 			<filename>access.xml</filename>
-			<filename>joomcck.php</filename>
-			<filename>controller.php</filename>
-			<filename>index.html</filename>
 			<filename>config.xml</filename>
-			<folder>images</folder>
+			<folder>forms</folder>
+			<folder>language</folder>
+			<folder>services</folder>
 			<folder>sql</folder>
-			<folder>library</folder>
-			<folder>views</folder>
+			<folder>src</folder>
+			<folder>tmpl</folder>
 		</files>
-		<languages folder="admin">
-			<language tag="en-GB">language/en-GB/com_joomcck.sys.ini</language>
-		</languages>
 	</administration>
-
-
 </extension>
