@@ -62,12 +62,12 @@ defined('_JEXEC') || die();
 <style>
     #fileupload {
         position: absolute;
-        top: 0;
-        right: 0;
+        inset: 0;
+        width: 100%;
+        height: 100%;
         margin: 0;
         opacity: 0;
-        filter: alpha(opacity=0);
-        transform: translate(-300px, 0) scale(4);
+        cursor: pointer;
     }
     .progress {
         background-color: #e9ecef;
@@ -147,7 +147,7 @@ defined('_JEXEC') || die();
         var $parseLabel = $('#parse-label');
 
         $('#fileupload').fileupload({
-            url: '<?php echo \Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&task=import.upload&tmpl=component', false); ?>',
+            url: '<?php echo \Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&task=import.upload&tmpl=component&key=' . $jsoncode . '&' . \Joomla\CMS\Session\Session::getFormToken() . '=1', false); ?>',
             dataType: 'json',
             maxChunkSize: 2000000,
             multipart: true,
@@ -179,23 +179,30 @@ defined('_JEXEC') || die();
                         $formFields.slideDown('fast');
                         return;
                     }
+                    $parseWrap.removeClass('d-none');
+                    $parseBar.addClass('progress-bar-animated').css('width', '100%');
                     $.ajax({
-                        url: '<?php echo \Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&task=import.analize&tmpl=component&json=' . $jsoncode, false); ?>&file=' + file.name,
+                        url: '<?php echo \Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&task=import.analize&tmpl=component&key=' . $jsoncode . '&' . \Joomla\CMS\Session\Session::getFormToken() . '=1', false); ?>',
+                        data: {delimiter: $('select[name="delimiter"]').val()},
                         dataType: 'json',
-                        type: 'POST',
-                        beforeSend: function () {
-                            $parseWrap.removeClass('d-none');
-                            $parseBar.addClass('progress-bar-animated');
-                            setTimeout(function () {
-                                updatebar('<?php echo $jsoncode ?>');
-                            }, 200);
-                        }
+                        type: 'POST'
                     }).done(function (data) {
+                        if (data.error) {
+                            parseFailed(data.error);
+                            return;
+                        }
+                        $parseBar.removeClass('progress-bar-animated').addClass('bg-success');
+                        $parseLabel.text('<?php echo \Joomla\CMS\Language\Text::_('CIMPORTANYLIZEFINISH', true) ?>');
+                        $('#next-step').removeAttr('disabled');
+                    }).fail(function () {
+                        parseFailed('<?php echo \Joomla\CMS\Language\Text::_('CIMPORTANYLIZEFAIL', true) ?>');
                     });
                     return false;
                 });
             },
             fail: function () {
+                $uploadBar.removeClass('progress-bar-animated').addClass('bg-danger');
+                $uploadLabel.text('<?php echo \Joomla\CMS\Language\Text::_('CIMPORTUPLOADFAIL', true) ?>');
                 // Show form fields again on upload failure
                 $formFields.slideDown('fast');
             },
@@ -207,29 +214,10 @@ defined('_JEXEC') || die();
             }
         });
 
-        function updatebar(name) {
-            $.getJSON('<?php echo \Joomla\CMS\Uri\Uri::root(); ?>tmp/' + name + '.json', {dataType: 'json'}, function (data) {
-                if (data.error) {
-                    $parseBar.removeClass('progress-bar-animated').addClass('bg-danger').css('width', '100%');
-                    $parseLabel.text(data.error);
-                    // Show form fields again on parse error
-                    $formFields.slideDown('fast');
-                } else if (data.status < 100) {
-                    $parseBar.css('width', data.status + '%');
-                    $parseLabel.text(data.msg + ' ' + data.status + '%');
-                    setTimeout(function () {
-                        updatebar(name);
-                    }, 200);
-                } else if (data.status >= 100) {
-                    $parseBar.removeClass('progress-bar-animated').addClass('bg-success').css('width', '100%');
-                    $parseLabel.text('<?php echo \Joomla\CMS\Language\Text::_('CIMPORTANYLIZEFINISH') ?>');
-                    $('#next-step').removeAttr('disabled');
-                }
-            }).fail(function () {
-                setTimeout(function () {
-                    updatebar(name);
-                }, 200);
-            });
+        function parseFailed(message) {
+            $parseBar.removeClass('progress-bar-animated').addClass('bg-danger');
+            $parseLabel.text(message);
+            $formFields.slideDown('fast');
         }
 
         // Dynamic type filtering based on section selection

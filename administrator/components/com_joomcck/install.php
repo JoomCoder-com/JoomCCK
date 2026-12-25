@@ -66,6 +66,10 @@ class com_joomcckInstallerScript
             $this->_migrateFieldAliases();
         }
 
+        if (version_compare($this->currentVersion, '6.4.10', '<')) {
+            $this->_deleteImportFiles();
+        }
+
         //$this->_joomcck();
         $this->_createLink();
 
@@ -91,6 +95,26 @@ class com_joomcckInstallerScript
             foreach (glob($folder . '/unpack_first_*.zip') ?: [] as $file) {
                 @unlink($file);
             }
+        }
+    }
+
+    /**
+     * Files of finished imports that versions before 6.4.10 left in the tmp folder.
+     */
+    private function _deleteImportFiles()
+    {
+        foreach (['import_uploads', 'import_extract'] as $folder) {
+            try {
+                if (is_dir(JPATH_ROOT . '/tmp/' . $folder)) {
+                    \Joomla\Filesystem\Folder::delete(JPATH_ROOT . '/tmp/' . $folder);
+                }
+            } catch (\Exception $e) {
+                \Joomla\CMS\Factory::getApplication()->enqueueMessage($e->getMessage(), 'warning');
+            }
+        }
+
+        foreach (preg_grep('~/\d{10}\.json$~', glob(JPATH_ROOT . '/tmp/*.json') ?: []) as $file) {
+            @unlink($file);
         }
     }
 

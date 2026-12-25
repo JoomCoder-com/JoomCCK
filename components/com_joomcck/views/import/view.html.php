@@ -132,15 +132,18 @@ class JoomcckViewImport extends MViewBase
 				$db->setQuery("SELECT COUNT(*) FROM #__js_res_import_rows WHERE `import` = " . $db->quote($import_key));
 				$this->total_rows = $db->loadResult();
 
-				// Get mapped fields (fields that have a column assigned)
+				// Get mapped fields (fields that have a column assigned). A field stores the name of its column, or a list
+				// of settings with one or more columns in it.
+				$heads = \Joomla\CMS\Factory::getSession()->get('headers', array(), 'import');
 				$this->fields = MModelBase::getInstance('Fields', 'JoomcckModel')->getFormFields($type->id);
 				$this->mapped_fields = array();
 				foreach($this->fields as $field)
 				{
-					$fname = $this->preset->params->get('field.' . $field->id . '.fname', '');
-					if($fname && $fname != '0')
+					$settings = array_diff_key((array) $this->preset->params->get('field.' . $field->id), array('path' => 0, 'separator' => 0));
+					$columns  = array_intersect(array_filter($settings, 'is_scalar'), $heads);
+					if($columns)
 					{
-						$this->mapped_fields[] = $field;
+						$this->mapped_fields[] = array('label' => $field->label, 'columns' => $columns);
 					}
 				}
 
@@ -162,13 +165,7 @@ class JoomcckViewImport extends MViewBase
 		$this->type = $type;
 		$this->heads = \Joomla\CMS\Factory::getSession()->get('headers', array(), 'import');
 		$this->fields = MModelBase::getInstance('Fields', 'JoomcckModel')->getFormFields($type->id);
-		$this->item = $this->get('Preset');
-
-		if (!$this->item)
-		{
-			$this->item = new stdClass();
-			$this->item->params = new \Joomla\Registry\Registry();
-		}
+		$this->_loadPreset();
 
 		parent::display($tpl);
 		\Joomla\CMS\Factory::getApplication()->close();
@@ -178,7 +175,7 @@ class JoomcckViewImport extends MViewBase
 		$app = \Joomla\CMS\Factory::getApplication();
 		
 		$db = \Joomla\CMS\Factory::getDbo();
-		$sql = "SELECT `text` FROM #__js_res_import_rows WHERE `import` = " . \Joomla\CMS\Factory::getSession()->get('key', 0, 'import');
+		$sql = "SELECT `text` FROM #__js_res_import_rows WHERE `import` = " . (int) \Joomla\CMS\Factory::getSession()->get('key', 0, 'import');
 		$db->setQuery($sql);
 		$list = $db->loadColumn();
 		
@@ -215,9 +212,21 @@ class JoomcckViewImport extends MViewBase
 			$this->usercat = $db->loadObjectList();
 		}
 
-		$this->item = $this->get('Preset');
+		$this->_loadPreset();
 		parent::display($tpl);
 		\Joomla\CMS\Factory::getApplication()->close();
+	}
+
+	private function _loadPreset()
+	{
+		$this->item = $this->get('Preset');
+
+		// New import settings
+		if (!$this->item)
+		{
+			$this->item = new stdClass();
+			$this->item->params = new \Joomla\Registry\Registry();
+		}
 	}
 
 	public function fieldlist($name, $default)

@@ -574,19 +574,25 @@ class CFormField extends \Joomla\CMS\Form\FormField{
 
 		$file = basename($file);
 
-		$path =ltrim($path, '/');
-		$path = JPATH_ROOT . '/' . $path;
+		// Files that came in the same archive as the data go first
+		$paths = array(
+			\Joomla\CMS\Factory::getSession()->get('media', NULL, 'import'),
+			JPATH_ROOT . '/' . ltrim((string) $path, '/')
+		);
 
-		if(!array_key_exists($path, $lists))
+		foreach(array_filter($paths) AS $path)
 		{
-			$lists[$path] = \Joomla\Filesystem\Folder::files($path, '.', true, true);
-		}
-
-		foreach($lists[$path] AS $f)
-		{
-			if(basename($f) == $file)
+			if(!array_key_exists($path, $lists))
 			{
-				return $f;
+				$lists[$path] = is_dir($path) ? \Joomla\Filesystem\Folder::files($path, '.', true, true) : array();
+			}
+
+			foreach($lists[$path] AS $f)
+			{
+				if(basename($f) == $file)
+				{
+					return $f;
+				}
 			}
 		}
 

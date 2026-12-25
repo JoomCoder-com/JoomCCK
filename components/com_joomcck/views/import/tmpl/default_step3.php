@@ -85,8 +85,8 @@ defined('_JEXEC') or die();
 						<?php if($this->preset->params->get('field.category')): ?>
 						<th><?php echo \Joomla\CMS\Language\Text::_('CCATEGORY'); ?></th>
 						<?php endif; ?>
-						<?php foreach($this->mapped_fields as $field): ?>
-						<th><?php echo htmlspecialchars($field->label); ?></th>
+						<?php foreach($this->mapped_fields as $mapped): ?>
+						<th><?php echo htmlspecialchars($mapped['label']); ?></th>
 						<?php endforeach; ?>
 					</tr>
 				</thead>
@@ -104,8 +104,7 @@ defined('_JEXEC') or die();
 						<td>
 							<?php
 							$title_field = $this->preset->params->get('field.title');
-							$title = $row->get($title_field, '');
-							echo htmlspecialchars(mb_substr($title, 0, 50)) . (mb_strlen($title) > 50 ? '...' : '');
+							echo htmlspecialchars($row->get($title_field, ''));
 							?>
 						</td>
 						<?php endif; ?>
@@ -117,17 +116,11 @@ defined('_JEXEC') or die();
 							?>
 						</td>
 						<?php endif; ?>
-						<?php foreach($this->mapped_fields as $field): ?>
+						<?php foreach($this->mapped_fields as $mapped): ?>
 						<td>
-							<?php
-							$field_col = $this->preset->params->get('field.' . $field->id . '.fname', '');
-							$value = $field_col ? $row->get($field_col, '') : '';
-							if(is_string($value)) {
-								echo htmlspecialchars(mb_substr($value, 0, 50)) . (mb_strlen($value) > 50 ? '...' : '');
-							} else {
-								echo '-';
-							}
-							?>
+							<?php foreach($mapped['columns'] as $column): ?>
+								<div style="max-height: 10rem; overflow: auto; white-space: pre-wrap;"><?php echo htmlspecialchars($row->get($column, '')); ?></div>
+							<?php endforeach; ?>
 						</td>
 						<?php endforeach; ?>
 					</tr>
@@ -152,4 +145,5 @@ defined('_JEXEC') or die();
 	<input type="hidden" name="preset" value="<?php echo $this->preset->id; ?>">
 	<input type="hidden" name="type_id" value="<?php echo $this->input->get('type_id'); ?>">
 	<input type="hidden" name="section_id" value="<?php echo $this->input->get('section_id'); ?>">
+	<?php echo \Joomla\CMS\HTML\HTMLHelper::_('form.token'); ?>
 </form>

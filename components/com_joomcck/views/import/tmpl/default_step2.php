@@ -45,6 +45,7 @@ defined('_JEXEC') or die();
 	<input type="hidden" name="type_id" value="<?php echo $this->input->get('type_id'); ?>">
 	<input type="hidden" name="section_id" value="<?php echo $this->input->get('section_id'); ?>">
 	<input type="hidden" name="key" value="<?php echo $this->input->get('key'); ?>">
+	<?php echo \Joomla\CMS\HTML\HTMLHelper::_('form.token'); ?>
 </form>
 <script>
 	(function($) {

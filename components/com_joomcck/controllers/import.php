@@ -9,12 +9,22 @@
  */
 
 use Joomla\CMS\Factory;
+use Joomla\Filesystem\Folder;
 use Joomla\Registry\Registry;
 
 defined('_JEXEC') or die();
 jimport('mint.mvc.controller.admin');
 class JoomcckControllerImport extends MControllerAdmin
 {
+	private const DELIMITERS = array(',', ';', "\t", '|');
+
+	private $key;
+
+	private $dir;
+
+	private $db;
+
+	private $heads = array();
 
 	public function __construct($config = array())
 	{
@@ -93,6 +103,9 @@ class JoomcckControllerImport extends MControllerAdmin
 			$fields_model = new JoomcckModelFields();
 			$record_table = \Joomla\CMS\Table\Table::getInstance('Record', 'JoomcckTable');
 			$cat_table    = \Joomla\CMS\Table\Table::getInstance('Record_category', 'JoomcckTable');
+
+			// Without the default values of the columns the first new record can't be saved.
+			$record_table->reset();
 
 			$stat = array(
 				'new' => 0,
@@ -191,7 +204,7 @@ class JoomcckControllerImport extends MControllerAdmin
 				if($row->get($params->get('field.ctime')) || $isNew) $data['ctime']   = \Joomla\CMS\Date\Date::getInstance($row->get($params->get('field.ctime', 'now')))->toSql();
 				if($row->get($params->get('field.mtime')) || $isNew) $data['mtime']   = \Joomla\CMS\Date\Date::getInstance($row->get($params->get('field.mtime', 'now')))->toSql();
 				if($row->get($params->get('field.user_id')) || $isNew) $data['user_id'] = $row->get($params->get('field.user_id'), \Joomla\CMS\Factory::getApplication()->getIdentity()->get('id'));
-				if($row->get($params->get('field.access')) || $isNew) $data['access']  = $row->get($params->get('field.access'));
+				if($row->get($params->get('field.access')) || $isNew) $data['access']  = $row->get($params->get('field.access')) ?: $this->_get_access($type, $catid);
 				if($row->get($params->get('field.extime')) || $isNew) $data['extime']  = $row->get($params->get('field.extime'));
 
 				$record_table->bind($data);
@@ -203,7 +216,7 @@ class JoomcckControllerImport extends MControllerAdmin
 				}
 
 				$record_table->fields = json_encode($record_fields);
-				$record_table->store();
+				$this->_store($record_table);
 
 				$crossids[$id_original] = $record_table->id;
 
@@ -257,7 +270,7 @@ class JoomcckControllerImport extends MControllerAdmin
 				}
 
 				$record_table->fields = json_encode($record_fields);
-				$record_table->store();
+				$this->_store($record_table);
 				$record_table->reset();
 				$record_table->id = NULL;
 			}
@@ -265,13 +278,18 @@ class JoomcckControllerImport extends MControllerAdmin
 			$imports->crossids = json_encode($crossids);
 			$imports->store();
 
+			$media = \Joomla\CMS\Factory::getSession()->get('media', NULL, 'import');
+			if($media && is_dir($media))
+			{
+				Folder::delete($media);
+			}
+
 
 			// REINDEX ----------------------
 			// ==============================
 
-			$crossids[] = 0;
-			$crossids = \Joomla\Utilities\ArrayHelper::toInteger($crossids);
-			$sql = "SELECT id, fields, title, type_id, section_id, user_id FROM #__js_res_record WHERE id IN(" . implode(',', $crossids) . ")";
+			$record_ids = \Joomla\Utilities\ArrayHelper::toInteger(array_merge(array(0), array_values($crossids)));
+			$sql = "SELECT id, fields, title, type_id, section_id, user_id FROM #__js_res_record WHERE id IN(" . implode(',', $record_ids) . ")";
 			$db->setQuery($sql);
 			$list = $db->loadObjectList();
 
@@ -355,6 +373,13 @@ class JoomcckControllerImport extends MControllerAdmin
 		catch(Exception $e)
 		{
 			Factory::getApplication()->enqueueMessage( $e->getMessage(), 'warning');
+
+			// Remember the records that were imported before the error, or the next try creates them again.
+			if(!empty($crossids))
+			{
+				$imports->crossids = json_encode($crossids);
+				$imports->store();
+			}
 		}
 
 		// Add extra statistics
@@ -365,6 +390,29 @@ class JoomcckControllerImport extends MControllerAdmin
 
 		\Joomla\CMS\Factory::getSession()->set('importstat', $stat);
 		\Joomla\CMS\Factory::getApplication()->redirect(\Joomla\CMS\Router\Route::_('index.php?option=com_joomcck&view=import&step=4&section_id=' . $imports->section_id, FALSE));
+	}
+
+	private function _store($record)
+	{
+		if(!$record->store())
+		{
+			throw new Exception($record->title . ': ' . $record->getError());
+		}
+	}
+
+	/**
+	 * Who can see a new record: same rule as for a record submitted with the form.
+	 */
+	private function _get_access($type, $catid)
+	{
+		$category = $catid ? ItemsStore::getCategory((int) $catid) : NULL;
+
+		if($category && (new Registry($category->params))->get('access_level'))
+		{
+			return $category->access;
+		}
+
+		return $type->params->get('submission.access', 1);
 	}
 
 	private function _get_cat($id)
@@ -391,96 +439,73 @@ class JoomcckControllerImport extends MControllerAdmin
 	{
 		\Joomla\CMS\Session\Session::checkToken('request') or jexit(\Joomla\CMS\Language\Text::_('JINVALID_TOKEN'));
 
-		$this->key = $this->input->get('json');
-		$file      = $this->input->getString('file');
+		if(function_exists('set_time_limit'))
+		{
+			set_time_limit(0);
+		}
 
-		$ext        = pathinfo($file,PATHINFO_EXTENSION);
-		$this->json = JPATH_ROOT . '/tmp/' . $this->key . '.json';
+		$this->key = $this->input->getInt('key');
+		$this->dir = $this->_folder('import_uploads', $this->key);
+		$media     = NULL;
 
-		$upload = JPATH_ROOT . '/tmp/import_uploads/' . urldecode($file);
-
-		if(!is_file($upload))
+		$files = is_dir($this->dir) ? Folder::files($this->dir, '(?i)\.(zip|csv|json)$', FALSE, TRUE) : array();
+		if(!$files)
 		{
 			$this->_error('CIMPORTCANNOTFINDFILE');
 		}
 
-		if(!in_array($ext,
-			array(
-				'zip',
-				'csv',
-				'json'
-			))
-		)
+		$upload = end($files);
+
+		if(strtolower(pathinfo($upload, PATHINFO_EXTENSION)) == 'zip')
 		{
-			$this->_error('CIMPORTWRONGEXT');
-		}
+			$media = $this->_folder('import_extract', $this->key);
 
-		if($ext == 'zip')
-		{
-			$this->_msg(10, 'CIMPORTEXTRCT');
-
-			$dir       = JPATH_ROOT . '/tmp/import_extract/' . $this->key;
-			$this->dir = $dir;
-
-			if(!is_dir($dir))
+			if(!is_dir($media))
 			{
-				\Joomla\Filesystem\Folder::create($dir);
+				Folder::create($media);
 			}
 
 			try
 			{
-				$extracted = (new \Joomla\Archive\Archive(['tmp_path' => \Joomla\CMS\Factory::getApplication()->get('tmp_path')]))->extract($upload, $dir);
+				$extracted = (new \Joomla\Archive\Archive(['tmp_path' => Factory::getApplication()->get('tmp_path')]))->extract($upload, $media);
 			}
 			catch(\Exception $e)
 			{
 				$extracted = FALSE;
 			}
 
-			if(!$extracted)
-			{
-				$this->_error('CIMPORTCANNOTEXTRACT');
-			}
+			$files = $extracted ? Folder::files($media, '(?i)\.(csv|json)$', TRUE, TRUE) : array();
 
-			$files = \Joomla\Filesystem\Folder::files($dir, '\.(csv|json)$', TRUE, TRUE);
-			if(count($files) == 0)
+			if(count($files) != 1)
 			{
-				$this->_error('CIMPORTNOFOUND');
-			}
-			if(count($files) > 1)
-			{
-				$this->_error('CIMPORTMORETHANONE');
+				Folder::delete($media);
+				$this->_error(!$extracted ? 'CIMPORTCANNOTEXTRACT' : ($files ? 'CIMPORTMORETHANONE' : 'CIMPORTNOFOUND'));
 			}
 
 			$upload = $files[0];
 		}
 
-		$this->_msg(20, 'CIMPORTPARCE');
-		if(!is_file($upload))
-		{
-			$this->_error('CIMPORTCANNOTFINDFILE');
-		}
-
 		$this->db    = \Joomla\CMS\Factory::getDbo();
 		$this->heads = array();
 
-		$this->db->setQuery("DELETE FROM `#__js_res_import_rows` WHERE `ctime` < NOW() - INTERVAL 1 DAY OR `import` = " . $this->db->quote($this->key));
+		$this->db->setQuery("DELETE FROM `#__js_res_import_rows` WHERE `ctime` < NOW() - INTERVAL 1 DAY OR `import` = " . $this->key);
 		$this->db->execute();
 
-		$ext = strtolower(pathinfo($upload,PATHINFO_EXTENSION));
-		if($ext == 'csv')
+		if(strtolower(pathinfo($upload, PATHINFO_EXTENSION)) == 'csv')
 		{
-			$delimiter = $this->input->get('delimiter', 'auto');
-			if ($delimiter === 'auto')
-			{
-				$delimiter = $this->_detect_delimiter($upload);
-			}
-			$this->_load_csv($upload, $delimiter);
+			$delimiter = $this->input->post->get('delimiter', 'auto', 'raw');
+			$this->_load_csv($upload, in_array($delimiter, self::DELIMITERS, TRUE) ? $delimiter : $this->_detect_delimiter($upload));
 		}
-		elseif($ext == 'json')
+		else
 		{
 			$this->_load_json($upload);
-        }
-        
+		}
+
+		if(!$this->heads)
+		{
+			$this->_error('CIMPORTROWSARENOTFOUND');
+		}
+
 		foreach($this->heads AS $h)
 		{
 			if(strpos($h, '.') !== FALSE)
@@ -489,29 +514,60 @@ class JoomcckControllerImport extends MControllerAdmin
 			}
 		}
 
-		\Joomla\CMS\Factory::getSession()->set('headers', $this->heads, 'import');
-		\Joomla\CMS\Factory::getSession()->set('key', $this->key, 'import');
+		// The rows are in the database now. Only the media files of an archive are still needed.
+		Folder::delete($this->dir);
+		if($media)
+		{
+			\Joomla\Filesystem\File::delete($upload);
+		}
 
-		$this->_msg(100, 'CIMPORTPARCE');
+		$session = \Joomla\CMS\Factory::getSession();
+		$session->set('headers', $this->heads, 'import');
+		$session->set('key', $this->key, 'import');
+		$session->set('media', $media, 'import');
 
-		\Joomla\CMS\Factory::getApplication()->close();
+		$this->_answer(array('success' => TRUE));
 	}
 
 	private function _load_json($file)
 	{
-		$body = json_decode(file_get_contents($file));
-		foreach($body AS $row)
+		$data = json_decode(preg_replace('/^\xEF\xBB\xBF/', '', file_get_contents($file)), TRUE);
+
+		if(!is_array($data))
 		{
-			$this->_row(json_decode(json_encode($row), TRUE));
+			$this->_error('CIMPORTWRONGJSON');
+		}
+
+		if(isset($data['records']) && is_array($data['records']))
+		{
+			// Export of a list: {"title": ..., "records": [...]}
+			$data = $data['records'];
+		}
+		elseif(count(array_filter($data, 'is_array')) != count($data))
+		{
+			// Export of one record
+			$data = array($data);
+		}
+
+		foreach($data AS $row)
+		{
+			$this->_row($row);
 		}
 	}
 
-	private function _load_csv($filename = '', $delimiter = ',')
+	private function _load_csv($filename, $delimiter)
 	{
 		$header = [];
 		if(($handle = fopen($filename, 'r')) !== FALSE)
 		{
-			while(($row = fgetcsv($handle, 2048, $delimiter)) !== FALSE)
+			if(fread($handle, 3) !== "\xEF\xBB\xBF")
+			{
+				rewind($handle);
+			}
+
+			// No length: with a limit, longer rows are cut and lose their last columns.
+			// No escape character: quotes are doubled in CSV, a backslash is normal text.
+			while(($row = fgetcsv($handle, NULL, $delimiter, '"', '')) !== FALSE)
 			{
 				if(!$header)
 				{
@@ -540,76 +596,35 @@ class JoomcckControllerImport extends MControllerAdmin
 	}
 
 	/**
-	 * Auto-detect CSV delimiter by analyzing file content
+	 * Auto-detect CSV delimiter from the header line. The rows are no help: their texts are full of
+	 * commas and semicolons.
 	 *
 	 * @param   string  $filename  Path to the CSV file
 	 * @return  string  The detected delimiter character
 	 */
 	private function _detect_delimiter($filename)
 	{
-		$delimiters = [',', ';', "\t", '|'];
-		$results = [];
-
-		// Read first 5 lines for analysis
 		$handle = fopen($filename, 'r');
-		if ($handle === false)
+		$line   = $handle ? (string) fgets($handle) : '';
+		$handle && fclose($handle);
+
+		// Delimiters inside quoted column names do not count
+		$line   = preg_replace('/"[^"]*"/', '', $line);
+		$counts = array();
+
+		foreach(self::DELIMITERS as $delimiter)
 		{
-			return ','; // Default fallback
+			$counts[$delimiter] = substr_count($line, $delimiter);
 		}
 
-		$lines = [];
-		for ($i = 0; $i < 5 && ($line = fgets($handle)) !== false; $i++)
-		{
-			$lines[] = $line;
-		}
-		fclose($handle);
-
-		if (empty($lines))
-		{
-			return ','; // Default fallback
-		}
-
-		// Count occurrences of each delimiter per line
-		foreach ($delimiters as $delimiter)
-		{
-			$counts = [];
-			foreach ($lines as $line)
-			{
-				$counts[] = substr_count($line, $delimiter);
-			}
-
-			// Check consistency (same count on each line) and count > 0
-			$uniqueCounts = array_unique($counts);
-			$consistent = count($uniqueCounts) === 1 && $counts[0] > 0;
-
-			$results[$delimiter] = [
-				'count' => array_sum($counts),
-				'consistent' => $consistent,
-				'avg' => $counts[0] ?? 0
-			];
-		}
-
-		// Prefer consistent delimiters, then by count
-		$best = ','; // Default fallback
-		$bestScore = 0;
-
-		foreach ($results as $delim => $data)
-		{
-			// Give much higher score to consistent delimiters
-			$score = $data['consistent'] ? ($data['avg'] * 1000) : $data['count'];
-
-			if ($score > $bestScore)
-			{
-				$bestScore = $score;
-				$best = $delim;
-			}
-		}
-
-		return $best;
+		return array_search(max($counts), $counts, TRUE);
 	}
 
 	private function _row($data)
 	{
+		// Fields import plain values only; nested data can't be assigned to one.
+		$data = is_array($data) ? array_filter($data, fn($value) => !is_array($value)) : array();
+
 		if(!$data)
 		{
 			return;
@@ -618,7 +633,7 @@ class JoomcckControllerImport extends MControllerAdmin
 		$query = $this->db->getQuery(true)
 			->insert($this->db->quoteName('#__js_res_import_rows'))
 			->columns($this->db->quoteName(['import', 'text', 'ctime']))
-			->values($this->db->quote($this->key) . ', ' . $this->db->quote(json_encode($data)) . ', NOW()');
+			->values($this->key . ', ' . $this->db->quote(json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE)) . ', NOW()');
 		$this->db->setQuery($query);
 		$this->db->execute();
 
@@ -632,41 +647,87 @@ class JoomcckControllerImport extends MControllerAdmin
 
 		require_once JPATH_ROOT . '/components/com_joomcck/library/php/UploadHandler.php';
 
-		$options = array(
-			'accept_file_types' => '/\.(zip|json|csv)$/i',
-			'upload_dir'        => JPATH_ROOT . '/tmp/import_uploads/'
-		);
+		$this->_clean('import_uploads');
+		$this->_clean('import_extract');
 
-		\Joomla\CMS\Factory::getSession()->set('importprocess', 0);
+		$dir = $this->_folder('import_uploads', $this->input->getInt('key'));
 
-		if(!is_dir($options['upload_dir']))
+		if(!is_dir($dir))
 		{
-			\Joomla\Filesystem\Folder::create($options['upload_dir']);
+			Folder::create($dir);
 		}
 
-		$upload = new UploadHandler($options);
+		new UploadHandler(array(
+			'accept_file_types' => '/\.(zip|json|csv)$/i',
+			'upload_dir'        => $dir . '/'
+		));
 
 		\Joomla\CMS\Factory::getApplication()->close();
+	}
+
+	/**
+	 * Folder of one import inside the tmp folder of the site. Nobody can guess its name, because on many
+	 * sites the tmp folder is open to the web.
+	 */
+	private function _folder($base, $key)
+	{
+		$app = Factory::getApplication();
+
+		return $this->_tmp($base) . '/' . hash_hmac('sha256', $base . '.' . $key . '.' . $app->getIdentity()->get('id'), $app->get('secret'));
+	}
+
+	private function _tmp($base)
+	{
+		$tmp = Factory::getApplication()->get('tmp_path');
+
+		return (is_dir($tmp) ? $tmp : JPATH_ROOT . '/tmp') . '/' . $base;
+	}
+
+	/**
+	 * Close the folder to the web and delete what abandoned imports left in it.
+	 */
+	private function _clean($base)
+	{
+		$path = $this->_tmp($base);
+
+		if(!is_dir($path))
+		{
+			Folder::create($path);
+		}
+
+		if(!is_file($path . '/.htaccess'))
+		{
+			file_put_contents($path . '/index.html', '<!DOCTYPE html><title></title>');
+			file_put_contents($path . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+		}
+
+		foreach(new \DirectoryIterator($path) as $entry)
+		{
+			if($entry->isDot() || in_array($entry->getFilename(), array('.htaccess', 'index.html')) || $entry->getMTime() > time() - 86400)
+			{
+				continue;
+			}
+
+			$entry->isDir() ? Folder::delete($entry->getPathname()) : \Joomla\Filesystem\File::delete($entry->getPathname());
+		}
 	}
 
 	private function _error($msg)
 	{
-		if(!empty($this->dir))
+		if(is_dir($this->dir))
 		{
-			\Joomla\Filesystem\Folder::delete($this->dir);
+			Folder::delete($this->dir);
 		}
-		\Joomla\Filesystem\File::write($this->json, json_encode(array(
-			'error' => \Joomla\CMS\Language\Text::_($msg)
-		)));
-		\Joomla\CMS\Factory::getApplication()->close();
+
+		$this->_answer(array('error' => \Joomla\CMS\Language\Text::_($msg)));
 	}
 
-	private function _msg($stat, $msg)
+	private function _answer($data)
 	{
-		\Joomla\Filesystem\File::write($this->json, json_encode(array(
-			'status' => $stat,
-			'msg'    => \Joomla\CMS\Language\Text::_($msg)
-		)));
+		header('Content-Type: application/json; charset=utf-8');
+		echo json_encode($data);
+
+		Factory::getApplication()->close();
 	}
 
 	public function preview()
