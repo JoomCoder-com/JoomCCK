@@ -35,13 +35,14 @@ Taking it back also removes what was added in version 7 to the Apps and content 
 | Expiry date | "Publish until" date |
 | "Who can moderate" and "Who can edit" of a type | Joomla permissions of the App |
 | Moderators by name | A note: put them into a user group |
+| Tags | Tags of JoomCCK with the same titles. Two that only differ in capital letters or spaces become one. A record gets the tags that version 6 showed on it |
 | Menu items | The same menu items with new links |
 | Old addresses (`items/34-blog`, `category-items/34-blog/news/72-tips`, `item/72-news/253-title`) | Lead to the new address (301). That of a category visitors can't see leads to the App |
 
 When two old settings do not fit into one new setting, **the stricter one wins**. Nobody can see or do more than
 before. A record that version 6 hid together with its category becomes unpublished when that category is gone. Groups that Joomla would allow more than version 6 did are denied in that App, with a note.
 
-Not copied yet: comments and their files, ratings, tags, bookmarks, followers, versions of records, sales, custom
+Not copied yet: comments and their files, ratings, bookmarks, followers, versions of records, sales, custom
 templates. Their old tables are not touched, and the steps are added together with each feature.
 
 ## Files

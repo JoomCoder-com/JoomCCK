@@ -52,6 +52,33 @@ class RecordController extends BaseController
         );
     }
 
+    /** Adds tags on the page of a record, or takes one away. */
+    public function tags(): void
+    {
+        $this->checkToken();
+
+        $component = $this->app->bootComponent('com_joomcck');
+        $user      = $this->app->getIdentity();
+        $record    = $component->finder()->find($this->input->post->getInt('id', 0), $user);
+
+        if ($record === null) {
+            throw new \RuntimeException(Text::_('COM_JOOMCCK_ERROR_NOT_FOUND'), 404);
+        }
+
+        $app    = $component->structure()->app($record->appId);
+        $remove = $this->input->post->getInt('remove', 0);
+
+        try {
+            // The button "remove" only removes: a tag that is typed in but not added yet is not meant.
+            $component->saver()->changeTags($app, $record, $remove > 0 ? [] : $this->input->post->get('tags', [], 'array'), [$remove], $user);
+            $this->setMessage(Text::_('COM_JOOMCCK_TAGS_SAVED'));
+        } catch (InvalidRecord $error) {
+            $this->setMessage(implode(' ', $error->messages), 'error');
+        }
+
+        $this->setRedirect(RouteHelper::record($record, $app));
+    }
+
     public function trash(): void
     {
         $this->checkToken();

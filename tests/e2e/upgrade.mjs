@@ -16,7 +16,7 @@ export default async function (w) {
   if ((await call('upgrade.status')).data.state !== 'none') await call('upgrade.undo');
 
   const owner = Number(await sql(site, "SELECT id FROM jc7_users WHERE username='author2'"));
-  const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
+  const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_tags), (SELECT COUNT(*) FROM jc7_joomcck_record_tags), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
   uploads6.write(site);
   const loaded = await sqlFile(site, version6(owner, MANY));
   // These two come back later, like field types that are installed after the upgrade.
@@ -34,7 +34,7 @@ export default async function (w) {
   try {
     // ---- Before the start
     const ready = await call('upgrade.status');
-    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 15 && ready.data.preview.categories === 7 && ready.data.preview.files === 10, loaded.text || ready.raw);
+    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 15 && ready.data.preview.categories === 7 && ready.data.preview.files === 10 && ready.data.preview.tags === 6, loaded.text || ready.raw);
     const kind = (type) => ready.data.preview.fieldTypes.filter((item) => item.type === type).map((item) => item.becomes);
     check('it says what becomes of each field', kind('digits')[0] === 'Number' && kind('mystars')[0] === null && kind('select').length === 2 && kind('select').includes(null), JSON.stringify(ready.data.preview.fieldTypes));
     const refused = await Promise.all(['status', 'run', 'undo', 'convert'].flatMap((action) => [builder.api(`upgrade.${action}`, { id: FIELD.stars }, { lane: 'administrator/' }), member.api(`upgrade.${action}`), guest.api(`upgrade.${action}`)]));
@@ -87,6 +87,15 @@ export default async function (w) {
     check('archived, hidden and unpublished stay out of sight', records[2].state === 2 && records[3].state === 0 && records[12].state === 0);
     check('a date in the future publishes later, an expired one is over', records[4].up?.startsWith('2099') && records[5].down?.startsWith('2021'));
     check('empty dates and titles get sensible ones', records[6].title === '#900006' && !records[6].created.startsWith('0000') && records[6].down === null && records[6].language === '*' && records[6].version === 1, JSON.stringify(records[6]));
+
+    // ---- Tags
+    const tags = await sql(site, "SELECT GROUP_CONCAT(CONCAT(t.id - 900000, ':', t.title, ':', t.hits) ORDER BY t.id SEPARATOR '|') FROM jc7_joomcck_tags t WHERE t.id BETWEEN 900001 AND 900006");
+    check('tags that only differ in how they are written are one', tags === '1:Old House:15|2:b Sea & sand /b:1|4:Unused:0|6:Taken off:4', tags);
+    const linked = await sql(site, "SELECT GROUP_CONCAT(CONCAT(record_id - 900000, ':', tag_id - 900000, ':', created_by, ':', DATE(created)) ORDER BY record_id, ordering SEPARATOR '|') FROM jc7_joomcck_record_tags WHERE record_id BETWEEN 900001 AND 900020");
+    check('a record has the tags it showed, with who added them', linked === `1:2:0:2020-06-07|1:1:${owner}:2020-06-07|2:1:0:2020-06-07`, linked);
+    check('the rules about them stay', oldType.tags_access === 1 && oldType.tags_add_access === 3 && oldType.tags_new === 1 && oldType.tags_max === 7 && oldType.tags_size === 'records' && oldType.tags_number === 'hits', JSON.stringify(oldType));
+    const thing = params(await one('types', 900002));
+    check('no tags stay no tags', thing.tags_access === 0 && thing.tags_add_access === 2 && params(homes).show_tags === 'record' && params(homes).tag_filter === 0, JSON.stringify(thing));
 
     // ---- What people see
     const list = await guest.go(link('view=records&app_id=900001'));
@@ -152,7 +161,7 @@ export default async function (w) {
 
     // ---- Notes
     const codes = done.data.notes.map((note) => note.code);
-    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
+    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app', 'tags_add'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
     check('secrets of old fields are not shown', !JSON.stringify([done.data, (await call('types.get', { id: 900001 })).data, await call('fields.get', { id: FIELD.stars }), (await call('apps.export', { id: 900001 })).data]).includes(SECRET));
     check('control: the other fields are in the file', JSON.stringify((await call('apps.export', { id: 900001 })).data).includes('typed in'));
     check('fields wait for their type', done.data.waiting.length === 4 && done.data.waiting.every((item) => !item.ready) && (await call('upgrade.convert', { id: FIELD.stars })).status === 400);
@@ -180,6 +189,6 @@ export default async function (w) {
     check('those of version 6 are as they were', uploads6.same(site) && existsSync(`${folderOf(site)}/${LOOSE}`));
     uploads6.remove(site);
     check('menu items have their old links', (await menuLink(items.list)).includes('section_id=900001:old-homes') && (await menuLink(items.panel)).endsWith('view=cpanel'));
-    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files`);
+    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history`);
   }
 }

@@ -39,6 +39,8 @@ final class RecordSaver
         private readonly FieldRegistry $registry,
         private readonly RecordFormBuilder $forms,
         private readonly CategoryChoice $categories,
+        private readonly TagChoice $tagChoice,
+        private readonly TagStore $tags,
         private readonly RecordFiles $files,
         private readonly Policy $policy
     ) {
@@ -64,6 +66,7 @@ final class RecordSaver
         }
 
         $chosen   = $this->categories->check($app, $type, $record, $data['categories'] ?? null, $user);
+        $tags     = $form->getField('tags') ? $this->tagChoice->check($app, $type, $data['tags'] ?? [], $record->tags ?? [], $user) : null;
         $values   = $this->checkedValues($app, $type, $record, (array) ($data['fields'] ?? []), $user);
         $mayState = $this->policy->can($user, Ability::ChangeState, $app);
         $now      = Factory::getDate()->toSql();
@@ -94,7 +97,7 @@ final class RecordSaver
             $row += ['app_id' => $app->id, 'type_id' => $type->id, 'created' => $now, 'created_by' => (int) $user->id];
         }
 
-        $id = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $data): int {
+        $id = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $tags, $data, $user): int {
             // The lock has to be the first query: from the first one on, MySQL shows this transaction the
             // data as it was then, and making a table object already runs a query.
             if ($record !== null) {
@@ -123,6 +126,10 @@ final class RecordSaver
 
             $this->storeCategories((int) $table->id, $chosen);
 
+            if ($tags !== null) {
+                $this->tags->put((int) $table->id, $this->tagChoice->ids($tags, $user), (int) $user->id);
+            }
+
             return (int) $table->id;
         });
 
@@ -149,6 +156,44 @@ final class RecordSaver
             ->bind(':id', $id, ParameterType::INTEGER);
         $this->db->setQuery($query)->execute();
         $this->files->tidy($id);
+    }
+
+    /**
+     * Adds tags to a record on its own page, or takes some away.
+     *
+     * @param mixed $add    Titles
+     * @param int[] $remove Tag ids
+     */
+    public function changeTags(AppDefinition $app, Record $record, mixed $add, array $remove, User $user): void
+    {
+        $this->policy->demand($user, Ability::TagRecord, $app, null, $record);
+
+        $type   = $this->structure->type($record->typeId);
+        $remove = array_map('intval', $remove);
+
+        foreach ($record->tags as $tag) {
+            if (\in_array($tag->id, $remove, true) && !$this->policy->canRemoveTag($user, $app, $record, $tag)) {
+                throw new AccessDenied();
+            }
+        }
+
+        $chosen = $this->tagChoice->check($app, $type, $add, $record->tags, $user);
+
+        Transaction::run($this->db, function () use ($type, $record, $chosen, $remove, $user): void {
+            $version = $this->lockVersion($record->id, 0);
+            $had     = array_keys($this->tags->idsOf($record->id));
+            $ids     = array_values(array_unique([...array_diff($had, $remove), ...$this->tagChoice->ids($chosen, $user)]));
+
+            if ($ids === $had) {
+                return;
+            }
+
+            $this->tagChoice->demandRoom($type, \count($ids), \count($had));
+            $this->tags->put($record->id, $ids, (int) $user->id);
+            // Whoever has the form open now has to look again: it still holds the old tags.
+            $row = (object) ['id' => $record->id, 'version' => $version + 1];
+            $this->db->updateObject('#__joomcck_records', $row, 'id');
+        });
     }
 
     /** @return array<int, array{FieldDefinition, string[]}> Only fields this person may edit; the rest stays as it is. */

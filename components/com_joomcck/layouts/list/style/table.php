@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Text;
 ['ui' => $ui, 'records' => $records] = $displayData;
 
 $columns = [];
+$tagged  = array_filter($records, static fn ($record) => $ui->tags($record, 'list') !== []) !== [];
 
 foreach ($records as $record) {
     foreach ($ui->fields($record, 'list') as $field) {
@@ -30,6 +31,9 @@ foreach ($records as $record) {
                 <?php foreach ($columns as $label) : ?>
                     <th scope="col"><?php echo $this->escape($label); ?></th>
                 <?php endforeach; ?>
+                <?php if ($tagged) : ?>
+                    <th scope="col"><?php echo Text::_('COM_JOOMCCK_TAGS'); ?></th>
+                <?php endif; ?>
             </tr>
         </thead>
         <tbody>
@@ -39,6 +43,9 @@ foreach ($records as $record) {
                     <?php foreach ($columns as $name => $label) : ?>
                         <td><?php echo $ui->field($record, $name, 'list'); ?></td>
                     <?php endforeach; ?>
+                    <?php if ($tagged) : ?>
+                        <td><?php echo $ui->render('record.tags', ['record' => $record, 'place' => 'list']); ?></td>
+                    <?php endif; ?>
                 </tr>
             <?php endforeach; ?>
         </tbody>

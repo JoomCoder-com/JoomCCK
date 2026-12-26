@@ -282,11 +282,11 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F113 | Own tags for records, with a filter page | Keep | Free | planned | The upgrade keeps them. Joomla's tags are not used. |
-| F114 | Add tags on the record page | Keep | Free | planned | Same as in 6. |
-| F115 | Tag cloud with sizes | Keep | Free | planned | Sizes come from CSS classes. |
+| F113 | Own tags for records, with a filter page | Keep | Free | done | The upgrade keeps them. Joomla's tags are not used. |
+| F114 | Add tags on the record page | Keep | Free | done | Same as in 6. |
+| F115 | Tag cloud with sizes | Keep | Free | part | Sizes come from CSS classes. |
 | F116 | Words that are tags become links | Keep | Paid | planned | Same as in 6. |
-| F117 | Tag manager | Keep | Free | planned | Same as in 6. |
+| F117 | Tag manager | Keep | Free | done | Same as in 6. |
 
 ### Follow, bookmark and repost
 
@@ -401,7 +401,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F174 | Canonical address of a record | Keep | Free | done | Same as in 6. |
 | F175 | Meta data for Apps, categories and records | Keep | Free | part | Works for categories. |
 | F176 | Robots setting per record | Keep | Free | planned | Same as in 6. |
-| F177 | nofollow for filter and tag links | Keep | Free | planned | Same as in 6. |
+| F177 | nofollow for filter and tag links | Keep | Free | done | Same as in 6. |
 | F178 | XML sitemap with OSMap | Keep | Paid | planned | Same as in 6. |
 | F179 | Schema.org data | New | Free | planned |  |
 
@@ -412,7 +412,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F180 | Dashboard with numbers and a date range | Keep | Free | planned | Same as in 6. |
 | F181 | Records manager with filters and mass change | Keep | Free | part | The list and the record form work today. |
 | F182 | Managers for Apps, types and fields | Keep | Free | done | One Vue app, with settings from form files. |
-| F183 | Managers for comments, ratings, tags, notifications, moderators, sales | Keep | Free | planned | Same as in 6. |
+| F183 | Managers for comments, ratings, tags, notifications, moderators, sales | Keep | Free | part | Same as in 6. |
 | F184 | Template manager: copy, rename, change and install templates | Merge | Free | planned | Joomla's template manager for files, App packages for sharing, settings in the App. |
 | F185 | Upload an icon pack | **Drop** | Free | - | One set of SVG icons. An App package can bring more. |
 | F186 | Check of the installation (doctor) | Keep | Free | planned | The upgrade check, and `joomcck:check` for own code. |
@@ -477,7 +477,7 @@ Admin, button "Options". 29 settings.
 | 16 | `moderator_group` | Moderators group | Merge | Free | done | **App permissions**, same as `moderator`. |
 | 17 | `sef_router` | SEF Router | **Drop** | Free | - | 7 uses Joomla's router. The upgrade keeps the old addresses working. |
 | 18 | `sef_category` | Category Paths | Keep | Free | done | Current category or full category path in the address. |
-| 19 | `filter_nofollow` | Default links rel='nofollow' state | Keep | Free | planned | One setting for all filter and tag links. |
+| 19 | `filter_nofollow` | Default links rel='nofollow' state | Keep | Free | done | One setting for all filter and tag links. |
 | 20 | `separator` | Separator | **Drop** | Free | - | 7 uses Joomla's normal address form. The upgrade keeps the old addresses working. |
 | 21 | `robots` | Robots | Merge | Free | planned | **Meta data**. Joomla's global value is the default, the App can change it. |
 | 22 | `author`, `rights` | Author; Content Rights | Merge | Free | planned | **Meta data** of the App. |
@@ -650,13 +650,13 @@ Tab "Properties". 41 settings.
 | 129 | `item_title_unique` | Unique title | Keep | Free | planned | Two records can't have the same title. |
 | 130 | `item_title_composite` | Composite title mask | Keep | Free | planned | Pattern of the title. It uses field names in place of field numbers. |
 | 131 | `item_title_limit` | Limit title characters | Keep | Free | planned | Most characters in the title. |
-| 132 | `item_can_view_tag` | Who can view tags | Keep | Free | planned | Who sees tags. |
-| 133 | `item_can_add_tag`, `item_can_attach_tag` | Who can add new/remove tags; Who can attach exist/remove tags | Merge | Free | planned | One access setting, and a switch "Can add new tags". |
+| 132 | `item_can_view_tag` | Who can view tags | Keep | Free | done | Who sees tags. |
+| 133 | `item_can_add_tag`, `item_can_attach_tag` | Who can add new/remove tags; Who can attach exist/remove tags | Merge | Free | done | One access setting, and a switch "Can add new tags". |
 | 134 | `item_tag_htmltags` | Tag cloud html tags | **Drop** | Free | - | Old way to size a tag cloud. CSS classes from small to large replace it. |
-| 135 | `item_tag_relevance` | Tag cloud relevance mode | Keep | Free | planned | What makes a tag larger. |
-| 136 | `item_tag_num` | Show tag numbers | Keep | Free | planned | Number beside a tag. |
-| 137 | `item_tags_max` | Maximum tags | Keep | Free | planned | Most tags per record. |
-| 138 | `item_tag_nofollow` | Add nofollow to tag filter links | Merge | Free | planned | "nofollow on filter links" in the global configuration. |
+| 135 | `item_tag_relevance` | Tag cloud relevance mode | Keep | Free | done | What makes a tag larger. |
+| 136 | `item_tag_num` | Show tag numbers | Keep | Free | done | Number beside a tag. |
+| 137 | `item_tags_max` | Maximum tags | Keep | Free | done | Most tags per record. |
+| 138 | `item_tag_nofollow` | Add nofollow to tag filter links | Merge | Free | done | "nofollow on filter links" in the global configuration. |
 | 139 | `tmpl_article`, `tmpl_articleform`, `tmpl_rating`, `tmpl_comment` | Full article; Submission form; Rating; Comments | Merge | Free | part | **Layout choice**. Overrides of the record and form work today, choosing a layout is planned. |
 | 140 | `show_navigation`, `navigation_position` | Show Page Navigation; Page Navigation Position | Merge | Free | planned | One setting "Previous and next links": off, top, bottom or both. |
 | 141 | `navigation_same_category`, `navigation_same_type` | Navigate within same category only; Navigate within same type only | Keep | Free | planned | Which records the links go through. |
@@ -1500,7 +1500,7 @@ Data that every record has. 37 settings.
 | 612 | `access_key` | Private edit link | Keep | Free | planned | Internal, the private link for guests who change their record. |
 | 613 | `categories` | Categories (internal copy) | Keep | Free | done | Internal, now a separate table. |
 | 614 | `fieldsdata` | Search text (internal copy) | **Drop** | Free | - | Internal copy of all texts for the search. The new tables do not need it. |
-| 615 | `tags` | Tags | Keep | Free | planned | Tags. |
+| 615 | `tags` | Tags | Keep | Free | done | Tags. |
 | 616 | `access` | Access | Keep | Free | done | Who can open the record. |
 | 617 | `captcha` | Captcha | Keep | Free | done | Captcha for guests. |
 | 618 | `id`, `type_id`, `section_id` | ID; Type; Section | Keep | Free | done | Internal numbers, not shown. |
@@ -1911,7 +1911,7 @@ A moderator looks after one App, or some of its categories. 32 settings.
 | 838 | `allow_moderators` | Allow create moderators | Keep | Free | planned | Can add other moderators. |
 | 839 | `allow_sales`, `allow_sales_add`, `allow_sales_status` | View sales; Add new sale; Change sale status | Keep | Free | planned | What the moderator can do with sales. |
 | 840 | `allow_restore`, `allow_audit_log`, `allow_compare`, `allow_rollback` | Restore deleted articles; Access audit trail log; Compare versions; Rollback version | Keep | Free | planned | What the moderator can do with old versions and the audit log. |
-| 841 | `allow_addtags` | Manage tags | Keep | Free | planned | Manage tags. It had no effect in 6 and will work in 7. |
+| 841 | `allow_addtags` | Manage tags | Keep | Free | done | Manage tags. It had no effect in 6 and will work in 7. |
 | 842 | `allow_edit`, `allow_delete`, `allow_archive`, `allow_featured`, `allow_extend`, `allow_disable_comments`, `allow_publish`, `allow_hide`, `allow_restricted`, `allow_new_record` | Edit articles; Delete articles; Archive articles; Make articles featured; Extend articles; Disable comments; Publish articles; Hide articles; Access restricted articles; Add new articles | Keep | Free | planned | What the moderator can do with records: change, delete, archive, feature, prolong, close comments, publish, hide, open restricted records, add new records. |
 | 843 | `allow`, `category_limit_mode`, `category` | Allow or not, Restrict for, Categories | Merge | Free | planned | One setting: all categories, only these, or all but these, with or without subcategories. |
 | 844 | `icon` | Icon | Keep | Free | planned | Small badge beside the name. |

@@ -15,17 +15,20 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
+use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Administrator\Structure\CategoryTree;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\User\User;
 
 \defined('_JEXEC') or die;
@@ -148,6 +151,100 @@ final class Ui
     public function categoryUrl(Category $category): string
     {
         return RouteHelper::category($category, $this->app);
+    }
+
+    /**
+     * The tags of a record that show here: "list" or "record". Their titles are plain text.
+     *
+     * @return Tag[]
+     */
+    public function tags(Record $record, string $place = 'record'): array
+    {
+        return \in_array($this->app->params->get('show_tags', 'both'), ['both', $place], true) ? $record->tags : [];
+    }
+
+    public function tagUrl(Tag $tag): string
+    {
+        return RouteHelper::tag($tag, $this->app);
+    }
+
+    /** For links that only filter a list: "nofollow", or '' when search engines may follow them. */
+    public function filterRel(): string
+    {
+        return (int) ComponentHelper::getParams('com_joomcck')->get('filter_nofollow', 1) === 1 ? 'nofollow' : '';
+    }
+
+    /**
+     * On how many records of this App each tag is: tag id => number.
+     *
+     * @param Tag[] $tags
+     *
+     * @return array<int, int>
+     */
+    public function tagCounts(array $tags): array
+    {
+        $ids = array_map(static fn (Tag $tag) => $tag->id, $tags);
+
+        return array_column($this->component->finder()->tags($this->app, $this->user, $ids), 'records', 'id') + array_fill_keys($ids, 0);
+    }
+
+    /**
+     * Sizes for a tag cloud, from 1 to 5, so that one very common tag does not make all others small.
+     *
+     * @param array<int, int> $numbers Tag id => how often
+     *
+     * @return array<int, int> Tag id => size
+     */
+    public function tagSizes(array $numbers): array
+    {
+        $logs = array_map(static fn (int $number) => log($number + 1), $numbers);
+        $low  = $logs === [] ? 0 : min($logs);
+        $span = $logs === [] ? 0 : max($logs) - $low;
+
+        return array_map(static fn (float $log) => $span > 0 ? 1 + (int) round(4 * ($log - $low) / $span) : 1, $logs);
+    }
+
+    /** @return Tag[] For the filter of the list, by title; empty when the App has no such filter */
+    public function tagFilter(): array
+    {
+        if ((int) $this->app->params->get('tag_filter', 0) !== 1) {
+            return [];
+        }
+
+        $tags = $this->component->finder()->tags($this->app, $this->user, limit: 500);
+        usort($tags, static fn (Tag $a, Tag $b) => strnatcasecmp($a->title, $b->title));
+
+        return $tags;
+    }
+
+    public function canTag(Record $record): bool
+    {
+        return $this->component->policy()->can($this->user, Ability::TagRecord, $this->app, null, $record);
+    }
+
+    public function canRemoveTag(Record $record, Tag $tag): bool
+    {
+        return $this->component->policy()->canRemoveTag($this->user, $this->app, $record, $tag);
+    }
+
+    /**
+     * An input to choose tags with, in the form of a record and on its page. Its look is the layout "form.tags".
+     *
+     * @param string[] $titles What is chosen now
+     */
+    public function tagInput(string $id, string $name, array $titles, TypeDefinition $type, ?Record $record): string
+    {
+        $choice = $this->component->tagChoice();
+
+        return $this->render('form.tags', [
+            'id'      => $id,
+            'name'    => $name,
+            'chosen'  => $titles,
+            'offered' => array_map(static fn (Tag $tag) => $tag->title, $choice->offer($this->app, $this->user, limit: 30)),
+            'mayMake' => $choice->mayMake($this->app, $type, $this->user),
+            'url'     => Route::_('index.php?option=com_joomcck&task=tags.suggest&format=json&app_id=' . $this->app->id
+                . '&type_id=' . $type->id . '&id=' . ($record->id ?? 0), false),
+        ]);
     }
 
     /** The <img> of a category or another picture from the media manager; empty when there is none. */

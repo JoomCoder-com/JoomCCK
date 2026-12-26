@@ -19,7 +19,7 @@ use Joomla\CMS\Router\Route;
 <div class="com-joomcck jcck-page jcck-app-<?php echo $this->escape($app->alias); ?>">
     <h1 class="jcck-title"><?php echo $this->escape(Text::sprintf($record ? 'COM_JOOMCCK_EDIT_X' : 'COM_JOOMCCK_ADD_X', $record?->title ?? $type->title)); ?></h1>
     <form class="jcck-form form-validate" method="post" action="<?php echo Route::_('index.php?option=com_joomcck'); ?>">
-        <?php foreach (['record', 'categories', 'content', 'publishing', 'captcha'] as $set) : ?>
+        <?php foreach (['record', 'categories', 'content', 'tags', 'publishing', 'captcha'] as $set) : ?>
             <?php echo $form->renderFieldset($set); ?>
         <?php endforeach; ?>
         <div class="jcck-actions">

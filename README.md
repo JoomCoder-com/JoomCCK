@@ -25,12 +25,13 @@ Joomla 6 too.
 - Apps (called sections in version 6) with content types, 14 field types, lists, records and forms
 - Pictures, galleries, sound, videos and files: uploads in parts, sizes made when they are needed, download rights
 - Categories with own pages, readable addresses, access levels and settings
+- Tags: in the form and on the page of a record, as a filter, and a page to rename and merge them
 - A management app in the backend and on the website
 - Layout overrides in the site template, for all Apps or for one
 - App packages with their own layouts and fields, and commands that create them
-- Copying sections, types, fields, categories, records and files of version 6: see [the upgrade guide](docs/migration.md)
+- Copying sections, types, fields, categories, tags, records and files of version 6: see [the upgrade guide](docs/migration.md)
 
-Still to come: comments, ratings, tags, subscriptions, payments and more. The list with
+Still to come: comments, ratings, subscriptions, payments and more. The list with
 a proposal for each feature of version 6 is in [docs/features-6-to-7.md](docs/features-6-to-7.md).
 
 Ideas and mistakes are welcome in the [issues](https://github.com/JoomCoder-com/JoomCCK/issues). Please start the

@@ -16,6 +16,7 @@ final class Record
     /**
      * @param array<string, string[]> $values      Field name => stored values, viewable fields only.
      * @param int[]                   $categoryIds Categories this person can open, the main one first
+     * @param Tag[]                   $tags        Empty when this person may not see them
      */
     public function __construct(
         public readonly int $id,
@@ -35,7 +36,8 @@ final class Record
         public readonly array $values = [],
         /** Goes up with every change; the form sends it back so nobody overwrites a newer one. */
         public readonly int $version = 0,
-        public readonly array $categoryIds = []
+        public readonly array $categoryIds = [],
+        public readonly array $tags = []
     ) {
     }
 

@@ -49,6 +49,7 @@ $parent = $category ? $ui->above($category) : null;
         <?php echo $ui->render('categories.style.' . $index, $displayData); ?>
     <?php endif; ?>
 
+    <?php echo $ui->render('list.tags', $displayData); ?>
     <?php echo $ui->render('list.filters', $displayData); ?>
 
     <?php if ($listed) : ?>

@@ -13,16 +13,16 @@ use Joomla\CMS\Uri\Uri;
 
 /** @var \Joomla\CMS\Layout\FileLayout $this */
 /** @var array $displayData */
-['ui' => $ui, 'app' => $app, 'criteria' => $criteria] = $displayData;
+['ui' => $ui, 'app' => $app, 'criteria' => $criteria, 'tags' => $chosen] = $displayData;
 
 $search  = (int) $app->params->get('show_search', 1) === 1;
 $filters = $ui->filters();
 $sorts   = $ui->sortable();
 $action  = new Uri($ui->listUrl());
-$used    = count(array_filter($criteria->filters, static fn ($value) => array_filter((array) $value, static fn ($part) => $part !== '') !== []));
-$active  = $criteria->search !== '' || array_filter($criteria->filters) !== [];
+$tags    = count($chosen) < 2 ? $ui->tagFilter() : [];
+$used    = $criteria->filled() + count($chosen);
 
-if (!$search && $filters === [] && $sorts === []) {
+if (!$search && $filters === [] && $sorts === [] && $tags === []) {
     return;
 }
 ?>
@@ -38,7 +38,7 @@ if (!$search && $filters === [] && $sorts === []) {
         </div>
     <?php endif; ?>
 
-    <?php if ($filters !== []) : ?>
+    <?php if ($filters !== [] || $tags !== []) : ?>
         <button class="jcck-button jcck-filters-toggle" type="button" aria-expanded="false">
             <?php echo $used > 0 ? Text::sprintf('COM_JOOMCCK_N_FILTERS', $used) : Text::_('COM_JOOMCCK_FILTERS'); ?>
         </button>
@@ -47,6 +47,20 @@ if (!$search && $filters === [] && $sorts === []) {
     <?php foreach ($filters as $field) : ?>
         <?php echo $ui->filter($field, $criteria->filters[$field->name] ?? null); ?>
     <?php endforeach; ?>
+
+    <?php if ($tags !== []) : ?>
+        <div class="jcck-filter jcck-filter-tag">
+            <label for="jcck-tag"><?php echo Text::_('COM_JOOMCCK_TAG'); ?></label>
+            <select class="form-select" id="jcck-tag" name="tag">
+                <option value=""><?php echo Text::_('COM_JOOMCCK_ANY'); ?></option>
+                <?php foreach ($tags as $tag) : ?>
+                    <option value="<?php echo $this->escape($tag->slug()); ?>"<?php echo $tag->id === ($chosen[0]->id ?? 0) ? ' selected' : ''; ?>><?php echo $this->escape($tag->title); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    <?php elseif ($chosen !== []) : ?>
+        <input type="hidden" name="tag" value="<?php echo $this->escape(implode(',', array_map(static fn ($tag) => $tag->slug(), $chosen))); ?>">
+    <?php endif; ?>
 
     <div class="jcck-filter jcck-filter-sort">
         <label for="jcck-sort"><?php echo Text::_('COM_JOOMCCK_SORT'); ?></label>
@@ -71,7 +85,7 @@ if (!$search && $filters === [] && $sorts === []) {
 
     <div class="jcck-filter-actions">
         <button class="jcck-button jcck-button-primary" type="submit"><?php echo Text::_('COM_JOOMCCK_APPLY'); ?></button>
-        <?php if ($active) : ?>
+        <?php if ($criteria->isNarrowed()) : ?>
             <a class="jcck-button" href="<?php echo $this->escape($ui->listUrl()); ?>"><?php echo Text::_('JCLEAR'); ?></a>
         <?php endif; ?>
     </div>

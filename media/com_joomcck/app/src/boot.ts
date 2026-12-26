@@ -10,6 +10,7 @@ export function start(): void {
 
   const boot = setup(root.dataset.boot ?? '{}');
   const upgrade = { beforeEnter: () => boot.upgrade !== 'none' || '/apps' };
+  const tags = { beforeEnter: () => boot.tags || '/apps' };
   const structure = { beforeEnter: () => boot.structure || '/apps' };
 
   const router = createRouter({
@@ -24,6 +25,7 @@ export function start(): void {
       { path: '/apps/:id(\\d+)/records', component: () => import('./pages/RecordsPage.vue'), props: true },
       { path: '/types', component: () => import('./pages/TypesPage.vue'), ...structure },
       { path: '/types/:id(\\d+)', component: () => import('./pages/TypePage.vue'), props: true, ...structure },
+      { path: '/tags', component: () => import('./pages/TagsPage.vue'), ...tags },
       { path: '/upgrade', component: () => import('./pages/UpgradePage.vue'), ...upgrade },
       { path: '/:rest(.*)*', redirect: '/apps' },
     ],

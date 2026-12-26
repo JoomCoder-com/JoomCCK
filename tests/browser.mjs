@@ -25,12 +25,19 @@ if (pictures) mkdirSync(pictures, { recursive: true });
 // The full Chromium: the small headless one hangs on pictures of Joomla's admin template.
 const browser = await chromium.launch({ channel: 'chromium' });
 const noise = [];
+/** The address and the words of a server error: the console only says that there was one. */
+const listen = (page) => page.on('response', async (response) => {
+  if (response.status() < 500) return;
+  const text = await response.text().catch(() => '');
+  noise.push(`${response.status()} ${response.url()}: ${text.replace(/<(style|script)[\s\S]*?<\/\1>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 500)}`);
+});
 
 async function open(viewport, colorScheme = 'light') {
   const context = await browser.newContext({ viewport, colorScheme, reducedMotion: 'reduce', acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(9000);
   page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) noise.push(`${message.text().slice(0, 200)} @ ${page.url()}`); });
+  listen(page);
   page.on('pageerror', (error) => noise.push(`${error.message} @ ${page.url()}`));
 
   return page;
@@ -413,14 +420,101 @@ async function upgrade() {
   await page.locator(`${APP} summary`).click();
   await page.getByRole('button', { name: 'Remove the copied data' }).click();
   await page.waitForSelector('button:has-text("Start the upgrade")');
-  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files');
+  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history');
   uploads6.remove(site);
+}
+
+async function tags() {
+  const page = await open({ width: 1280, height: 900 });
+  await login(page);
+  const w = await world(site, results, 'bt');
+  const made = (await w.makeApp(`Notes ${stamp}`, { tag_filter: '1' })).data;
+  const [appId, typeId] = [made.id, made.types[0]];
+  await w.call('types.save', { id: typeId, values: { title: `Note ${stamp}`, state: '1', params: { submit_access: '2', autopublish: '1', tags_access: '1', tags_size: 'records', tags_number: 'both' } } });
+  const front = await page.context().newPage();
+  listen(front);
+  front.setDefaultTimeout(9000);
+  front.on('console', (message) => { if (['error', 'warning'].includes(message.type())) noise.push(`${message.text().slice(0, 200)} @ ${front.url()}`); });
+  await front.goto(`${base}/index.php?option=com_users&view=login`);
+  await front.locator('.com-users-login #username').fill('admin');
+  await front.locator('.com-users-login #password').fill(PASSWORD);
+  await front.locator('.com-users-login button[type=submit]').click();
+  await front.waitForLoadState();
+
+  const write = async (title, words) => {
+    await front.goto(`${base}/index.php?option=com_joomcck&view=form&app_id=${appId}&type_id=${typeId}`);
+    await front.fill('[name="jform[title]"]', title);
+    const box = front.locator('.jcck-tag-input input.choices__input--cloned');
+    for (const word of words) { await box.fill(word); await front.waitForTimeout(400); await box.press('Enter'); }
+    return box;
+  };
+  const box = await write('Bread', [`Baking ${stamp}`, `Slow ${stamp}`]);
+  check('typed tags are chosen', await front.locator('.jcck-tag-input .choices__item--selectable[data-item]').count() === 2, await front.locator('.jcck-tag-input').innerText());
+  await look(front, 'tags-form', '.com-joomcck');
+  await front.locator('form button[type=submit].jcck-button-primary').click();
+  await front.waitForSelector('.jcck-tag');
+  await write('Cake', []);
+  await box.fill('bak');
+  const offer = front.locator('.jcck-tag-input .choices__list--dropdown .choices__item', { hasText: `Baking ${stamp}` }).first();
+  await offer.waitFor();
+  await offer.click();
+  await front.locator('form button[type=submit].jcck-button-primary').click();
+  await front.waitForSelector('.jcck-tag');
+  check('a suggestion can be chosen', (await front.locator('.jcck-tag-list').first().innerText()).includes(`Baking ${stamp}`));
+
+  // ---- On the page
+  await front.locator('.jcck-tag-tools summary').click();
+  const more = front.locator('.jcck-tag-tools input.choices__input--cloned');
+  await more.fill(`Sweet ${stamp}`);
+  await front.waitForTimeout(400);
+  await more.press('Enter');
+  await front.locator('.jcck-tag-tools').getByRole('button', { name: 'Add tags' }).click();
+  await front.waitForSelector(`.jcck-tag-list a:has-text("Sweet ${stamp}")`);
+  await front.locator('.jcck-tag-tools summary').click();
+  await look(front, 'tags-record', '.com-joomcck');
+  await front.getByRole('button', { name: `Remove the tag Sweet ${stamp}` }).click();
+  await front.waitForLoadState();
+  check('a tag can be taken off on the page', await front.locator(`.jcck-tag-list a:has-text("Sweet ${stamp}")`).count() === 0 && await front.locator(`.jcck-tag-list a:has-text("Baking ${stamp}")`).count() === 1);
+  await front.locator(`.jcck-tag-list a:has-text("Baking ${stamp}")`).click();
+  await front.waitForSelector('.jcck-chosen');
+  check('a tag opens its records', await front.locator('.jcck-card').count() === 2);
+  await look(front, 'tags-list', '.com-joomcck');
+  await front.setViewportSize({ width: 390, height: 800 });
+  await look(front, 'tags-list-phone', '.com-joomcck');
+
+  // ---- The people who manage them
+  await page.locator(APP).getByRole('link', { name: 'Tags', exact: true }).click();
+  await page.locator(APP).getByRole('searchbox').fill(stamp);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.jcck-rows-list li').length === 3);
+  const row = (name) => page.locator('.jcck-rows-list li', { hasText: `${name} ${stamp}` });
+  await row('Slow').getByRole('button', { name: /Rename/ }).click();
+  await page.keyboard.type(`Patient ${stamp}`);
+  await page.keyboard.press('Enter');
+  await row('Patient').waitFor();
+  await row('Patient').getByRole('checkbox').check();
+  await row('Baking').getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Merge', exact: true }).click();
+  await look(page, 'tags-manage', APP);
+  await page.locator('form').getByRole('button', { name: 'Merge', exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.jcck-rows-list li').length === 2);
+  check('merging keeps the one with more records', await row('Baking').count() === 1 && (await row('Baking').innerText()).includes('2'), await page.locator('.jcck-rows-list').innerText());
+  await page.getByRole('button', { name: 'Add tags' }).click();
+  await page.keyboard.type(`Quick ${stamp}`);
+  await look(page, 'tags-add', APP);
+  await page.locator('form').getByRole('button', { name: 'Add tags' }).click();
+  await row('Quick').waitFor();
+  await row('Quick').getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await page.locator('section').getByRole('button', { name: 'Delete for good' }).last().click();
+  await row('Quick').waitFor({ state: 'detached' });
+  check('a tag can be added and deleted', await row('Baking').count() === 1);
 }
 
 async function dark(page) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
-  for (const [name, path, wait] of [['dark-apps', '#/apps', 'ul li'], ['dark-new-app', '#/apps/new', 'button'], ['dark-types', '#/types', ':is(li, table)']]) {
+  for (const [name, path, wait] of [['dark-apps', '#/apps', 'ul li'], ['dark-new-app', '#/apps/new', 'button'], ['dark-types', '#/types', ':is(li, table)'], ['dark-tags', '#/tags', 'form']]) {
     await page.evaluate((hash) => { location.hash = hash; }, path);
     await page.waitForSelector(`${APP} ${wait}`);
     await page.waitForTimeout(250);
@@ -430,7 +524,7 @@ async function dark(page) {
 
 try {
   const { page, eventsId } = await manage();
-  await Promise.all([visit(eventsId), dark(page), categories(), media()]);
+  await Promise.all([visit(eventsId), dark(page), categories(), media(), tags()]);
   await upgrade();
 } catch (error) {
   check('the test ran to its end', false, error.stack.split('\n').slice(0, 6).join('\n         '));

@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Access;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
+use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Administrator\Structure\CategoryTree;
@@ -59,6 +60,10 @@ final class Policy
             return $user->authorise('core.manage', self::ASSET);
         }
 
+        if ($ability === Ability::ManageTags) {
+            return $user->authorise('core.manage', self::ASSET) && $user->authorise('joomcck.tags', self::ASSET);
+        }
+
         // Everything else happens inside an App the person can open.
         if ($app === null || !$this->canOpen($user, $app)) {
             return false;
@@ -81,6 +86,7 @@ final class Policy
             Ability::ChangeState  => $user->authorise('core.edit.state', $asset),
             Ability::DeleteRecord => $record !== null && ($user->authorise('core.delete', $asset)
                 || $this->ownerMay($user, $record, 'delete_own', 0)),
+            Ability::TagRecord    => $this->mayTag($user, $app, $record ? $this->structure->type($record->typeId) : $type, $record),
             default               => false,
         };
     }
@@ -116,6 +122,22 @@ final class Policy
     public function looksAfter(User $user, AppDefinition $app): bool
     {
         return $user->authorise('core.edit', self::ASSET . '.app.' . $app->id);
+    }
+
+    /** Nobody means nobody: then this type has no tags at all, also not for a Super User. */
+    public function canViewTags(User $user, TypeDefinition $type): bool
+    {
+        $level = (int) $type->params->get('tags_access', 0);
+
+        return $level > 0 && $this->inLevel($user, $level);
+    }
+
+    /** People who tag a record can take their own tags back. All others are for who may change the record. */
+    public function canRemoveTag(User $user, AppDefinition $app, Record $record, Tag $tag): bool
+    {
+        return $this->can($user, Ability::TagRecord, $app, null, $record)
+            && ($this->can($user, Ability::EditRecord, $app, null, $record)
+                || ((int) $user->id > 0 && $tag->addedBy === (int) $user->id));
     }
 
     /** May this person save the files of a field, not only look at them? The people who may change the record can. */
@@ -193,6 +215,24 @@ final class Policy
     {
         return ($app->state === 1 && $this->inLevel($user, $app->access))
             || $this->can($user, Ability::ManageStructure);
+    }
+
+    private function mayTag(User $user, AppDefinition $app, ?TypeDefinition $type, ?Record $record): bool
+    {
+        // Guests tag only what they are just adding: that form has a captcha.
+        if ($type === null || !$this->canViewTags($user, $type) || ($record !== null && (int) $user->id === 0)) {
+            return false;
+        }
+
+        return $this->looksAfter($user, $app) || $this->inLevelOrAuthor($user, (int) $type->params->get('tags_add_access', 2), $record);
+    }
+
+    /** For settings that are a view level, or -1 for only the author of the record. A new record is one's own. */
+    private function inLevelOrAuthor(User $user, int $level, ?Record $record): bool
+    {
+        return $level === -1
+            ? $record === null || ((int) $user->id > 0 && $record->createdBy === (int) $user->id)
+            : $level > 0 && $this->inLevel($user, $level);
     }
 
     /**

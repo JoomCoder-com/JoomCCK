@@ -48,6 +48,7 @@ $main  = $ui->categoriesOf($record)[0] ?? null;
     <?php endif; ?>
     <?php echo $ui->render('record.categories', ['record' => $record, 'place' => 'record']); ?>
     <?php echo $ui->render('record.fields', ['record' => $record, 'place' => 'record']); ?>
+    <?php echo $ui->render('record.tags', ['record' => $record, 'place' => 'record']); ?>
     <?php if ($kept = $ui->kept($record)) : ?>
         <details class="jcck-kept">
             <summary><?php echo Text::plural('COM_JOOMCCK_N_KEPT_FIELDS', count($kept)); ?></summary>

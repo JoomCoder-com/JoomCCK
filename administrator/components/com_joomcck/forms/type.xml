@@ -25,5 +25,13 @@
 			<!-- The categories of the Apps that have this type are added in TypeActions::typeForm() -->
 			<field name="categories_list" type="list" label="COM_JOOMCCK_CATEGORIES_LIST" description="COM_JOOMCCK_CATEGORIES_LIST_DESC" multiple="true" filter="intarray" showon="categories_limit!:" />
 		</fieldset>
+		<fieldset name="tags" label="COM_JOOMCCK_TAGS">
+			<field name="tags_access" type="accesslevel" label="COM_JOOMCCK_TAGS_ACCESS" description="COM_JOOMCCK_TAGS_ACCESS_DESC" default="0"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+			<field name="tags_add_access" type="accesslevel" label="COM_JOOMCCK_TAGS_ADD" description="COM_JOOMCCK_TAGS_ADD_DESC" default="2" showon="tags_access!:0"><option value="0">COM_JOOMCCK_NOBODY</option><option value="-1">COM_JOOMCCK_AUTHOR</option></field>
+			<field name="tags_new" type="radio" label="COM_JOOMCCK_TAGS_NEW" description="COM_JOOMCCK_TAGS_NEW_DESC" default="1" filter="integer" validate="options" showon="tags_access!:0"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="tags_max" type="number" label="COM_JOOMCCK_TAGS_MOST" description="COM_JOOMCCK_ZERO_NO_LIMIT" default="25" min="0" max="200" filter="integer" validate="number" showon="tags_access!:0" />
+			<field name="tags_size" type="list" label="COM_JOOMCCK_TAGS_SIZE" description="COM_JOOMCCK_TAGS_PAGE_DESC" default="" validate="options" showon="tags_access!:0"><option value="">COM_JOOMCCK_TAGS_SIZE_SAME</option><option value="records">COM_JOOMCCK_TAGS_SIZE_RECORDS</option><option value="hits">COM_JOOMCCK_TAGS_SIZE_HITS</option></field>
+			<field name="tags_number" type="list" label="COM_JOOMCCK_TAGS_NUMBER" description="COM_JOOMCCK_TAGS_PAGE_DESC" default="" validate="options" showon="tags_access!:0"><option value="">JNONE</option><option value="records">COM_JOOMCCK_TAGS_NUMBER_RECORDS</option><option value="hits">COM_JOOMCCK_TAGS_NUMBER_HITS</option><option value="both">COM_JOOMCCK_TAGS_NUMBER_BOTH</option></field>
+		</fieldset>
 	</fields>
 </form>

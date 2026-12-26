@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Site\Model;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Record\Criteria;
+use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use Joomla\CMS\Factory;
@@ -44,6 +45,7 @@ class RecordsModel extends BaseDatabaseModel
             $search   = (int) $app->params->get('show_search', 1) ? trim($input->getString('q', '')) : '';
             $filters  = $input->get('filter', [], 'array');
             $first    = $category?->setting('featured_first') ?? '';
+            $tags     = self::tagIds($input->getString('tag', ''));
 
             $this->criteria = new Criteria(
                 search: $search,
@@ -52,7 +54,8 @@ class RecordsModel extends BaseDatabaseModel
                 start: max(0, $input->getInt('limitstart', $input->getInt('start', 0))),
                 limit: max(1, min(100, (int) $app->params->get('limit', 12))),
                 featuredFirst: (bool) ($first !== '' ? $first : $app->params->get('featured_first', 1)),
-                categories: $this->scope($app, $category, $search !== '' || self::isUsed($filters))
+                categories: $this->scope($app, $category, (new Criteria($search, $filters, tags: $tags))->isNarrowed()),
+                tags: $tags
             );
         }
 
@@ -67,25 +70,25 @@ class RecordsModel extends BaseDatabaseModel
         return $cms->bootComponent('com_joomcck')->finder()->search($this->getApp(), $cms->getIdentity(), $this->getCriteria());
     }
 
-    /** Is any filter filled in? */
-    public static function isUsed(array $filters): bool
+    /** @return int[] "12-new,7" is the tags 12 and 7 */
+    private static function tagIds(string $tags): array
     {
-        $used = false;
-        array_walk_recursive($filters, static function (mixed $part) use (&$used): void {
-            $used = $used || (string) $part !== '';
-        });
+        return array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', $tags)), static fn (int $id) => $id > 0))), 0, 5);
+    }
 
-        return $used;
+    /** @return Tag[] The tags this list was asked for, as far as this person can see them */
+    public function getTags(): array
+    {
+        $cms = Factory::getApplication();
+
+        return $cms->bootComponent('com_joomcck')->finder()->tags($this->getApp(), $cms->getIdentity(), $this->getCriteria()->tags);
     }
 
     /** Does the start page list records before anybody searches? */
     public function hasList(): bool
     {
-        $criteria = $this->getCriteria();
-
         return $this->getCategory() !== null
-            || $criteria->search !== ''
-            || self::isUsed($criteria->filters)
+            || $this->getCriteria()->isNarrowed()
             || $this->getApp()->params->get('home_records', 'all') !== 'none';
     }
 

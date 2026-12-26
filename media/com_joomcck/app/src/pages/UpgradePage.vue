@@ -5,7 +5,7 @@ import { call, setUpgradeState, t, type Boot } from '../lib/api';
 
 interface Step { name: string; done: number; total: number; finished: boolean }
 interface Waiting { id: number; type: string; label: string; typeTitle: string; ready: boolean }
-interface Preview { apps: number; categories: number; types: number; fields: number; records: number; files: number; fieldTypes: { type: string; becomes: string | null; fields: number }[] }
+interface Preview { apps: number; categories: number; types: number; fields: number; records: number; files: number; tags: number; fieldTypes: { type: string; becomes: string | null; fields: number }[] }
 interface Status {
   state: Boot['upgrade'];
   preview: Preview | null;
@@ -61,7 +61,7 @@ void ask('upgrade.status');
 
   <section v-if="status?.preview" class="jcck-panel">
     <h3 class="jcck-panel-title">{{ t('UPGRADE_READY') }}</h3>
-    <p class="jcck:max-w-prose">{{ t('UPGRADE_READY_HELP', status.preview.apps, status.preview.categories, status.preview.types, status.preview.fields, status.preview.records, status.preview.files) }}</p>
+    <p class="jcck:max-w-prose">{{ t('UPGRADE_READY_HELP', status.preview.apps, status.preview.categories, status.preview.types, status.preview.fields, status.preview.records, status.preview.files) }} {{ status.preview.tags ? t('UPGRADE_TAGS', status.preview.tags) : '' }}</p>
     <div class="jcck:overflow-x-auto">
       <table class="jcck-table jcck:mb-4">
         <thead><tr><th scope="col">{{ t('UPGRADE_FIELD_TYPE') }}</th><th scope="col">{{ t('UPGRADE_FIELDS') }}</th><th scope="col">{{ t('UPGRADE_BECOMES') }}</th></tr></thead>

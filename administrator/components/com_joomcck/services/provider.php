@@ -24,6 +24,8 @@ use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
+use JoomCoder\Component\Joomcck\Administrator\Record\TagChoice;
+use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Component\Router\RouterFactoryInterface;
 use Joomla\CMS\Dispatcher\ComponentDispatcherFactoryInterface;
@@ -81,6 +83,11 @@ return new class () implements ServiceProviderInterface {
             )
         );
 
+        $container->share(TagStore::class, static fn (Container $c) => new TagStore($c->get(DatabaseInterface::class)));
+        $container->share(
+            TagChoice::class,
+            static fn (Container $c) => new TagChoice($c->get(TagStore::class), $c->get(RecordFinder::class), $c->get(Policy::class))
+        );
         $container->share(
             RecordFormBuilder::class,
             static fn (Container $c) => new RecordFormBuilder(
@@ -88,7 +95,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(StructureRepository::class),
                 $c->get(FieldRegistry::class),
                 $c->get(Policy::class),
-                $c->get(CategoryChoice::class)
+                $c->get(CategoryChoice::class),
+                $c->get(TagChoice::class)
             )
         );
         $container->share(FileStore::class, static fn (Container $c) => new FileStore($c->get(DatabaseInterface::class)));
@@ -115,6 +123,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(FieldRegistry::class),
                 $c->get(RecordFormBuilder::class),
                 $c->get(CategoryChoice::class),
+                $c->get(TagChoice::class),
+                $c->get(TagStore::class),
                 $c->get(RecordFiles::class),
                 $c->get(Policy::class)
             )

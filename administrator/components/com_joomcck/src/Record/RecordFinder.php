@@ -63,7 +63,17 @@ final class RecordFinder
             $query->where($this->inCategories($criteria->categories));
         }
 
-        $this->applySearch($query, $criteria->search, $fields, $holder);
+        if ($criteria->tags !== []) {
+            $query->where($this->db->quoteName('r.type_id') . ' IN (' . $this->taggedTypes($app, $user) . ')');
+
+            foreach (\array_slice($criteria->tags, 0, 5) as $tagId) {
+                $query->where('EXISTS (SELECT 1 FROM ' . $this->db->quoteName('#__joomcck_record_tags', 'g')
+                    . ' WHERE ' . $this->db->quoteName('g.record_id') . ' = ' . $this->db->quoteName('r.id')
+                    . ' AND ' . $this->db->quoteName('g.tag_id') . ' = ' . (int) $tagId . ')');
+            }
+        }
+
+        $this->applySearch($query, $criteria->search, $fields, $holder, $this->taggedTypes($app, $user));
 
         foreach ($fields as $field) {
             $plugin = $this->registry->get($field->fieldType);
@@ -188,6 +198,69 @@ final class RecordFinder
         return $counts;
     }
 
+    /**
+     * The tags of the records this person sees, the most used first, each with the number of those records.
+     *
+     * @param int[]|null $ids        Only some of them
+     * @param string     $like       Only those with this in their title
+     * @param int        $limit      0 for all of them
+     * @param bool       $withUnused Also tags that are on no record at all, in no App
+     *
+     * @return Tag[]
+     */
+    public function tags(AppDefinition $app, User $user, ?array $ids = null, string $like = '', int $limit = 0, bool $withUnused = false): array
+    {
+        $db    = $this->db;
+        $types = $this->taggedTypes($app, $user);
+
+        if (!$this->policy->can($user, Ability::ViewApp, $app) || $ids === []) {
+            return [];
+        }
+
+        $used = $this->visible($app, $user)
+            ->select($db->quoteName('l.tag_id') . ', COUNT(*) AS ' . $db->quoteName('records'))
+            ->join('INNER', $db->quoteName('#__joomcck_record_tags', 'l'), $db->quoteName('l.record_id') . ' = ' . $db->quoteName('r.id'))
+            ->where($db->quoteName('r.state') . ' IN (0, 1)')
+            ->where($db->quoteName('r.type_id') . ' IN (' . $types . ')')
+            ->group($db->quoteName('l.tag_id'));
+        $query = $db->createQuery()
+            ->select($db->quoteName(['t.id', 't.title', 't.hits', 'u.records']))
+            ->from($db->quoteName('#__joomcck_tags', 't'))
+            ->join('LEFT', '(' . $used . ') AS ' . $db->quoteName('u'), $db->quoteName('u.tag_id') . ' = ' . $db->quoteName('t.id'))
+            ->order($db->quoteName('u.records') . ' DESC, ' . $db->quoteName('t.title'));
+
+        $query->where($withUnused
+            ? '(' . $db->quoteName('u.records') . ' > 0 OR NOT EXISTS (SELECT 1 FROM ' . $db->quoteName('#__joomcck_record_tags', 'n')
+                . ' WHERE ' . $db->quoteName('n.tag_id') . ' = ' . $db->quoteName('t.id') . '))'
+            : $db->quoteName('u.records') . ' > 0');
+
+        if ($ids !== null) {
+            $query->where($db->quoteName('t.id') . ' IN (' . implode(',', array_map('intval', $ids)) . ')');
+        }
+
+        if (trim($like) !== '') {
+            $like = '%' . addcslashes(mb_substr(trim($like), 0, TagStore::LENGTH), '%_\\') . '%';
+            $query->where($db->quoteName('t.title') . ' LIKE :like')->bind(':like', $like, ParameterType::STRING);
+        }
+
+        return array_map(
+            static fn (object $row) => new Tag((int) $row->id, (string) $row->title, (int) $row->hits, (int) $row->records),
+            $db->setQuery($query, 0, $limit)->loadObjectList() ?: []
+        );
+    }
+
+    /** The content types of an App whose tags this person can see, for a query. */
+    private function taggedTypes(AppDefinition $app, User $user): string
+    {
+        $ids = array_filter($app->typeIds, function (int $id) use ($user): bool {
+            $type = $this->structure->type($id);
+
+            return $type !== null && $this->policy->canViewTags($user, $type);
+        });
+
+        return implode(',', $ids ?: [0]);
+    }
+
     /** @param int[] $ids */
     private function inCategories(array $ids, bool $without = false): string
     {
@@ -243,7 +316,7 @@ final class RecordFinder
     }
 
     /** @param FieldDefinition[] $fields */
-    private function applySearch(QueryInterface $query, string $search, array $fields, array &$holder): void
+    private function applySearch(QueryInterface $query, string $search, array $fields, array &$holder, string $taggedTypes): void
     {
         $search = trim($search);
 
@@ -269,6 +342,14 @@ final class RecordFinder
                 . ' OR ' . $this->db->quoteName('s.value_text') . ' LIKE :jccksearch3))';
             $query->bind(':jccksearch2', $holder['search'], ParameterType::STRING);
             $query->bind(':jccksearch3', $holder['search'], ParameterType::STRING);
+        }
+
+        if ($taggedTypes !== '0') {
+            $conditions[] = '(' . $this->db->quoteName('r.type_id') . ' IN (' . $taggedTypes . ') AND ' . $this->db->quoteName('r.id')
+                . ' IN (SELECT ' . $this->db->quoteName('l.record_id') . ' FROM ' . $this->db->quoteName('#__joomcck_record_tags', 'l')
+                . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_tags', 't') . ' ON ' . $this->db->quoteName('t.id') . ' = ' . $this->db->quoteName('l.tag_id')
+                . ' WHERE ' . $this->db->quoteName('t.title') . ' LIKE :jccksearch4))';
+            $query->bind(':jccksearch4', $holder['search'], ParameterType::STRING);
         }
 
         $query->where('(' . implode(' OR ', $conditions) . ')');
@@ -320,6 +401,7 @@ final class RecordFinder
         $ids        = array_map(static fn (object $row) => (int) $row->id, $rows);
         $values     = $this->values($ids, $fields);
         $categories = $this->categoriesOf($ids, $app, $user);
+        $tags       = $this->tagsOf($rows, $app, $user);
 
         return array_map(static fn (object $row) => new Record(
             (int) $row->id,
@@ -338,8 +420,41 @@ final class RecordFinder
             (string) $row->metadesc,
             $values[(int) $row->id] ?? [],
             (int) $row->version,
-            $categories[(int) $row->id] ?? []
+            $categories[(int) $row->id] ?? [],
+            $tags[(int) $row->id] ?? []
         ), $rows);
+    }
+
+    /**
+     * @param object[] $rows
+     *
+     * @return array<int, Tag[]> Record id => its tags, for the types whose tags this person can see
+     */
+    private function tagsOf(array $rows, AppDefinition $app, User $user): array
+    {
+        $types = explode(',', $this->taggedTypes($app, $user));
+        $ids   = array_map(
+            static fn (object $row) => (int) $row->id,
+            array_filter($rows, static fn (object $row) => \in_array((string) $row->type_id, $types, true))
+        );
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName(['l.record_id', 'l.created_by', 't.id', 't.title', 't.hits']))
+            ->from($this->db->quoteName('#__joomcck_record_tags', 'l'))
+            ->join('INNER', $this->db->quoteName('#__joomcck_tags', 't'), $this->db->quoteName('t.id') . ' = ' . $this->db->quoteName('l.tag_id'))
+            ->where($this->db->quoteName('l.record_id') . ' IN (' . implode(',', $ids) . ')')
+            ->order($this->db->quoteName(['l.ordering', 't.title']));
+        $found = [];
+
+        foreach ($this->db->setQuery($query)->loadObjectList() ?: [] as $row) {
+            $found[(int) $row->record_id][] = new Tag((int) $row->id, (string) $row->title, (int) $row->hits, addedBy: (int) $row->created_by);
+        }
+
+        return $found;
     }
 
     /**

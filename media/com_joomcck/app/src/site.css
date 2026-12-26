@@ -102,6 +102,28 @@
 .com-joomcck .jcck-form { @apply jcck:mt-5 jcck:max-w-3xl; }
 .com-joomcck :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--jcck-accent); outline-offset: 2px; }
 
+/* Tags. The sizes 1 to 5 are for how often a tag is used. */
+.com-joomcck .jcck-tags { @apply jcck:mt-4; }
+.com-joomcck .jcck-tag-list { @apply jcck:m-0 jcck:flex jcck:list-none jcck:flex-wrap jcck:items-center jcck:gap-2 jcck:p-0; }
+.com-joomcck .jcck-tag {
+  @apply jcck:inline-block jcck:rounded-full jcck:border jcck:border-solid jcck:px-3 jcck:py-0.5 jcck:text-sm jcck:no-underline;
+  color: inherit; background: transparent; border-color: var(--jcck-border); overflow-wrap: anywhere;
+}
+.com-joomcck .jcck-tag:hover { border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
+.com-joomcck .jcck-tag-2 { font-size: 1rem; }
+.com-joomcck .jcck-tag-3 { font-size: 1.15rem; }
+.com-joomcck .jcck-tag-4 { font-size: 1.35rem; }
+.com-joomcck .jcck-tag-5 { font-size: 1.6rem; }
+.com-joomcck .jcck-tag-number { color: var(--jcck-muted); white-space: nowrap; }
+.com-joomcck .jcck-tag-number + .jcck-tag-number::before { content: "\00b7\00a0"; }
+.com-joomcck .jcck-tag-remove { cursor: pointer; }
+.com-joomcck .jcck-tag-tools { @apply jcck:mt-3; }
+.com-joomcck .jcck-tag-tools summary { @apply jcck:w-fit jcck:cursor-pointer jcck:text-sm; }
+.com-joomcck .jcck-tag-tools form { @apply jcck:mt-2 jcck:grid jcck:max-w-xl jcck:justify-items-start jcck:gap-3 jcck:border jcck:border-solid jcck:p-4; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-tag-input { @apply jcck:block jcck:w-full; }
+.com-joomcck .jcck-chosen { @apply jcck:mb-4; }
+.com-joomcck .jcck-chosen strong { overflow-wrap: anywhere; }
+
 /* Uploads in the record form. */
 .com-joomcck .jcck-files { @apply jcck:grid jcck:gap-3 jcck:border jcck:border-dashed jcck:p-3; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-files-over { border-color: var(--jcck-accent); background: color-mix(in srgb, var(--jcck-accent) 8%, transparent); }

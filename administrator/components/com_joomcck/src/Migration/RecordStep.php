@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
+use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
@@ -66,6 +67,7 @@ final class RecordStep implements Step
 
         $rows  = $values = $perField = $links = $places = [];
         $known = $this->source->categoriesOf(array_column($records, 'id'));
+        $tags  = $this->tags($records);
 
         foreach ($records as $record) {
             $row    = $this->record($record);
@@ -123,6 +125,7 @@ final class RecordStep implements Step
         $this->insert('#__joomcck_records', $rows);
         $this->insert('#__joomcck_values', $values);
         $this->insert('#__joomcck_record_categories', $links);
+        $this->insert('#__joomcck_record_tags', $tags);
         $this->widenSettings($perField);
 
         return ['lastId' => (int) end($records)->id, 'done' => \count($records)];
@@ -153,6 +156,56 @@ final class RecordStep implements Step
         if ($had && $links === [] && $row->state === 1 && !array_filter($lost, static fn (object $link) => (int) $link->published === 1 && (int) $link->access === 1)) {
             $row->state = 0;
             $this->notes->add('hidden', '', '#' . $row->id);
+        }
+
+        return array_values($links);
+    }
+
+    /**
+     * A record of version 6 holds the tags it shows itself. Who added them, and when, is in a table of its own that
+     * can also have some that were taken away.
+     *
+     * @param object[] $records
+     *
+     * @return object[]
+     */
+    private function tags(array $records): array
+    {
+        $wanted = $known = $links = [];
+
+        foreach ($records as $record) {
+            $tags = json_decode((string) ($record->tags ?? ''), true);
+
+            foreach (\is_array($tags) ? array_keys($tags) : [] as $tagId) {
+                $wanted[(int) $record->id][(int) $tagId] = $record;
+            }
+        }
+
+        if ($wanted === []) {
+            return [];
+        }
+
+        $words = array_column($this->source->rows('tags', 'id', array_keys(array_replace(...$wanted))), 'tag', 'id');
+        $new   = (new TagStore($this->db))->find($words = array_map(static fn (string $title) => TagStore::title($title), $words));
+
+        foreach ($this->source->rows('tags_history', 'record_id', array_keys($wanted)) as $row) {
+            $known[(int) $row->record_id][(int) $row->tag_id] ??= $row;
+        }
+
+        foreach ($wanted as $recordId => $tags) {
+            foreach ($tags as $tagId => $record) {
+                $tag = $new[TagStore::word($words[$tagId] ?? '') . ' '] ?? null;
+
+                if ($tag !== null) {
+                    $links[$recordId . '.' . $tag->id] ??= (object) [
+                        'record_id'  => $recordId,
+                        'tag_id'     => $tag->id,
+                        'ordering'   => \count($links),
+                        'created'    => Version6::date($known[$recordId][$tagId]->ctime ?? null) ?? Version6::date($record->ctime) ?? Factory::getDate()->toSql(),
+                        'created_by' => max(0, (int) ($known[$recordId][$tagId]->user_id ?? 0)),
+                    ];
+                }
+            }
         }
 
         return array_values($links);

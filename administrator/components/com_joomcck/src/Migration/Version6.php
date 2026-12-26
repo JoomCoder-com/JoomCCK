@@ -99,6 +99,22 @@ final class Version6
         return $found;
     }
 
+    /**
+     * @param int[] $ids
+     *
+     * @return object[] Rows by a number they have
+     */
+    public function rows(string $table, string $column, array $ids): array
+    {
+        return $ids !== [] && $this->has($table) ? $this->db->setQuery(
+            $this->db->createQuery()
+                ->select('*')
+                ->from($this->db->quoteName('#__js_res_' . $table))
+                ->where($this->db->quoteName($column) . ' IN (' . implode(',', array_map('intval', $ids)) . ')')
+                ->order($this->db->quoteName('id'))
+        )->loadObjectList() ?: [] : [];
+    }
+
     public function has(string $table): bool
     {
         return \in_array($this->db->getPrefix() . 'js_res_' . $table, $this->db->getTableList(), true);

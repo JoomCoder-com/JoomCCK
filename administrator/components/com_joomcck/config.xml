@@ -4,6 +4,9 @@
 		<field name="files_folder" type="text" label="COM_JOOMCCK_CONFIG_FILES_FOLDER" description="COM_JOOMCCK_CONFIG_FILES_FOLDER_DESC" default="" maxlength="400" validate="serverfolder" />
 		<field name="general_upload" type="text" label="COM_JOOMCCK_CONFIG_OLD_FOLDER" description="COM_JOOMCCK_CONFIG_OLD_FOLDER_DESC" default="" hint="media/com_joomcck/uploads" maxlength="400" filter="path" />
 	</fieldset>
+	<fieldset name="links" label="COM_JOOMCCK_CONFIG_LINKS">
+		<field name="filter_nofollow" type="radio" label="COM_JOOMCCK_CONFIG_NOFOLLOW" description="COM_JOOMCCK_CONFIG_NOFOLLOW_DESC" default="1" layout="joomla.form.field.radio.switcher" filter="integer"><option value="0">JNO</option><option value="1">JYES</option></field>
+	</fieldset>
 	<fieldset name="permissions" label="JCONFIG_PERMISSIONS_LABEL">
 		<field name="rules" type="rules" label="JCONFIG_PERMISSIONS_LABEL" filter="rules" validate="rules" component="com_joomcck" section="component" />
 	</fieldset>

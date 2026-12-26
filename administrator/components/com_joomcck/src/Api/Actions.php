@@ -113,8 +113,8 @@ abstract class Actions
                 continue;
             }
 
-            // Level 0 is "nobody": closing something gives no access away.
-            if (($after !== 0 && !$policy->inLevel($user, $after)) || ($before !== null && !$policy->inLevel($user, $before))) {
+            // Level 0 is "nobody", and -1 the author of a record: closing something gives no access away.
+            if (($after > 0 && !$policy->inLevel($user, $after)) || ($before !== null && !$policy->inLevel($user, $before))) {
                 throw new ApiError(403, Text::_('COM_JOOMCCK_ERROR_LEVEL'));
             }
         }

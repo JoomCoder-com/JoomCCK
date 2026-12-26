@@ -67,6 +67,7 @@ class HtmlView extends BaseHtmlView
             'token'     => Session::getFormToken(),
             'site'      => Uri::root(),
             'structure' => $policy->can($app->getIdentity(), Ability::ManageStructure),
+            'tags'      => $policy->can($app->getIdentity(), Ability::ManageTags),
             'upgrade'   => $policy->can($app->getIdentity(), Ability::Upgrade)
                 ? $app->bootComponent('com_joomcck')->migrator()->state()
                 : 'none',

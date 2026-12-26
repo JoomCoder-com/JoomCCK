@@ -33,7 +33,7 @@ final class BlueprintActions extends Actions
 
     private const FIELD_FLAGS = ['required', 'state', 'show_list', 'show_record', 'searchable', 'filterable', 'sortable'];
 
-    private const LEVELS = ['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'category_access', 'default_access'];
+    private const LEVELS = ['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'category_access', 'default_access', 'tags_access', 'tags_add_access'];
 
     /** @var array<int, string>|null View level id => title */
     private ?array $levels = null;
@@ -351,7 +351,7 @@ final class BlueprintActions extends Actions
                 ->select($this->db->quoteName(['id', 'title']))
                 ->from($this->db->quoteName('#__viewlevels'))
                 ->order($this->db->quoteName('id'));
-            $this->levels = [0 => 'Nobody'] + array_map('strval', $this->db->setQuery($query)->loadAssocList('id', 'title') ?: []);
+            $this->levels = [0 => 'Nobody', -1 => 'Author'] + array_map('strval', $this->db->setQuery($query)->loadAssocList('id', 'title') ?: []);
         }
 
         return $this->levels;

@@ -92,7 +92,7 @@ export function version6(owner, many = 450) {
       section(900002, 'Old Shop', 'old-homes', { type: ['900001', '900002'], orderby: 'r.hits DESC', tmpl_list: ['my_own.456'], tmpl_list_default: 'my_own', status: '0', section_home_items: '0', tmpl_category: 'mine.5' }),
       section(900003, 'Old Staff', 'old-staff', { type: ['900001'] }, { access: 987654 }),
     ]),
-    insert('types', [type(900001, 'Old Home', { allow_category: '2', first_category: '1', multi_category: '1', multi_max_num: '4' }, {}, { category: ['900003'], allow: '0', category_limit_mode: '1', show_restricted: '1' }), type(900002, 'Old Thing', { submission: '3' }, { item_can_moderate: '6' })]),
+    insert('types', [type(900001, 'Old Home', { allow_category: '2', first_category: '1', multi_category: '1', multi_max_num: '4' }, { item_can_view_tag: '1', item_can_add_tag: '3', item_can_attach_tag: '2', item_tags_max: '7', item_tag_relevance: '2', item_tag_num: '1' }, { category: ['900003'], allow: '0', category_limit_mode: '1', show_restricted: '1' }), type(900002, 'Old Thing', { submission: '3' }, { item_can_moderate: '6' })]),
     insert('fields', [
       field(f.city, 'text', 'City', 'city', { maxlength: '5', sortable: '1', filter_enable: '1' }, { required: '1' }),
       field(f.notes, 'textarea', 'Notes', 'notes', { allow_html: '2', intro: '0' }),
@@ -116,13 +116,13 @@ export function version6(owner, many = 450) {
       field(f.film, 'video', 'Film', 'film', { allow_download: '1' }),
     ]),
     insert('record', [
-      record(900001, 'Good home', good, { user_id: owner, featured: 1 }),
-      record(900002, 'Archived home', { [f.city]: 'X' }, { archive: 1 }),
+      record(900001, 'Good home', good, { user_id: owner, featured: 1, tags: '{"900002":"Sea & sand","900001":"Old House","900003":"old HOUSE","900005":"x","999999":"Gone"}' }),
+      record(900002, 'Archived home', { [f.city]: 'X' }, { archive: 1, tags: '{"900003":"old HOUSE"}' }),
       record(900003, 'Hidden home', { [f.city]: 'X' }, { hidden: 1, user_id: owner }),
       record(900004, 'Future home', { [f.city]: 'X' }, { ctime: '2099-01-01 00:00:00' }),
       record(900005, 'Expired home', { [f.city]: 'X' }, { extime: '2021-01-01 00:00:00' }),
       record(900006, '', { [f.city]: 'X' }, { ctime: '0000-00-00 00:00:00', mtime: null, extime: '0000-00-00 00:00:00', langs: '', version: 0 }),
-      record(900007, 'Broken home', '{"900100":"cut o'),
+      record(900007, 'Broken home', '{"900100":"cut o', { tags: '{"900001' }),
       record(900008, 'Wrong values', { [f.price]: 'a lot', [f.day]: ['31.12.2020'], [f.links]: [{ url: 'javascript:alert(4)', label: 'x' }], [f.city]: 'Long city name', [f.papers]: [stored(9, 'configuration.pdf')], [f.photo]: 'configuration.php' }),
       record(900009, 'Secret home', { [f.city]: 'X' }, { access: 6 }),
       record(900010, 'Other type', { [f.city]: 'X' }, { type_id: 900002 }),
@@ -149,6 +149,9 @@ export function version6(owner, many = 450) {
       file(1, f.pics, 'beach.png', { user_id: owner }), file(2, f.pics, 'lost.png'), file(3, f.papers, 'The plan'), file(4, f.song, 'song.mp3'), file(5, f.film, 'own.mp4'), file(6, f.photo, 'My house.jpg'),
       file(7, f.pics, 'orphan.png', { saved: 0, record_id: 0 }), file(8, f.pics, 'deleted.png', { saved: 2 }), file(9, f.papers, 'configuration.pdf', { record_id: 900008, ext: 'pdf' }), file(10, f.pics, 'moving.gif'),
     ]),
+    insert('tags', [[1, 'Old House'], [2, '<b>Sea & sand</b>'], [3, ' old  HOUSE'], [4, 'Unused'], [5, '<>'], [6, 'Taken off']].map(([id, tag]) => ({ id: 900000 + id, tag, ctime: '2020-02-03 04:05:06' }))),
+    // Its history keeps rows of tags that were taken off, some twice. What the record itself holds counts.
+    insert('tags_history', [[1, 1, owner, 3], [1, 1, 0, 2], [1, 2, 0, 1], [1, 6, 0, 4], [2, 3, 0, 10]].map(([record_id, tag_id, user_id, hits]) => ({ record_id: 900000 + record_id, tag_id: 900000 + tag_id, user_id, hits, ctime: '2020-06-07 08:09:10', section_id: 900001 }))),
     insert('moderators', [{ user_id: owner, section_id: 900001 }]),
   ].join('\n');
 }

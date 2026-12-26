@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Site\Helper;
 
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
+use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use Joomla\CMS\Router\Route;
@@ -21,6 +22,15 @@ final class RouteHelper
     public static function records(AppDefinition $app, bool $xhtml = false): string
     {
         return Route::_('index.php?option=com_joomcck&view=records&app_id=' . $app->id . ':' . $app->alias, $xhtml);
+    }
+
+    /** The records of an App that have this tag. */
+    public static function tag(Tag $tag, AppDefinition $app, bool $xhtml = false): string
+    {
+        return Route::_(
+            'index.php?option=com_joomcck&view=records&app_id=' . $app->id . ':' . $app->alias . '&tag=' . rawurlencode($tag->slug()),
+            $xhtml
+        );
     }
 
     public static function category(Category $category, AppDefinition $app, bool $xhtml = false): string

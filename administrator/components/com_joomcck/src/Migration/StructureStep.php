@@ -103,8 +103,37 @@ final class StructureStep implements Step
                 'review_edits'   => 1 - $yes('submission.edit_autopublish'),
                 'delete_own'     => $yes('properties.item_delete'),
                 'default_access' => $this->level($params->get('submission.access', 1), $title),
-            ] + $this->categoryRules($params, $title),
+            ] + $this->categoryRules($params, $title) + $this->tagRules($params, $title),
         ], (int) ($old->user_id ?? 0));
+    }
+
+    private function tagRules(Registry $type, string $title): array
+    {
+        $new = $this->levelOrAuthor($type->get('properties.item_can_add_tag', 2), $title);
+        $old = $this->levelOrAuthor($type->get('properties.item_can_attach_tag', 2), $title);
+
+        // One level is left: the stricter of the two, unless one of them was nobody.
+        if ($new > 0 && $old > 0 && $new !== $old) {
+            $add = $this->levels->strictest($new, $old);
+            $this->notes->add('tags_add', $title);
+        } else {
+            $add = $new === 0 || $old === 0 ? $new ?: $old : min($new, $old);
+        }
+
+        return [
+            'tags_access'     => $this->level($type->get('properties.item_can_view_tag', 0), $title),
+            'tags_add_access' => $add,
+            'tags_new'        => (int) ($new !== 0 || $old === 0),
+            'tags_max'        => min(200, max(0, (int) $type->get('properties.item_tags_max', 25))),
+            'tags_size'       => [1 => 'hits', 2 => 'records'][(int) $type->get('properties.item_tag_relevance', 0)] ?? '',
+            'tags_number'     => ['', 'hits', 'records', 'both'][(int) $type->get('properties.item_tag_num', 0)] ?? '',
+        ];
+    }
+
+    /** Version 6 wrote -1 for "only the author of the record", and so does version 7. */
+    private function levelOrAuthor(mixed $level, string $item): int
+    {
+        return (int) $level === -1 ? -1 : $this->level($level, $item);
     }
 
     /** Which categories a record of this type can have. */
@@ -211,6 +240,9 @@ final class StructureStep implements Step
                 'sort'           => self::SORTS[$order] ?? 'newest',
                 'featured_first' => (int) $params->get('general.featured_first', 0),
                 'show_search'    => 1,
+                // Its lists never showed them.
+                'show_tags'      => 'record',
+                'tag_filter'     => (int) ((int) $this->source->template('markup', (string) $params->get('general.tmpl_markup', 'default'))->get('filters.filter_tags', 0) > 0),
             ] + $this->categoryPages((int) $old->id, $params, $title),
         ]);
 

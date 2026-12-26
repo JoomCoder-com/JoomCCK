@@ -164,6 +164,27 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_record_categories` (
   KEY `idx_joomcck_record_categories_ordering` (`ordering`, `record_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `#__joomcck_tags` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(100) NOT NULL DEFAULT '',
+  `word` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `hits` int unsigned NOT NULL DEFAULT 0,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_tags_word` (`word`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_record_tags` (
+  `record_id` int unsigned NOT NULL,
+  `tag_id` int unsigned NOT NULL,
+  `ordering` int unsigned NOT NULL DEFAULT 0,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`record_id`, `tag_id`),
+  KEY `idx_joomcck_record_tags_tag` (`tag_id`, `record_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `#__joomcck_migration` (
   `step` varchar(32) NOT NULL,
   `last_id` int unsigned NOT NULL DEFAULT 0,

@@ -15,10 +15,12 @@ enum Ability: string
 {
     case ManageStructure = 'structure.manage';
     case ManageRecords   = 'records.manage';
+    case ManageTags      = 'tags.manage';
     case Upgrade         = 'upgrade';
     case ViewApp         = 'app.view';
     case CreateRecord    = 'record.create';
     case EditRecord      = 'record.edit';
     case ChangeState     = 'record.state';
     case DeleteRecord    = 'record.delete';
+    case TagRecord       = 'record.tag';
 }

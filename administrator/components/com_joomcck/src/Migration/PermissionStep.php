@@ -81,7 +81,7 @@ final class PermissionStep implements Step
 
         $rules = new Rules($asset->rules);
 
-        foreach (['core.manage', 'joomcck.structure'] as $action) {
+        foreach (['core.manage', 'joomcck.structure', 'joomcck.tags'] as $action) {
             $rules->mergeAction($action, array_fill_keys($groups, 1));
         }
 

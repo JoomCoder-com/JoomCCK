@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Site\View\Records;
 
 use JoomCoder\Component\Joomcck\Administrator\Record\Criteria;
+use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Site\Helper\Breadcrumbs;
 use JoomCoder\Component\Joomcck\Site\Helper\Ui;
@@ -33,11 +34,12 @@ class HtmlView extends BaseHtmlView
         $criteria = $model->getCriteria();
         $listed   = $model->hasList();
         $result   = $listed ? $model->getResult() : ['items' => [], 'total' => 0];
+        $tags     = $model->getTags();
         $this->ui = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity(), $category);
 
         $pagination = new Pagination($result['total'], $criteria->start, $criteria->limit);
 
-        foreach ($this->linkParams($criteria) as $name => $value) {
+        foreach ($this->linkParams($criteria, $tags) as $name => $value) {
             $pagination->setAdditionalUrlParam($name, $value);
         }
 
@@ -49,6 +51,7 @@ class HtmlView extends BaseHtmlView
             'records'    => $result['items'],
             'total'      => $result['total'],
             'criteria'   => $criteria,
+            'tags'       => $tags,
             'pagination' => $pagination,
         ];
 
@@ -60,6 +63,14 @@ class HtmlView extends BaseHtmlView
 
         if ($category !== null) {
             $this->describe($category);
+        }
+
+        if ($tags !== []) {
+            $document->setTitle(implode(', ', array_map(static fn (Tag $tag) => $tag->title, $tags)) . ' - ' . ($category ?? $app)->title);
+        }
+
+        if (\count($tags) === 1 && $criteria->start === 0) {
+            $cms->bootComponent('com_joomcck')->tags()->countHit($tags[0]->id);
         }
 
         Breadcrumbs::add($this->ui, $category);
@@ -90,8 +101,10 @@ class HtmlView extends BaseHtmlView
     /**
      * What a page link carries: this App, and the search, order and filters it really has. Joomla decodes
      * the address once while it builds the link, so the values are encoded here first.
+     *
+     * @param Tag[] $tags
      */
-    private function linkParams(Criteria $criteria): array
+    private function linkParams(Criteria $criteria, array $tags): array
     {
         $app    = $this->ui->app;
         $params = ['option' => 'com_joomcck', 'view' => 'records', 'app_id' => $app->id . ':' . $app->alias];
@@ -108,6 +121,10 @@ class HtmlView extends BaseHtmlView
 
         if ($criteria->search !== '') {
             $params['q'] = rawurlencode($criteria->search);
+        }
+
+        if ($tags !== []) {
+            $params['tag'] = rawurlencode(implode(',', array_map(static fn (Tag $tag) => $tag->slug(), $tags)));
         }
 
         if (\in_array($criteria->sort, $sorts, true) && $criteria->sort !== ($category?->setting('sort') ?: $app->params->get('sort', 'newest'))) {

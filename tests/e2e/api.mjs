@@ -10,7 +10,7 @@ export default async function (w) {
   const made = await makeApp(`Homes ${stamp}`);
   const [appId, typeId] = [made.data.id, made.data.types[0]];
   // ---- The management API
-  const actions = ['apps.create', 'apps.import', 'apps.export', 'packages.list', 'apps.list', 'apps.get', 'apps.save', 'types.list', 'types.get', 'types.save', 'fields.types', 'fields.get', 'fields.save', 'fields.order', 'records.list', 'records.state', 'categories.list', 'categories.get', 'categories.save', 'categories.add', 'categories.move', 'categories.state', 'categories.delete', 'upgrade.status', 'upgrade.run', 'upgrade.undo', 'upgrade.convert'];
+  const actions = ['apps.create', 'apps.import', 'apps.export', 'packages.list', 'apps.list', 'apps.get', 'apps.save', 'types.list', 'types.get', 'types.save', 'fields.types', 'fields.get', 'fields.save', 'fields.order', 'records.list', 'records.state', 'categories.list', 'categories.get', 'categories.save', 'categories.add', 'categories.move', 'categories.state', 'categories.delete', 'tags.list', 'tags.add', 'tags.rename', 'tags.merge', 'tags.delete', 'upgrade.status', 'upgrade.run', 'upgrade.undo', 'upgrade.convert'];
   for (const [name, who] of [['guest', guest], ['member', member], ['author', author]]) {
     const answers = await Promise.all(actions.map((action) => who.api(action, { id: appId, appId, typeId, type: 'text' })));
     check(`every API action is refused for a ${name}`, answers.every((a) => a.status === 403 && !a.data), answers.map((a) => a.status).join());

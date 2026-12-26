@@ -220,3 +220,23 @@ CREATE TABLE `#__js_res_files` (
   PRIMARY KEY (`id`),
   KEY `idx_name` (`filename`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `#__js_res_tags` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `tag` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `ctime` datetime DEFAULT NULL,
+  `slug` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `language` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'en-GB',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `#__js_res_tags_history` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `record_id` int NOT NULL DEFAULT '0',
+  `tag_id` int NOT NULL DEFAULT '0',
+  `user_id` int NOT NULL DEFAULT '0',
+  `ctime` datetime DEFAULT NULL,
+  `section_id` int NOT NULL DEFAULT '0',
+  `hits` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

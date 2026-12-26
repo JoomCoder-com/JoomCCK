@@ -31,7 +31,8 @@ final class RecordFormBuilder
         private readonly StructureRepository $structure,
         private readonly FieldRegistry $registry,
         private readonly Policy $policy,
-        private readonly CategoryChoice $categories
+        private readonly CategoryChoice $categories,
+        private readonly TagChoice $tags
     ) {
     }
 
@@ -66,6 +67,11 @@ final class RecordFormBuilder
         }
 
         $data['categories'] = $this->addCategories($form, $app, $type, $record, $user, $categoryId);
+
+        if ($this->policy->can($user, Ability::TagRecord, $app, $type, $record)) {
+            $data['tags'] = array_map(static fn (Tag $tag) => $tag->title, $record->tags ?? []);
+            $this->addTags($form, $app, $type, $record);
+        }
 
         $xml  = new \SimpleXMLElement('<form><fields name="fields"><fieldset name="content" addfieldprefix="JoomCoder\Component\Joomcck\Site\Field"/></fields></form>');
         $node = $xml->fields->fieldset;
@@ -152,6 +158,23 @@ final class RecordFormBuilder
         $form->load($xml);
 
         return $many ? $chosen : ($chosen[0] ?? '');
+    }
+
+    private function addTags(Form $form, AppDefinition $app, TypeDefinition $type, ?Record $record): void
+    {
+        $xml  = new \SimpleXMLElement('<form><fieldset name="tags" addfieldprefix="JoomCoder\Component\Joomcck\Site\Field"/></form>');
+        $most = $this->tags->most($type);
+        $this->addNode($xml->fieldset->addChild('field'), [
+            'name'        => 'tags',
+            'type'        => 'tags',
+            'label'       => 'COM_JOOMCCK_TAGS',
+            'description' => $most > 0 ? Text::plural('COM_JOOMCCK_TAGS_MAX', $most) : '',
+            'multiple'    => 'true',
+            'app_id'      => (string) $app->id,
+            'type_id'     => (string) $type->id,
+            'record_id'   => (string) ($record->id ?? 0),
+        ], []);
+        $form->load($xml);
     }
 
     /**
