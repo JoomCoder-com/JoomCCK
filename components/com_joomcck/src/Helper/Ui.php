@@ -14,6 +14,8 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
+use JoomCoder\Component\Joomcck\Administrator\Record\RatingLine;
+use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
@@ -215,6 +217,65 @@ final class Ui
         usort($tags, static fn (Tag $a, Tag $b) => strnatcasecmp($a->title, $b->title));
 
         return $tags;
+    }
+
+    /** Do ratings show here: "list" or "record"? */
+    public function showsRating(Record $record, string $place = 'record'): bool
+    {
+        return \in_array($this->app->params->get('show_rating', 'both'), ['both', $place], true) && $this->isRated($record->typeId);
+    }
+
+    /** Can people sort the list by rating? Only when a content type of the App has ratings. */
+    public function sortsByRating(): bool
+    {
+        return $this->app->params->get('show_rating', 'both') !== 'none' && array_filter($this->app->typeIds, $this->isRated(...)) !== [];
+    }
+
+    /** @return RatingLine[] The result of every line of a type with several, like "Price"; empty when it has one rating */
+    public function ratingLines(Record $record): array
+    {
+        $type = $this->type($record);
+
+        return $type !== null && \count(Ratings::lines($type->params)) > 1 ? $this->component->ratings()->of($record) : [];
+    }
+
+    public function canRate(Record $record): bool
+    {
+        return $this->component->policy()->can($this->user, Ability::RateRecord, $this->app, null, $record);
+    }
+
+    /**
+     * What this person can give stars to, with the ones they gave.
+     *
+     * @return array<int, array{label: string, stars: float}> By place
+     */
+    public function ownRating(Record $record): array
+    {
+        $own   = $this->component->ratings()->own($record, $this->user);
+        $lines = Ratings::lines($this->type($record)->params);
+
+        return array_map(
+            static fn (string $label, int|string $key) => ['label' => $label, 'stars' => (float) ($own[$key] ?? 0)],
+            array_values($lines),
+            array_keys($lines)
+        );
+    }
+
+    /** "4.5", the way the language writes it */
+    public function starsText(float $stars): string
+    {
+        return number_format($stars, 1, Text::_('DECIMALS_SEPARATOR'), '');
+    }
+
+    /** @return bool Is there a person behind this page, not a guest? */
+    public function isKnown(): bool
+    {
+        return (int) $this->user->id > 0;
+    }
+
+    private function isRated(int $typeId): bool
+    {
+        return (int) $this->component->structure()->type($typeId)?->params->get('rating_access', 0) !== 0;
     }
 
     public function canTag(Record $record): bool

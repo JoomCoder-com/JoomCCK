@@ -7,6 +7,7 @@ for (const toggle of document.querySelectorAll<HTMLButtonElement>('.jcck-filters
 }
 
 if (document.querySelector('[data-jcck-files]')) void import('./site/uploads');
+if (document.querySelector('[data-jcck-stars]')) void import('./site/stars');
 if (document.querySelector('[data-jcck-view]')) void import('./site/viewer');
 if (document.querySelector('[data-jcck-player], [data-jcck-playlist]')) void import('./site/players');
 

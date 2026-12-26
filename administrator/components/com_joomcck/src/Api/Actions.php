@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
+use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
@@ -134,7 +135,7 @@ abstract class Actions
      */
     protected function addSorts(\SimpleXMLElement $sort, array $typeIds): void
     {
-        foreach (['newest', 'oldest', 'title'] as $name) {
+        foreach (['newest', 'oldest', 'title', 'rating'] as $name) {
             $this->addOption($sort, $name, Text::_('COM_JOOMCCK_SORT_' . strtoupper($name)));
         }
 
@@ -149,6 +150,12 @@ abstract class Actions
                 }
             }
         }
+    }
+
+    /** @return int[] The Apps in which this person looks after comments and ratings */
+    protected function moderatedApps(User $user): array
+    {
+        return $this->container->get(Policy::class)->appsFor($user, Ability::Moderate);
     }
 
     /** All or nothing, also when one action uses another. */

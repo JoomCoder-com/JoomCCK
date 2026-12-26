@@ -22,6 +22,7 @@ use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
@@ -107,6 +108,11 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function tagChoice(): TagChoice
     {
         return $this->services->get(TagChoice::class);
+    }
+
+    public function ratings(): Ratings
+    {
+        return $this->services->get(Ratings::class);
     }
 
     public function tags(): TagStore

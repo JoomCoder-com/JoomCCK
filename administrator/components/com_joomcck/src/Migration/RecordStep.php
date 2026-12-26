@@ -252,6 +252,8 @@ final class RecordStep implements Step
             'publish_up'   => $created > $now ? $created : null,
             'publish_down' => Version6::date($old->extime),
             'hits'         => max(0, (int) $old->hits),
+            'rating'       => min(100, max(0, (int) ($old->votes_result ?? 0))),
+            'votes'        => max(0, (int) ($old->votes ?? 0)),
             'version'      => max(1, (int) $old->version),
             'metadesc'     => mb_substr((string) $old->meta_descr, 0, 320),
             'params'       => '{}',

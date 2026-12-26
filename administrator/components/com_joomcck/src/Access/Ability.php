@@ -16,6 +16,7 @@ enum Ability: string
     case ManageStructure = 'structure.manage';
     case ManageRecords   = 'records.manage';
     case ManageTags      = 'tags.manage';
+    case ManageComments  = 'comments.manage';
     case Upgrade         = 'upgrade';
     case ViewApp         = 'app.view';
     case CreateRecord    = 'record.create';
@@ -23,4 +24,6 @@ enum Ability: string
     case ChangeState     = 'record.state';
     case DeleteRecord    = 'record.delete';
     case TagRecord       = 'record.tag';
+    case RateRecord      = 'record.rate';
+    case Moderate        = 'app.moderate';
 }

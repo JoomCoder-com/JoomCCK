@@ -16,7 +16,7 @@ export default async function (w) {
   if ((await call('upgrade.status')).data.state !== 'none') await call('upgrade.undo');
 
   const owner = Number(await sql(site, "SELECT id FROM jc7_users WHERE username='author2'"));
-  const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_tags), (SELECT COUNT(*) FROM jc7_joomcck_record_tags), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
+  const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_votes), (SELECT COUNT(*) FROM jc7_joomcck_tags), (SELECT COUNT(*) FROM jc7_joomcck_record_tags), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
   uploads6.write(site);
   const loaded = await sqlFile(site, version6(owner, MANY));
   // These two come back later, like field types that are installed after the upgrade.
@@ -96,6 +96,14 @@ export default async function (w) {
     check('the rules about them stay', oldType.tags_access === 1 && oldType.tags_add_access === 3 && oldType.tags_new === 1 && oldType.tags_max === 7 && oldType.tags_size === 'records' && oldType.tags_number === 'hits', JSON.stringify(oldType));
     const thing = params(await one('types', 900002));
     check('no tags stay no tags', thing.tags_access === 0 && thing.tags_add_access === 2 && params(homes).show_tags === 'record' && params(homes).tag_filter === 0, JSON.stringify(thing));
+
+    // ---- Ratings
+    const votes = await sql(site, "SELECT GROUP_CONCAT(CONCAT(record_id - 900000, ':', line, ':', value, ':', user_id, ':', LENGTH(address), ':', DATE(created)) ORDER BY record_id, line, user_id SEPARATOR '|') FROM jc7_joomcck_votes WHERE record_id BETWEEN 900001 AND 900999");
+    check('every rating is copied once, without the address of guests', votes === `1:price:80:0:64:2020-07-08|1:price:100:${owner}:0:2020-07-08|1:service:60:${owner}:0:2020-07-08|10::28:0:64:2020-07-08`, votes);
+    check('a record keeps its result', await sql(site, "SELECT CONCAT(rating, ' ', votes) FROM jc7_joomcck_records WHERE id=900001") === '75.00 2');
+    check('and a type its rules for them', oldType.rating_access === 2 && oldType.rating_own === 1 && oldType.rating_mode === 'bayesian' && oldType.rating_lines === 'Price\nService' && thing.rating_access === 0 && params(homes).show_rating === 'both', JSON.stringify(oldType));
+    const ratedPage = await guest.go(link('view=record&id=900001'));
+    check('visitors see both lines', /value="3.75"/.test(ratedPage.text) && /Price<\/dt>/.test(ratedPage.text) && /Service<\/dt>/.test(ratedPage.text), ratedPage.text.match(/<div class="jcck-rating">[\s\S]{0,600}/)?.[0]);
 
     // ---- What people see
     const list = await guest.go(link('view=records&app_id=900001'));
@@ -189,6 +197,6 @@ export default async function (w) {
     check('those of version 6 are as they were', uploads6.same(site) && existsSync(`${folderOf(site)}/${LOOSE}`));
     uploads6.remove(site);
     check('menu items have their old links', (await menuLink(items.list)).includes('section_id=900001:old-homes') && (await menuLink(items.panel)).endsWith('view=cpanel'));
-    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history`);
+    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote`);
   }
 }

@@ -79,6 +79,36 @@ class RecordController extends BaseController
         $this->setRedirect(RouteHelper::record($record, $app));
     }
 
+    /** Takes the stars of this person for a record, or takes them back. */
+    public function rate(): void
+    {
+        $this->checkToken();
+
+        $component = $this->app->bootComponent('com_joomcck');
+        $user      = $this->app->getIdentity();
+        $record    = $component->finder()->find($this->input->post->getInt('id', 0), $user);
+
+        if ($record === null) {
+            throw new \RuntimeException(Text::_('COM_JOOMCCK_ERROR_NOT_FOUND'), 404);
+        }
+
+        $app = $component->structure()->app($record->appId);
+
+        try {
+            if ($this->input->post->getInt('remove', 0) === 1) {
+                $component->ratings()->withdraw($app, $record, $user);
+                $this->setMessage(Text::_('COM_JOOMCCK_RATE_REMOVED'));
+            } else {
+                $component->ratings()->rate($app, $record, $this->input->post->get('stars', [], 'array'), $user);
+                $this->setMessage(Text::_('COM_JOOMCCK_RATED'));
+            }
+        } catch (InvalidRecord $error) {
+            $this->setMessage(implode(' ', $error->messages), 'error');
+        }
+
+        $this->setRedirect(RouteHelper::record($record, $app));
+    }
+
     public function trash(): void
     {
         $this->checkToken();

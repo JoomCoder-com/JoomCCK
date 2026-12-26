@@ -61,6 +61,7 @@ final class Migrator
             'tags'        => new TagStep($db, $this->source),
             'files'       => new FileStep($this->source, $this->files),
             'records'     => new RecordStep($db, $this->source, $this->converter, $this->files, $this->notes),
+            'votes'       => new VoteStep($db, $this->source),
             'menu'        => new MenuStep($db, $this->source, $this->notes),
         ];
     }
@@ -210,7 +211,7 @@ final class Migrator
                 . ' OR id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_record') . ')'
             );
 
-            foreach (['values', 'record_categories', 'record_tags', 'files'] as $table) {
+            foreach (['values', 'record_categories', 'record_tags', 'votes', 'files'] as $table) {
                 $this->db->setQuery(
                     'DELETE v FROM ' . $this->db->quoteName('#__joomcck_' . $table, 'v')
                     . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_records', 'r') . ' ON r.id = v.record_id'

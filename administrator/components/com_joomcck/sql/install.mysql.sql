@@ -105,12 +105,15 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   `publish_up` datetime DEFAULT NULL,
   `publish_down` datetime DEFAULT NULL,
   `hits` int unsigned NOT NULL DEFAULT 0,
+  `rating` decimal(5,2) NOT NULL DEFAULT 0,
+  `votes` int unsigned NOT NULL DEFAULT 0,
   `version` int unsigned NOT NULL DEFAULT 1,
   `metadesc` varchar(320) NOT NULL DEFAULT '',
   `params` mediumtext,
   PRIMARY KEY (`id`),
   KEY `idx_joomcck_records_list` (`app_id`, `state`, `created`),
   KEY `idx_joomcck_records_featured` (`app_id`, `state`, `featured`, `created`),
+  KEY `idx_joomcck_records_rating` (`app_id`, `state`, `rating`),
   KEY `idx_joomcck_records_type` (`type_id`),
   KEY `idx_joomcck_records_author` (`created_by`),
   KEY `idx_joomcck_records_alias` (`alias`)
@@ -162,6 +165,20 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_record_categories` (
   PRIMARY KEY (`record_id`, `category_id`),
   KEY `idx_joomcck_record_categories_category` (`category_id`, `record_id`),
   KEY `idx_joomcck_record_categories_ordering` (`ordering`, `record_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_votes` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `record_id` int unsigned NOT NULL,
+  `line` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '',
+  `value` tinyint unsigned NOT NULL,
+  `user_id` int unsigned NOT NULL DEFAULT 0,
+  `address` varchar(64) NOT NULL DEFAULT '',
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_votes_once` (`record_id`, `line`, `user_id`, `address`),
+  KEY `idx_joomcck_votes_person` (`user_id`, `address`, `created`),
+  KEY `idx_joomcck_votes_created` (`created`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `#__joomcck_tags` (

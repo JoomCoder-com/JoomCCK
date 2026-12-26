@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
-import { canBuild, canManageTags, t, upgradeState } from './lib/api';
+import { canBuild, canManageTags, canModerate, t, upgradeState } from './lib/api';
 
 const route = useRoute();
 const pages = [
   ['/apps', 'APPS'],
   ...(canBuild() ? [['/types', 'TYPES']] : []),
   ...(canManageTags() ? [['/tags', 'TAGS']] : []),
+  ...(canModerate() ? [['/ratings', 'RATINGS']] : []),
   ...(upgradeState() === 'none' ? [] : [['/upgrade', 'UPGRADE']]),
 ];
 

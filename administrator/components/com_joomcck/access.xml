@@ -9,10 +9,12 @@
 		<action name="core.delete" title="JACTION_DELETE" />
 		<action name="core.edit" title="JACTION_EDIT" />
 		<action name="core.edit.state" title="JACTION_EDITSTATE" />
+		<action name="joomcck.comments" title="COM_JOOMCCK_ACTION_COMMENTS" />
 	</section>
 	<section name="app">
 		<action name="core.delete" title="JACTION_DELETE" />
 		<action name="core.edit" title="JACTION_EDIT" />
 		<action name="core.edit.state" title="JACTION_EDITSTATE" />
+		<action name="joomcck.comments" title="COM_JOOMCCK_ACTION_COMMENTS" />
 	</section>
 </access>

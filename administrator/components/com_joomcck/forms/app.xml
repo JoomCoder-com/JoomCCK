@@ -25,6 +25,9 @@
 			<field name="record_address" type="list" label="COM_JOOMCCK_RECORD_ADDRESS" default="short" validate="options"><option value="short">COM_JOOMCCK_RECORD_ADDRESS_SHORT</option><option value="category">COM_JOOMCCK_RECORD_ADDRESS_CATEGORY</option></field>
 			<field name="category_layout" type="list" label="COM_JOOMCCK_INDEX" default="index" validate="options"><option value="none">COM_JOOMCCK_INDEX_NONE</option></field>
 		</fieldset>
+		<fieldset name="rating" label="COM_JOOMCCK_RATING">
+			<field name="show_rating" type="list" label="COM_JOOMCCK_SHOW_RATING" description="COM_JOOMCCK_RATING_APP_DESC" default="both" validate="options"><option value="both">COM_JOOMCCK_SHOW_BOTH</option><option value="list">COM_JOOMCCK_SHOW_LIST</option><option value="record">COM_JOOMCCK_SHOW_RECORD</option><option value="none">JHIDE</option></field>
+		</fieldset>
 		<fieldset name="tags" label="COM_JOOMCCK_TAGS">
 			<field name="show_tags" type="list" label="COM_JOOMCCK_SHOW_TAGS" description="COM_JOOMCCK_TAGS_APP_DESC" default="both" validate="options"><option value="both">COM_JOOMCCK_SHOW_BOTH</option><option value="list">COM_JOOMCCK_SHOW_LIST</option><option value="record">COM_JOOMCCK_SHOW_RECORD</option><option value="none">JHIDE</option></field>
 			<field name="tag_filter" type="radio" label="COM_JOOMCCK_TAG_FILTER" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>

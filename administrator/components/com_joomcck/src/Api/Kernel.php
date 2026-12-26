@@ -53,6 +53,8 @@ final class Kernel
         'tags.rename'   => [Ability::ManageTags, TagActions::class, 'rename'],
         'tags.merge'    => [Ability::ManageTags, TagActions::class, 'merge'],
         'tags.delete'   => [Ability::ManageTags, TagActions::class, 'delete'],
+        'ratings.list'   => [Ability::ManageComments, RatingActions::class, 'list'],
+        'ratings.delete' => [Ability::ManageComments, RatingActions::class, 'delete'],
         'upgrade.status'  => [Ability::Upgrade, UpgradeActions::class, 'status'],
         'upgrade.run'     => [Ability::Upgrade, UpgradeActions::class, 'run'],
         'upgrade.undo'    => [Ability::Upgrade, UpgradeActions::class, 'undo'],

@@ -32,7 +32,7 @@ final class StructureStep implements Step
         'title_only'  => 'rows',
     ];
 
-    public const SORTS = ['r.ctime DESC' => 'newest', 'r.ctime ASC' => 'oldest', 'r.title ASC' => 'title'];
+    public const SORTS = ['r.ctime DESC' => 'newest', 'r.ctime ASC' => 'oldest', 'r.title ASC' => 'title', 'r.votes_result DESC' => 'rating'];
 
     private Levels $levels;
 
@@ -103,8 +103,26 @@ final class StructureStep implements Step
                 'review_edits'   => 1 - $yes('submission.edit_autopublish'),
                 'delete_own'     => $yes('properties.item_delete'),
                 'default_access' => $this->level($params->get('submission.access', 1), $title),
-            ] + $this->categoryRules($params, $title) + $this->tagRules($params, $title),
+            ] + $this->categoryRules($params, $title) + $this->tagRules($params, $title) + $this->ratingRules($params, $title),
         ], (int) ($old->user_id ?? 0));
+    }
+
+    private function ratingRules(Registry $type, string $title): array
+    {
+        // A line can have a look of its own after the name. One line alone was no list for version 6.
+        $lines = array_values(array_filter(array_map(
+            static fn (string $line) => trim(explode('::', $line)[0]),
+            explode("\n", (string) $type->get('properties.rate_multirating_options', ''))
+        ), static fn (string $line) => $line !== ''));
+
+        return [
+            'rating_access'  => $this->levelOrAuthor($type->get('properties.rate_access', 0), $title),
+            'rating_own'     => (int) ((int) $type->get('properties.rate_access_author', 0) === 1),
+            'rating_lines'   => (int) $type->get('properties.rate_multirating', 0) === 1 && \count($lines) > 1 ? implode("\n", $lines) : '',
+            'rating_mode'    => [2 => 'bayesian', 3 => 'smart'][(int) $type->get('properties.rate_mode', 1)] ?? 'plain',
+            'rating_minimum' => min(1000, max(1, (int) $type->get('properties.rate_smart_minimum', 5))),
+            'rating_days'    => min(3650, max(1, (int) $type->get('properties.rate_smart_before', 60))),
+        ];
     }
 
     private function tagRules(Registry $type, string $title): array
@@ -240,6 +258,7 @@ final class StructureStep implements Step
                 'sort'           => self::SORTS[$order] ?? 'newest',
                 'featured_first' => (int) $params->get('general.featured_first', 0),
                 'show_search'    => 1,
+                'show_rating'    => $this->showsRating($params, $style),
                 // Its lists never showed them.
                 'show_tags'      => 'record',
                 'tag_filter'     => (int) ((int) $this->source->template('markup', (string) $params->get('general.tmpl_markup', 'default'))->get('filters.filter_tags', 0) > 0),
@@ -252,6 +271,18 @@ final class StructureStep implements Step
             $row = (object) ['app_id' => (int) $old->id, 'type_id' => $typeId, 'ordering' => $ordering];
             $this->db->insertObject('#__joomcck_app_types', $row);
         }
+    }
+
+    /** Version 6 had a switch in the settings of each look. */
+    private function showsRating(Registry $section, string $list): string
+    {
+        $types   = array_map('intval', array_filter((array) $section->get('general.type', []), 'is_scalar'));
+        $inList  = (int) $this->source->template('list', $list)->get('tmpl_core.item_rating', 1) === 1;
+        $records = array_filter($this->source->all('types'), fn (object $type) => \in_array((int) $type->id, $types, true)
+            && (int) $this->source->template('record', (string) Version6::params($type->params)->get('properties.tmpl_article', 'default'))
+                ->get('tmpl_core.item_rating', 1) === 1);
+
+        return [['none', 'list'], ['record', 'both']][(int) ($records !== [])][(int) $inList];
     }
 
     /** What the pages of the categories show, and the overview of the categories. */

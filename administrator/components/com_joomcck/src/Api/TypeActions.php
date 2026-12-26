@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\User\User;
@@ -73,7 +74,11 @@ final class TypeActions extends Actions
         $this->guardLevels($id > 0 ? (new Registry($row->params))->toArray() : [], $data['params'] ?? [], $user);
         $data['alias'] = $this->alias('#__joomcck_types', (string) ($data['alias'] ?? $row->alias), $data['title'], $id);
 
-        return ['id' => $this->store($row, $data, $user)];
+        $before = new Registry($row->params);
+        $saved  = $this->store($row, $data, $user);
+        $this->container->get(Ratings::class)->settingsChanged($id, $before, $this->structure()->type($saved)->params);
+
+        return ['id' => $saved];
     }
 
     /** The settings of a type, with the categories of the Apps it is in. */

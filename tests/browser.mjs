@@ -420,7 +420,7 @@ async function upgrade() {
   await page.locator(`${APP} summary`).click();
   await page.getByRole('button', { name: 'Remove the copied data' }).click();
   await page.waitForSelector('button:has-text("Start the upgrade")');
-  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history');
+  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote');
   uploads6.remove(site);
 }
 
@@ -430,7 +430,7 @@ async function tags() {
   const w = await world(site, results, 'bt');
   const made = (await w.makeApp(`Notes ${stamp}`, { tag_filter: '1' })).data;
   const [appId, typeId] = [made.id, made.types[0]];
-  await w.call('types.save', { id: typeId, values: { title: `Note ${stamp}`, state: '1', params: { submit_access: '2', autopublish: '1', tags_access: '1', tags_size: 'records', tags_number: 'both' } } });
+  await w.call('types.save', { id: typeId, values: { title: `Note ${stamp}`, state: '1', params: { submit_access: '2', autopublish: '1', tags_access: '1', tags_size: 'records', tags_number: 'both', rating_access: '2', rating_own: '1', rating_lines: 'Price\nService' } } });
   const front = await page.context().newPage();
   listen(front);
   front.setDefaultTimeout(9000);
@@ -462,9 +462,27 @@ async function tags() {
   await front.waitForSelector('.jcck-tag');
   check('a suggestion can be chosen', (await front.locator('.jcck-tag-list').first().innerText()).includes(`Baking ${stamp}`));
 
+  // ---- Stars
+  const price = front.getByLabel('Price', { exact: true });
+  const area = await price.boundingBox();
+  await price.hover({ position: { x: area.width * 0.6, y: area.height / 2 } });
+  await look(front, 'rating-choose', '.com-joomcck');
+  await price.click({ position: { x: area.width * 0.6, y: area.height / 2 } });
+  check('a click on the third star is three', await price.inputValue() === '3' && await price.getAttribute('aria-valuetext') === '3 of 5 stars', await price.inputValue());
+  await price.press('ArrowRight');
+  check('and the keyboard works', await price.inputValue() === '4');
+  await front.getByLabel('Service').click({ position: { x: area.width - 5, y: area.height / 2 } });
+  await front.getByRole('button', { name: 'Rate', exact: true }).click();
+  await front.waitForSelector('text=Thank you for your rating');
+  check('the result has the stars', (await front.locator('.jcck-rating-result').innerText()).replace(/\s+/g, ' ').includes('4.5 1 rating'), await front.locator('.jcck-rating-result').innerText());
+  await front.locator('.jcck-rate summary').click();
+  await look(front, 'rating-result', '.com-joomcck');
+
   // ---- On the page
   await front.locator('.jcck-tag-tools summary').click();
   const more = front.locator('.jcck-tag-tools input.choices__input--cloned');
+  // A suggestion under the mouse would be taken instead of the typed word.
+  await front.mouse.move(2, 2);
   await more.fill(`Sweet ${stamp}`);
   await front.waitForTimeout(400);
   await more.press('Enter');
@@ -483,7 +501,20 @@ async function tags() {
   await look(front, 'tags-list-phone', '.com-joomcck');
 
   // ---- The people who manage them
+  await page.locator(APP).getByRole('link', { name: 'Ratings', exact: true }).click();
+  await page.locator(`${APP} h2:text-is("Ratings")`).waitFor();
+  await page.locator(APP).getByRole('searchbox').fill('Cake');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => { const rows = [...document.querySelectorAll('.jcck-rows-list li')]; return rows.length > 0 && rows.every((row) => row.textContent.includes('Cake')); });
+  const rows = await page.locator('.jcck-rows-list li').count();
+  await page.locator('.jcck-rows-list li', { hasText: `Notes ${stamp}` }).first().getByRole('checkbox').check();
+  await look(page, 'ratings-manage', APP);
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await page.waitForFunction((before) => document.querySelectorAll('.jcck-rows-list li').length === before - 1, rows);
+  check('a rating can be deleted', true);
   await page.locator(APP).getByRole('link', { name: 'Tags', exact: true }).click();
+  await page.locator(`${APP} h2:text-is("Tags")`).waitFor();
   await page.locator(APP).getByRole('searchbox').fill(stamp);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelectorAll('.jcck-rows-list li').length === 3);

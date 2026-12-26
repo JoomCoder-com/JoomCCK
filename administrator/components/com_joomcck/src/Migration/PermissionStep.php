@@ -116,7 +116,7 @@ final class PermissionStep implements Step
         $table = $this->mvc->createTable('App', 'Administrator');
 
         if ($table->load((int) $section->id)) {
-            $table->setRules($this->rules(['core.edit' => $edit, 'core.edit.state' => $moderate, 'core.delete' => $moderate], $title));
+            $table->setRules($this->rules(['core.edit' => $edit, 'core.edit.state' => $moderate, 'core.delete' => $moderate, 'joomcck.comments' => $moderate], $title));
             $table->saveAsset();
         }
     }

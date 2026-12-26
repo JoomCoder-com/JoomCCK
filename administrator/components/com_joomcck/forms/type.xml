@@ -25,6 +25,14 @@
 			<!-- The categories of the Apps that have this type are added in TypeActions::typeForm() -->
 			<field name="categories_list" type="list" label="COM_JOOMCCK_CATEGORIES_LIST" description="COM_JOOMCCK_CATEGORIES_LIST_DESC" multiple="true" filter="intarray" showon="categories_limit!:" />
 		</fieldset>
+		<fieldset name="rating" label="COM_JOOMCCK_RATING">
+			<field name="rating_access" type="accesslevel" label="COM_JOOMCCK_RATING_ACCESS" description="COM_JOOMCCK_RATING_ACCESS_DESC" default="0"><option value="0">COM_JOOMCCK_NOBODY</option><option value="-1">COM_JOOMCCK_AUTHOR</option></field>
+			<field name="rating_own" type="radio" label="COM_JOOMCCK_RATING_OWN" default="0" filter="integer" validate="options" showon="rating_access!:0,-1"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="rating_lines" type="textarea" rows="4" label="COM_JOOMCCK_RATING_LINES" description="COM_JOOMCCK_RATING_LINES_DESC" default="" filter="string" showon="rating_access!:0" />
+			<field name="rating_mode" type="list" label="COM_JOOMCCK_RATING_MODE" description="COM_JOOMCCK_RATING_MODE_DESC" default="plain" validate="options" showon="rating_access!:0"><option value="plain">COM_JOOMCCK_RATING_MODE_PLAIN</option><option value="bayesian">COM_JOOMCCK_RATING_MODE_BAYESIAN</option><option value="smart">COM_JOOMCCK_RATING_MODE_SMART</option></field>
+			<field name="rating_minimum" type="number" label="COM_JOOMCCK_RATING_MINIMUM" default="5" min="1" max="1000" filter="integer" validate="number" showon="rating_access!:0[AND]rating_mode:smart" />
+			<field name="rating_days" type="number" label="COM_JOOMCCK_RATING_DAYS" description="COM_JOOMCCK_RATING_DAYS_DESC" default="60" min="1" max="3650" filter="integer" validate="number" showon="rating_access!:0[AND]rating_mode:smart" />
+		</fieldset>
 		<fieldset name="tags" label="COM_JOOMCCK_TAGS">
 			<field name="tags_access" type="accesslevel" label="COM_JOOMCCK_TAGS_ACCESS" description="COM_JOOMCCK_TAGS_ACCESS_DESC" default="0"><option value="0">COM_JOOMCCK_NOBODY</option></field>
 			<field name="tags_add_access" type="accesslevel" label="COM_JOOMCCK_TAGS_ADD" description="COM_JOOMCCK_TAGS_ADD_DESC" default="2" showon="tags_access!:0"><option value="0">COM_JOOMCCK_NOBODY</option><option value="-1">COM_JOOMCCK_AUTHOR</option></field>

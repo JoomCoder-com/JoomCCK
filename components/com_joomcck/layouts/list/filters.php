@@ -22,7 +22,7 @@ $action  = new Uri($ui->listUrl());
 $tags    = count($chosen) < 2 ? $ui->tagFilter() : [];
 $used    = $criteria->filled() + count($chosen);
 
-if (!$search && $filters === [] && $sorts === [] && $tags === []) {
+if (!$search && $filters === [] && $sorts === [] && $tags === [] && !$ui->sortsByRating()) {
     return;
 }
 ?>
@@ -70,7 +70,7 @@ if (!$search && $filters === [] && $sorts === [] && $tags === []) {
                 'newest' => Text::_('COM_JOOMCCK_SORT_NEWEST'),
                 'oldest' => Text::_('COM_JOOMCCK_SORT_OLDEST'),
                 'title'  => Text::_('COM_JOOMCCK_SORT_TITLE'),
-            ];
+            ] + ($ui->sortsByRating() ? ['rating' => Text::_('COM_JOOMCCK_SORT_RATING')] : []);
 
             foreach ($sorts as $field) {
                 $choices[$field->name . '.asc']  = Text::sprintf('COM_JOOMCCK_SORT_ASC', $field->label);

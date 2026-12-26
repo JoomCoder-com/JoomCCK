@@ -29,6 +29,9 @@ final class StructureRepository
     /** @var array<int, CategoryTree> */
     private array $trees = [];
 
+    /** @var int[]|null */
+    private ?array $appIds = null;
+
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
@@ -52,6 +55,17 @@ final class StructureRepository
         }
 
         return $this->apps[$id];
+    }
+
+    /** @return int[] All Apps, whatever their state is */
+    public function appIds(): array
+    {
+        return $this->appIds ??= array_map('intval', $this->db->setQuery(
+            $this->db->createQuery()
+                ->select($this->db->quoteName('id'))
+                ->from($this->db->quoteName('#__joomcck_apps'))
+                ->order($this->db->quoteName('title'))
+        )->loadColumn() ?: []);
     }
 
     public function type(int $id): ?TypeDefinition
@@ -201,6 +215,7 @@ final class StructureRepository
     public function reset(): void
     {
         $this->apps = $this->types = $this->fields = $this->trees = [];
+        $this->appIds = null;
     }
 
     /** @return int[] */

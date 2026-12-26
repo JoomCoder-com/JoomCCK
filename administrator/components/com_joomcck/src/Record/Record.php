@@ -37,7 +37,10 @@ final class Record
         /** Goes up with every change; the form sends it back so nobody overwrites a newer one. */
         public readonly int $version = 0,
         public readonly array $categoryIds = [],
-        public readonly array $tags = []
+        public readonly array $tags = [],
+        /** The result of the ratings, 0 to 5 */
+        public readonly float $stars = 0,
+        public readonly int $votes = 0
     ) {
     }
 

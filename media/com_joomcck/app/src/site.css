@@ -102,6 +102,56 @@
 .com-joomcck .jcck-form { @apply jcck:mt-5 jcck:max-w-3xl; }
 .com-joomcck :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--jcck-accent); outline-offset: 2px; }
 
+/* Ratings. Another picture, size or colour is a change of the variables below in the CSS of a template. */
+.com-joomcck .jcck-rating { @apply jcck:my-3; }
+.com-joomcck .jcck-rating-result { @apply jcck:m-0 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-2; }
+.com-joomcck .jcck-rating-result small { color: var(--jcck-muted); }
+.com-joomcck .jcck-rating-lines { @apply jcck:mt-3 jcck:mb-0 jcck:grid jcck:gap-x-4 jcck:gap-y-1; grid-template-columns: fit-content(50%) 1fr; }
+.com-joomcck .jcck-rating-lines :is(dt, dd) { @apply jcck:m-0 jcck:font-normal; }
+.com-joomcck .jcck-rating-lines dd { @apply jcck:flex jcck:items-center jcck:gap-2; }
+.com-joomcck .jcck-rate { @apply jcck:mt-3; }
+.com-joomcck .jcck-rate summary { @apply jcck:w-fit jcck:cursor-pointer jcck:text-sm; }
+.com-joomcck .jcck-rate-lines { @apply jcck:my-2 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-x-6 jcck:gap-y-2; }
+.com-joomcck .jcck-rate-lines label { @apply jcck:block jcck:text-sm; }
+.com-joomcck .jcck-stars {
+  --jcck-star-size: 1.15rem;
+  --jcck-star: #d97706;
+  --jcck-star-empty: color-mix(in srgb, currentColor 26%, transparent);
+  --jcck-star-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.7l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.8l-6.4 3.5L7 14.2l-5.3-5 7.2-.9z'/%3E%3C/svg%3E");
+  --jcck-star-mask: var(--jcck-star-icon) 0 0 / var(--jcck-star-size) var(--jcck-star-size) repeat-x;
+  inline-size: calc(5 * var(--jcck-star-size)); block-size: var(--jcck-star-size); flex: none;
+}
+/* The page says how many stars; where that is not allowed, new browsers read the value itself. */
+.com-joomcck meter.jcck-stars {
+  --jcck-value: attr(value type(<number>), 0);
+  --jcck-side: right;
+  appearance: none; display: block; border: 0; mask: var(--jcck-star-mask);
+  background: linear-gradient(to var(--jcck-side), var(--jcck-star) calc(var(--jcck-value) * var(--jcck-star-size)), var(--jcck-star-empty) 0);
+}
+.com-joomcck meter.jcck-stars:dir(rtl) { --jcck-side: left; }
+.com-joomcck meter.jcck-stars::-webkit-meter-bar { border: 0; background: none; }
+.com-joomcck meter.jcck-stars::-webkit-meter-optimum-value { background: none; }
+.com-joomcck meter.jcck-stars::-moz-meter-bar { background: none; }
+/* A slider can only show its stars with the script; without it, it stays the slider of the browser. */
+.com-joomcck input.jcck-stars { --jcck-star-size: 2rem; inline-size: 12rem; margin: 0; }
+.com-joomcck input.jcck-stars[data-ready] {
+  --jcck-star-empty: color-mix(in srgb, currentColor 52%, transparent);
+  --jcck-shown: var(--jcck-hover, var(--jcck-value, 0));
+  --jcck-fill: linear-gradient(to right, var(--jcck-star) calc((1 + var(--jcck-shown)) * var(--jcck-star-size)), var(--jcck-star-empty) 0);
+  appearance: none; inline-size: calc(6 * var(--jcck-star-size)); margin-inline-start: calc(-1 * var(--jcck-star-size)); border: 0; background: none; cursor: pointer;
+}
+.com-joomcck input.jcck-stars[data-ready]:dir(rtl) { --jcck-fill: linear-gradient(to left, var(--jcck-star) calc((1 + var(--jcck-shown)) * var(--jcck-star-size)), var(--jcck-star-empty) 0); }
+.com-joomcck input.jcck-stars[data-ready]::-webkit-slider-runnable-track { block-size: 100%; background: var(--jcck-fill); mask: var(--jcck-star-mask); clip-path: inset(0 0 0 var(--jcck-star-size)); }
+.com-joomcck input.jcck-stars[data-ready]::-moz-range-track { block-size: 100%; background: var(--jcck-fill); mask: var(--jcck-star-mask); clip-path: inset(0 0 0 var(--jcck-star-size)); }
+.com-joomcck input.jcck-stars[data-ready]:dir(rtl)::-webkit-slider-runnable-track { clip-path: inset(0 var(--jcck-star-size) 0 0); }
+.com-joomcck input.jcck-stars[data-ready]:dir(rtl)::-moz-range-track { clip-path: inset(0 var(--jcck-star-size) 0 0); }
+.com-joomcck input.jcck-stars[data-ready]::-webkit-slider-thumb { appearance: none; inline-size: var(--jcck-star-size); block-size: 100%; border: 0; background: transparent; box-shadow: none; }
+.com-joomcck input.jcck-stars[data-ready]::-moz-range-thumb { inline-size: var(--jcck-star-size); block-size: 100%; border: 0; background: transparent; }
+.com-joomcck input.jcck-stars[data-ready]:focus-visible { outline: 2px solid var(--jcck-accent); outline-offset: 3px; }
+@media (forced-colors: active) {
+  .com-joomcck .jcck-stars { --jcck-star: light-dark(CanvasText, Highlight); --jcck-star-empty: color-mix(in srgb, CanvasText 40%, Canvas); forced-color-adjust: none; }
+}
+
 /* Tags. The sizes 1 to 5 are for how often a tag is used. */
 .com-joomcck .jcck-tags { @apply jcck:mt-4; }
 .com-joomcck .jcck-tag-list { @apply jcck:m-0 jcck:flex jcck:list-none jcck:flex-wrap jcck:items-center jcck:gap-2 jcck:p-0; }

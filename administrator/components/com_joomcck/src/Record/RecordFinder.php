@@ -382,12 +382,17 @@ final class RecordFinder
             $sort = '';
         }
 
+        if ($sort === 'rating') {
+            $query->order($db->quoteName('r.rating') . ' DESC, ' . $db->quoteName('r.votes') . ' DESC');
+        }
+
         $query->order(match ($sort) {
             'oldest' => $db->quoteName('r.created') . ' ASC',
             'title'  => $db->quoteName('r.title') . ' ASC',
             default  => $db->quoteName('r.created') . ' DESC',
         });
-        $query->order($db->quoteName('r.id') . ' DESC');
+        // Records of the same second too.
+        $query->order($db->quoteName('r.id') . ($sort === 'oldest' ? ' ASC' : ' DESC'));
     }
 
     /**
@@ -421,7 +426,9 @@ final class RecordFinder
             $values[(int) $row->id] ?? [],
             (int) $row->version,
             $categories[(int) $row->id] ?? [],
-            $tags[(int) $row->id] ?? []
+            $tags[(int) $row->id] ?? [],
+            (float) $row->rating / 20,
+            (int) $row->votes
         ), $rows);
     }
 

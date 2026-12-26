@@ -8,11 +8,11 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Files;
 
+use JoomCoder\Component\Joomcck\Administrator\Access\Visitor;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
-use Joomla\Utilities\IpHelper;
 
 \defined('_JEXEC') or die;
 
@@ -324,7 +324,7 @@ final class FileStore
     /** Not the address itself: that is personal data, and only "the same as before" matters. */
     private function address(): string
     {
-        return hash('sha256', $this->sign('address' . IpHelper::getIp()));
+        return Visitor::address();
     }
 
     /** @return array<int, StoredFile> */

@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Text;
 ['ui' => $ui, 'records' => $records] = $displayData;
 
 $columns = [];
+$rated   = array_filter($records, static fn ($record) => $ui->showsRating($record, 'list')) !== [];
 $tagged  = array_filter($records, static fn ($record) => $ui->tags($record, 'list') !== []) !== [];
 
 foreach ($records as $record) {
@@ -31,6 +32,9 @@ foreach ($records as $record) {
                 <?php foreach ($columns as $label) : ?>
                     <th scope="col"><?php echo $this->escape($label); ?></th>
                 <?php endforeach; ?>
+                <?php if ($rated) : ?>
+                    <th scope="col"><?php echo Text::_('COM_JOOMCCK_RATING'); ?></th>
+                <?php endif; ?>
                 <?php if ($tagged) : ?>
                     <th scope="col"><?php echo Text::_('COM_JOOMCCK_TAGS'); ?></th>
                 <?php endif; ?>
@@ -43,6 +47,9 @@ foreach ($records as $record) {
                     <?php foreach ($columns as $name => $label) : ?>
                         <td><?php echo $ui->field($record, $name, 'list'); ?></td>
                     <?php endforeach; ?>
+                    <?php if ($rated) : ?>
+                        <td><?php echo $ui->render('record.rating', ['record' => $record, 'place' => 'list']); ?></td>
+                    <?php endif; ?>
                     <?php if ($tagged) : ?>
                         <td><?php echo $ui->render('record.tags', ['record' => $record, 'place' => 'list']); ?></td>
                     <?php endif; ?>

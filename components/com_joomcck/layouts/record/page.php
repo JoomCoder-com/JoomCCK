@@ -43,6 +43,7 @@ $main  = $ui->categoriesOf($record)[0] ?? null;
             </div>
         <?php endif; ?>
     </header>
+    <?php echo $ui->render('record.rating', ['record' => $record, 'place' => 'record']); ?>
     <?php if ($state !== '') : ?>
         <p class="jcck-badge jcck-badge-warning"><?php echo $this->escape($state); ?></p>
     <?php endif; ?>

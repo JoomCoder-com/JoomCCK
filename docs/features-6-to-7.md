@@ -270,12 +270,12 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F106 | Rating with stars, for people with the right access | Keep | Free | planned | Same as in 6. |
-| F107 | Normal, Bayesian and "smart" result | Keep | Free | planned | Same as in 6. |
-| F108 | Rating with several lines | Keep | Free | planned | Same as in 6. |
-| F109 | 11 looks (blog, colourful, star, heart, flag, key, trophy and others) | Merge | Free | planned | One layout with SVG icons and CSS variables. Other looks are an override. |
+| F106 | Rating with stars, for people with the right access | Keep | Free | done | Same as in 6. |
+| F107 | Normal, Bayesian and "smart" result | Keep | Free | done | Same as in 6. |
+| F108 | Rating with several lines | Keep | Free | done | Same as in 6. |
+| F109 | 11 looks (blog, colourful, star, heart, flag, key, trophy and others) | Merge | Free | done | One layout with SVG icons and CSS variables. Other looks are an override. |
 | F110 | Rating of comments | Keep | Free | planned | Same as in 6. |
-| F111 | List of all ratings in the admin | Keep | Free | planned | Same as in 6. |
+| F111 | List of all ratings in the admin | Keep | Free | done | Same as in 6. |
 | F112 | Old picture viewer with comments and ratings for single pictures | **Drop** | Free | - | No form offers it any more. The record itself has comments and ratings. |
 
 ### Tags
@@ -661,12 +661,12 @@ Tab "Properties". 41 settings.
 | 140 | `show_navigation`, `navigation_position` | Show Page Navigation; Page Navigation Position | Merge | Free | planned | One setting "Previous and next links": off, top, bottom or both. |
 | 141 | `navigation_same_category`, `navigation_same_type` | Navigate within same category only; Navigate within same type only | Keep | Free | planned | Which records the links go through. |
 | 142 | `navigation_prev_text`, `navigation_next_text` | Custom Previous Text; Custom Next Text | Merge | Free | planned | **Texts**. |
-| 143 | `rate_access` | Who can rate | Keep | Free | planned | Who can rate. |
-| 144 | `rate_access_author` | Author of article can rate | Keep | Free | planned | Authors can rate their own records. |
-| 145 | `rate_mode` | Calculation Mode | Keep | Free | planned | How the result is calculated. |
-| 146 | `rate_smart_before`, `rate_smart_minimum` | Smart rating period days; Smart rating minimum votes | Keep | Free | planned | Details of the "smart" calculation. |
-| 147 | `rate_multirating` | Enable multiple rating | Merge | Free | planned | The list below switches it: no lines means one rating. |
-| 148 | `rate_multirating_options` | Multiple rating options | Keep | Free | planned | Lines like "Price", "Service", each with its own stars. |
+| 143 | `rate_access` | Who can rate | Keep | Free | done | Who can rate. |
+| 144 | `rate_access_author` | Author of article can rate | Keep | Free | done | Authors can rate their own records. |
+| 145 | `rate_mode` | Calculation Mode | Keep | Free | done | How the result is calculated. |
+| 146 | `rate_smart_before`, `rate_smart_minimum` | Smart rating period days; Smart rating minimum votes | Keep | Free | done | Details of the "smart" calculation. |
+| 147 | `rate_multirating` | Enable multiple rating | Merge | Free | done | The list below switches it: no lines means one rating. |
+| 148 | `rate_multirating_options` | Multiple rating options | Keep | Free | done | Lines like "Price", "Service", each with its own stars. |
 | 149 | `rate_multirating_tmpl` | Multiple rating template | Merge | Free | planned | **Layout choice**. |
 | 150 | `rate_multirating_sort` | Multiple rating sort | **Drop** | Free | - | It had no effect in 6. The order of the lines is used. |
 
@@ -1492,7 +1492,7 @@ Data that every record has. 37 settings.
 | 604 | `ftime` | Stop featured on | Keep | Free | planned | End of "featured". |
 | 605 | `mtime` | Modified | Keep | Free | done | Internal, filled in automatically. |
 | 606 | `hits` | Views | Keep | Free | part | Internal counter. |
-| 607 | `votes`, `votes_result` | Number of ratings, Result | Keep | Free | planned | Internal, result of the ratings. |
+| 607 | `votes`, `votes_result` | Number of ratings, Result | Keep | Free | done | Internal, result of the ratings. |
 | 608 | `langs` | Language | Keep | Free | part | Language. It is stored, the box in the form is planned. |
 | 609 | `meta_key`, `meta_descr`, `meta_index` | Keywords; Meta Description; Meta index | Merge | Free | planned | **Meta data** of the record. |
 | 610 | `alias` | Alias | Keep | Free | part | Used in the address. It is made from the title, the box in the form is planned. |
@@ -1504,7 +1504,7 @@ Data that every record has. 37 settings.
 | 616 | `access` | Access | Keep | Free | done | Who can open the record. |
 | 617 | `captcha` | Captcha | Keep | Free | done | Captcha for guests. |
 | 618 | `id`, `type_id`, `section_id` | ID; Type; Section | Keep | Free | done | Internal numbers, not shown. |
-| 619 | `multirating` | Multirating | Keep | Free | planned | Internal, result per line of a rating with several lines. |
+| 619 | `multirating` | Multirating | Keep | Free | done | Internal, result per line of a rating with several lines. |
 | 620 | `fields` | Field values | Merge | Free | done | Internal. The values are in a separate table with real numbers and dates. |
 | 621 | `category` | Category | Keep | Free | part | Category, or several. In a form it is one list with search; as a filter it comes later. |
 | 622 | `user_id` | Author | Keep | Free | part | Author. It is stored, changing it is planned. |

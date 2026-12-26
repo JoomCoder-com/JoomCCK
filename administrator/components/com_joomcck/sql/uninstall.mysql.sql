@@ -1,5 +1,6 @@
 DROP TABLE IF EXISTS `#__joomcck_migration_notes`;
 DROP TABLE IF EXISTS `#__joomcck_migration`;
+DROP TABLE IF EXISTS `#__joomcck_votes`;
 DROP TABLE IF EXISTS `#__joomcck_record_tags`;
 DROP TABLE IF EXISTS `#__joomcck_tags`;
 DROP TABLE IF EXISTS `#__joomcck_record_categories`;

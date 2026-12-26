@@ -240,3 +240,16 @@ CREATE TABLE `#__js_res_tags_history` (
   `hits` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `#__js_res_vote` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL DEFAULT '0',
+  `ref_id` int NOT NULL DEFAULT '0',
+  `vote` smallint NOT NULL DEFAULT '0',
+  `ctime` datetime DEFAULT NULL,
+  `ip` varchar(15) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `ref_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `section_id` int NOT NULL DEFAULT '0',
+  `idx` smallint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -64,6 +64,10 @@ final class Policy
             return $user->authorise('core.manage', self::ASSET) && $user->authorise('joomcck.tags', self::ASSET);
         }
 
+        if ($ability === Ability::ManageComments) {
+            return $user->authorise('core.manage', self::ASSET) && $this->appsFor($user, Ability::Moderate) !== [];
+        }
+
         // Everything else happens inside an App the person can open.
         if ($app === null || !$this->canOpen($user, $app)) {
             return false;
@@ -87,6 +91,8 @@ final class Policy
             Ability::DeleteRecord => $record !== null && ($user->authorise('core.delete', $asset)
                 || $this->ownerMay($user, $record, 'delete_own', 0)),
             Ability::TagRecord    => $this->mayTag($user, $app, $record ? $this->structure->type($record->typeId) : $type, $record),
+            Ability::RateRecord   => $record !== null && $this->mayRate($user, $record),
+            Ability::Moderate     => $user->authorise('joomcck.comments', $asset),
             default               => false,
         };
     }
@@ -101,6 +107,15 @@ final class Policy
         if (!$this->can($user, $ability, $app, $type, $record)) {
             throw new AccessDenied();
         }
+    }
+
+    /** @return int[] The Apps in which this person may do that */
+    public function appsFor(User $user, Ability $ability): array
+    {
+        return array_values(array_filter(
+            $this->structure->appIds(),
+            fn (int $id) => ($app = $this->structure->app($id)) !== null && $this->can($user, $ability, $app)
+        ));
     }
 
     public function canViewField(User $user, FieldDefinition $field): bool
@@ -225,6 +240,18 @@ final class Policy
         }
 
         return $this->looksAfter($user, $app) || $this->inLevelOrAuthor($user, (int) $type->params->get('tags_add_access', 2), $record);
+    }
+
+    /** Only what is published can be rated. Authors rate their own records when the type says so. */
+    private function mayRate(User $user, Record $record): bool
+    {
+        $settings = $this->structure->type($record->typeId)?->params;
+        $level    = (int) $settings?->get('rating_access', 0);
+        $own      = (int) $user->id > 0 && $record->createdBy === (int) $user->id;
+
+        return $record->state === 1
+            && $this->inLevelOrAuthor($user, $level, $record)
+            && (!$own || $level === -1 || (int) $settings->get('rating_own', 0) === 1);
     }
 
     /** For settings that are a view level, or -1 for only the author of the record. A new record is one's own. */

@@ -23,6 +23,7 @@ use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
@@ -83,6 +84,10 @@ return new class () implements ServiceProviderInterface {
             )
         );
 
+        $container->share(
+            Ratings::class,
+            static fn (Container $c) => new Ratings($c->get(DatabaseInterface::class), $c->get(Policy::class), $c->get(StructureRepository::class))
+        );
         $container->share(TagStore::class, static fn (Container $c) => new TagStore($c->get(DatabaseInterface::class)));
         $container->share(
             TagChoice::class,
