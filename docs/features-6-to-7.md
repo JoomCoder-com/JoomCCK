@@ -102,7 +102,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | D2 | One icon switch per place | 6 has about 93 icon settings. People who hide a single icon must use CSS. | Yes. One switch per place is easier to find and to understand. | all lines with **Icons** |
 | D3 | One "Choice" field for select, multiple select, radio and check boxes | The upgrade turns four field types into one, with the same look as before. | Yes. The look can change later without moving data. | F25, F26 |
 | D4 | "Who can see it" for every sort, form box and button | 6 has an access level for each. 7 keeps it for menu links, filters and form boxes, but not for each sort and each button. | Yes. A list of sorts and buttons is enough. | 768, 638 |
-| D5 | Subscription plans: free or paid? | The settings are in the free edition of 6. The plan for 7 only says that they stay. They were made for an older subscription component. | Keep the settings free, and test them with today's JoomSubscription. A plugin connects the component. | F156, 182 |
+| D5 | Subscription plans: free or paid? | The settings are in the free edition of 6. In 7, plans, payments and subscriptions are a part of JoomCCK, and no other component is needed. | Plans, limits and one-time payments free. Renewal, coupons, taxes and invoices paid. Not decided yet. | F156, 182 |
 | D6 | SQL that runs when a status changes | Sites with own SQL here must move it to a plugin or a webhook. The upgrade check lists it. | Drop. A plugin on the event "status changed" is easier to test and update. | 531, 532 |
 | D7 | Own JavaScript in a form | Scripts in the settings must move to an override or an App package. Own CSS stays. | Drop. An override can do the same. | 632, 830 |
 | D8 | Points for actions, and badges for paying members | JoomCCK no longer stores numbers of points, and no longer shows gold or silver badges. | Drop both. A points plugin can use the public events. | 88, 93 |
@@ -365,7 +365,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F153 | Pay to access, vouchers | Keep | Paid | planned | Same as in 6. |
 | F154 | 2Checkout, Robokassa | **Drop** | Paid | - | 2Checkout retired the method that 6 uses. Robokassa mostly accepts merchants in Russia. Use PayPal or Stripe. See `integrations.md`. |
 | F155 | Lists of sales, purchases and products, sales made by hand | Keep | Free | planned | Same as in 6. |
-| F156 | Subscription plans for types, fields and downloads | Merge | Free | planned | **Plan limits**, with a plugin that connects the subscription component. |
+| F156 | Subscription plans for types, fields and downloads | Merge | Free | planned | **Plan limits**. The plans are a part of JoomCCK 7. |
 | F157 | Step by step content | Keep | Paid | planned | Same as in 6. |
 | F158 | J2Store | Merge | Free | planned | A new field for J2Commerce 6, the product that replaces J2Store. It needs Joomla 6. 6.4 has a few events for J2Store, but no field. See `integrations.md`. |
 
@@ -725,7 +725,7 @@ Tab "Subscriptions". They only work with a subscription component. 35 settings.
 |---|---|---|---|---|---|---|
 | 177 | `type_feature_subscription_time` | Period (days) | Keep | Free | planned | Days a record stays featured. |
 | 178 | `type_feature_unfeature` | Who can make articles unfeatured | Merge | Free | planned | **App permissions**: "Feature records". |
-| 179 | `type_ulimit_count` | Limit per user and day | Merge | Free | planned | **Plan limits**: number per day. |
+| 179 | `type_ulimit_count` | Limit per user and day | Merge | Free | planned | **Plan limits**: number per day. It had no effect in 6. |
 | 180 | `type_publish_count` | Limit of published records | Merge | Free | planned | **Plan limits**: number of published records. It had no effect in 6. |
 | 181 | `subscr_skip`, `subscr_author_skip`, `subscr_moderator_skip` | Skip restrictions for; Skip for Authors; Skip for Moderators | Merge | Free | planned | **Plan limits**: who is free from them. |
 | 182 | `type_display_subscription`, `type_view_subscription`, `type_submit_subscription`, `type_edit_subscription`, `type_comment_subscription`, `type_multicat_subscription`, `type_feature_subscription`, `type_extend_subscription`, `type_ulimit_subscription`, `type_publish_subscription` | Restriction plan(s) | Merge | Free | planned | **Plan limits**: one line per action (show, view, add, edit, comment, several categories, feature, prolong, records per day, published records) with its plans. |
@@ -868,7 +868,7 @@ Downloads or content only for people with a plan. They only work with a subscrip
 | 259 | `subscr_skip`, `subscr_skip_author`, `subscr_skip_moderator` | Skip restrictions for; Skip for Authors; Skip for Moderators | audio, dripcontent, gallery, paytodownload, uploads, video | Merge | Free | planned | **Plan limits**: who is free from them. |
 | 260 | `subscription_count` | Count limit mode | audio, dripcontent, gallery, paytoaccess, paytodownload, uploads, video | Merge | Free | planned | **Plan limits**: a switch "Uses up one of the plan's limit". |
 | 261 | `subscription_msg` | Message | audio, dripcontent, gallery, paytodownload, uploads, video | Merge | Free | planned | **Plan limits**: the message. |
-| 262 | `subscription_redirect` | Behavior | audio, dripcontent, gallery, paytodownload, uploads, video | Merge | Free | planned | **Plan limits**: show a message or open the plans page. In 6 only the content dripping field used it. |
+| 262 | `subscription_redirect` | Behavior | audio, dripcontent, gallery, paytodownload, uploads, video | Merge | Free | planned | **Plan limits**: show a message or open the plans page. It had no effect in 6. |
 | 263 | `can_select_subscr` | Who can select subscription | audio, dripcontent, gallery, paytoaccess, paytodownload, uploads, video | Keep | Free | planned | Who can choose the plans in the record form. |
 
 #### Selling
