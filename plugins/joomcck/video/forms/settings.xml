@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="formats" type="text" label="COM_JOOMCCK_FILES_FORMATS" description="COM_JOOMCCK_FILES_FORMATS_DESC" default="mp4, webm, mov" maxlength="500" validate="fileendings" />
+			<field name="max_size" type="number" label="COM_JOOMCCK_FILES_MAX_SIZE" description="COM_JOOMCCK_FILES_MAX_SIZE_DESC" default="500" min="0.01" max="20000" step="0.01" filter="float" validate="number" />
+			<field name="download_access" type="accesslevel" label="COM_JOOMCCK_FILES_DOWNLOAD" description="COM_JOOMCCK_FILES_DOWNLOAD_DESC" default="0" filter="integer"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+			<field name="upload_access" type="accesslevel" label="PLG_JOOMCCK_VIDEO_UPLOAD_ACCESS" default="1" filter="integer"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+			<field name="link_access" type="accesslevel" label="PLG_JOOMCCK_VIDEO_LINK_ACCESS" description="PLG_JOOMCCK_VIDEO_LINK_ACCESS_DESC" default="1" filter="integer"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+			<field name="max_links" type="number" label="PLG_JOOMCCK_VIDEO_MAX_LINKS" default="5" min="0" max="50" filter="integer" validate="number" />
+			<field name="sites" type="list" label="PLG_JOOMCCK_VIDEO_SITES" default="youtube,vimeo" validate="options" multiple="true"><option value="youtube">YouTube</option><option value="vimeo">Vimeo</option><option value="dailymotion">Dailymotion</option><option value="file">PLG_JOOMCCK_VIDEO_FILE_LINK</option></field>
+			<field name="hosts" type="textarea" label="PLG_JOOMCCK_VIDEO_HOSTS" description="PLG_JOOMCCK_VIDEO_HOSTS_DESC" default="" rows="2" maxlength="2000" />
+		</fieldset>
+		<fieldset name="look" label="COM_JOOMCCK_TAB_LOOK">
+			<field name="start" type="list" label="PLG_JOOMCCK_VIDEO_START" default="click" validate="options" description="PLG_JOOMCCK_VIDEO_START_DESC"><option value="click">PLG_JOOMCCK_VIDEO_START_CLICK</option><option value="page">PLG_JOOMCCK_VIDEO_START_PAGE</option></field>
+			<field name="downloads" type="list" label="COM_JOOMCCK_FILES_DOWNLOADS" default="" validate="options" multiple="true"><option value="list">COM_JOOMCCK_PLACE_LIST</option><option value="record">COM_JOOMCCK_PLACE_RECORD</option></field>
+		</fieldset>
+	</fields>
+</form>

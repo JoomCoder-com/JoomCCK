@@ -26,7 +26,9 @@ export class Browser {
       const next = response.headers.get('location');
 
       if (!next || response.status < 300 || response.status > 399) {
-        return { status: response.status, text: await response.text(), url };
+        const bytes = Buffer.from(await response.arrayBuffer());
+
+        return { status: response.status, text: bytes.toString('utf8'), bytes, headers: response.headers, url };
       }
 
       url = new URL(next, url).href;

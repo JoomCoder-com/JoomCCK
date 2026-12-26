@@ -128,6 +128,10 @@ final class AppActions extends Actions
         $this->storeTypes($id, $types);
         $this->structure()->reset();
 
+        if ($app !== null && array_diff($app->typeIds, $types) !== []) {
+            $this->withdrawPictures();
+        }
+
         return ['id' => $id, 'types' => $types];
     }
 

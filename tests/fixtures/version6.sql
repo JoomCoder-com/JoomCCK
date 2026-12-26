@@ -197,3 +197,26 @@ CREATE TABLE `#__js_res_record_category` (
   `access` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+DROP TABLE IF EXISTS `#__js_res_files`;
+CREATE TABLE `#__js_res_files` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `filename` varchar(55) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `realname` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `ctime` datetime DEFAULT NULL,
+  `saved` tinyint(1) NOT NULL DEFAULT '0',
+  `section_id` int DEFAULT '0',
+  `record_id` int DEFAULT '0',
+  `type_id` int DEFAULT '0',
+  `field_id` int DEFAULT '0',
+  `user_id` int NOT NULL DEFAULT '0',
+  `ext` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `fullpath` text COLLATE utf8mb4_unicode_ci,
+  `hits` int NOT NULL DEFAULT '0',
+  `size` int NOT NULL DEFAULT '0',
+  `width` int DEFAULT '0',
+  `height` int DEFAULT '0',
+  `title` text COLLATE utf8mb4_unicode_ci,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`id`),
+  KEY `idx_name` (`filename`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

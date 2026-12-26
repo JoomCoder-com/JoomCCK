@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="formats" type="text" label="COM_JOOMCCK_FILES_FORMATS" description="COM_JOOMCCK_FILES_FORMATS_DESC" default="pdf, doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp, rtf, txt, csv, zip, jpg, jpeg, png" maxlength="500" validate="fileendings" />
+			<field name="max_size" type="number" label="COM_JOOMCCK_FILES_MAX_SIZE" description="COM_JOOMCCK_FILES_MAX_SIZE_DESC" default="50" min="0.01" max="20000" step="0.01" filter="float" validate="number" />
+			<field name="download_access" type="accesslevel" label="COM_JOOMCCK_FILES_DOWNLOAD" description="COM_JOOMCCK_FILES_DOWNLOAD_DESC" default="1" filter="integer"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+		</fieldset>
+		<fieldset name="look" label="COM_JOOMCCK_TAB_LOOK">
+			<field name="click" type="list" label="PLG_JOOMCCK_FILE_CLICK" default="save" validate="options" description="PLG_JOOMCCK_FILE_CLICK_DESC"><option value="save">PLG_JOOMCCK_FILE_SAVES</option><option value="open">PLG_JOOMCCK_FILE_OPENS</option><option value="tab">PLG_JOOMCCK_FILE_OPENS_TAB</option></field>
+			<field name="in_list" type="list" label="PLG_JOOMCCK_FILE_IN_LIST" default="" validate="options" multiple="true"><option value="size">PLG_JOOMCCK_FILE_SIZE</option><option value="downloads">PLG_JOOMCCK_FILE_DOWNLOADS</option><option value="text">PLG_JOOMCCK_FILE_DESCRIPTION</option></field>
+			<field name="in_record" type="list" label="PLG_JOOMCCK_FILE_IN_RECORD" default="size,text" validate="options" multiple="true"><option value="size">PLG_JOOMCCK_FILE_SIZE</option><option value="downloads">PLG_JOOMCCK_FILE_DOWNLOADS</option><option value="text">PLG_JOOMCCK_FILE_DESCRIPTION</option></field>
+			<field name="list_count" type="number" label="PLG_JOOMCCK_FILE_LIST_COUNT" default="3" min="0" max="200" filter="integer" validate="number" description="PLG_JOOMCCK_FILE_LIST_COUNT_DESC" />
+			<field name="zip" type="radio" label="COM_JOOMCCK_FILES_ZIP" default="0" filter="integer" validate="options" description="COM_JOOMCCK_FILES_ZIP_DESC"><option value="0">JNO</option><option value="1">JYES</option></field>
+		</fieldset>
+	</fields>
+</form>

@@ -57,7 +57,7 @@ class HtmlView extends BaseHtmlView
         $document->setTitle(Text::sprintf($record ? 'COM_JOOMCCK_EDIT_X' : 'COM_JOOMCCK_ADD_X', $record?->title ?? $type->title));
         $document->setMetaData('robots', 'noindex');
         $document->getWebAssetManager()->getRegistry()->addExtensionRegistryFile('com_joomcck');
-        $document->getWebAssetManager()->useStyle('com_joomcck.site')->useScript('form.validate')->useScript('keepalive');
+        $document->getWebAssetManager()->useStyle('com_joomcck.site')->useScript('com_joomcck.site')->useScript('form.validate')->useScript('keepalive');
 
         parent::display($tpl);
     }

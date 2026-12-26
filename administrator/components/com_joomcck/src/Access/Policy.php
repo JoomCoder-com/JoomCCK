@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Access;
 
+use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
@@ -15,6 +16,7 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\CategoryTree;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
+use Joomla\CMS\Factory;
 use Joomla\CMS\User\User;
 
 \defined('_JEXEC') or die;
@@ -29,6 +31,8 @@ final class Policy
 
     /** @var \WeakMap<CategoryTree, array<string, CategoryTree>> The open part of a tree, per kind of person */
     private \WeakMap $viewable;
+
+    private ?User $guest = null;
 
     public function __construct(private readonly StructureRepository $structure)
     {
@@ -106,6 +110,50 @@ final class Policy
     {
         return $this->canViewField($user, $field)
             && $this->inLevel($user, $isNew ? $field->accessSubmit : $field->accessEdit);
+    }
+
+    /** Is this one of the people who look after everybody's records in this App? */
+    public function looksAfter(User $user, AppDefinition $app): bool
+    {
+        return $user->authorise('core.edit', self::ASSET . '.app.' . $app->id);
+    }
+
+    /** May this person save the files of a field, not only look at them? The people who may change the record can. */
+    public function canDownload(User $user, FileField $type, FieldDefinition $field, AppDefinition $app, Record $record): bool
+    {
+        $level = $type->accessToDownload($field);
+
+        return $this->canViewField($user, $field)
+            && (($level > 0 && $this->inLevel($user, $level)) || $this->can($user, Ability::EditRecord, $app, null, $record));
+    }
+
+    /**
+     * May everybody see this field of a record that $viewer can see? Then its pictures need no check any more. When
+     * it is not sure, the answer is no: the pictures then ask for permission one by one.
+     */
+    public function isPublic(User $viewer, AppDefinition $app, FieldDefinition $field, Record $record): bool
+    {
+        // A planned end is not an event anybody could react to, so these pictures never become public files.
+        if ($record->publishDown !== null) {
+            return false;
+        }
+
+        if ($viewer->guest) {
+            return true;
+        }
+
+        $this->guest ??= new User();
+        $now           = Factory::getDate()->toSql();
+        $all           = $this->structure->categories($app->id)->all();
+        $open          = $this->viewableCategories($this->guest, $app)->all();
+
+        return $app->state === 1
+            && $this->inLevel($this->guest, $app->access)
+            && $this->canViewField($this->guest, $field)
+            && $this->inLevel($this->guest, $record->access)
+            && \in_array($record->state, [1, 2], true)
+            && ($record->publishUp === null || $record->publishUp <= $now)
+            && (\count($open) === \count($all) || array_intersect($record->categoryIds, array_keys($open)) !== []);
     }
 
     /** The categories of an App this person can open. One below a closed category is closed too. */

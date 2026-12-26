@@ -1,6 +1,8 @@
 // Takes over the data of JoomCCK 6: every kind of value, rights that must not grow, old addresses, and back again.
-import { joomla, sql, sqlFile } from '../lib/cli.mjs';
-import { FIELD, SECRET, version6 } from '../lib/version6.mjs';
+import { existsSync } from 'node:fs';
+import { folderOf, joomla, sql, sqlFile } from '../lib/cli.mjs';
+import { png } from '../lib/files.mjs';
+import { FIELD, LOOSE, SECRET, uploads6, version6 } from '../lib/version6.mjs';
 
 const MANY = 450;
 const link = (query) => `index.php?option=com_joomcck&${query}`;
@@ -15,9 +17,10 @@ export default async function (w) {
 
   const owner = Number(await sql(site, "SELECT id FROM jc7_users WHERE username='author2'"));
   const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
+  uploads6.write(site);
   const loaded = await sqlFile(site, version6(owner, MANY));
-  // The e-mail field comes back later, like a field type that is installed after the upgrade.
-  const email = (enabled) => sql(site, `UPDATE jc7_extensions SET enabled=${enabled} WHERE folder='joomcck' AND element='email'`);
+  // These two come back later, like field types that are installed after the upgrade.
+  const email = (enabled) => sql(site, `UPDATE jc7_extensions SET enabled=${enabled} WHERE folder='joomcck' AND element IN ('email','audio')`);
   await email(0);
   const component = await sql(site, "SELECT extension_id FROM jc7_extensions WHERE element='com_joomcck'");
   const menu = async (alias, query) => {
@@ -31,7 +34,7 @@ export default async function (w) {
   try {
     // ---- Before the start
     const ready = await call('upgrade.status');
-    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 15 && ready.data.preview.categories === 7, loaded.text || ready.raw);
+    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 15 && ready.data.preview.categories === 7 && ready.data.preview.files === 10, loaded.text || ready.raw);
     const kind = (type) => ready.data.preview.fieldTypes.filter((item) => item.type === type).map((item) => item.becomes);
     check('it says what becomes of each field', kind('digits')[0] === 'Number' && kind('mystars')[0] === null && kind('select').length === 2 && kind('select').includes(null), JSON.stringify(ready.data.preview.fieldTypes));
     const refused = await Promise.all(['status', 'run', 'undo', 'convert'].flatMap((action) => [builder.api(`upgrade.${action}`, { id: FIELD.stars }, { lane: 'administrator/' }), member.api(`upgrade.${action}`), guest.api(`upgrade.${action}`)]));
@@ -96,13 +99,36 @@ export default async function (w) {
     await email(1);
     const converted = await call('upgrade.convert', { id: FIELD.mail });
     const mail = await one('fields', FIELD.mail);
-    check('it can be converted when the type is there', converted.status === 200 && converted.data.waiting.length === 2 && mail.type === 'email' && !JSON.stringify(mail).includes('version6'), converted.raw.slice(0, 200));
+    check('it can be converted when the type is there', converted.status === 200 && converted.data.waiting.length === 3 && mail.type === 'email' && !JSON.stringify(mail).includes('version6'), converted.raw.slice(0, 200));
     check('the stricter of two levels wins', mail.view === 2);
     check('the address of a person needs its level', !/>\s*Mail\s*</.test(page.text) && !/owner(@|&#64;)/.test(page.text) && />\s*Mail\s*</.test((await member.go(link('view=record&id=900001'))).text));
     check('a value without a field type is for editors only', !/4 of 5|>\s*Stars\s*</.test(page.text) && (await author2.go(link('view=record&id=900001'))).text.includes('4 of 5'));
     clean('upgraded record', page);
     const wrong = await guest.go(link('view=record&id=900008'));
     check('values that do not fit are left out', !/a lot|31\.12\.2020|alert\(4\)/.test(wrong.text) && wrong.text.includes('Long city name'));
+
+    // ---- Files
+    const { id: up, bytes } = uploads6;
+    const stored = async (record, name) => JSON.parse((await sql(site, `SELECT CONCAT('[', GROUP_CONCAT(value_data ORDER BY ordering), ']') FROM jc7_joomcck_values WHERE record_id=${record} AND field_id=${FIELD[name]}`)).replaceAll("\\\\", "\\").replace(/^NULL$/, "[]"));
+    const [pics, photo, logo, papers, films, others, loose] = await Promise.all([[900001, 'pics'], [900001, 'photo'], [900001, 'logo'], [900001, 'papers'], [900001, 'film'], [900012, 'pics'], [900012, 'photo']].map(([record, name]) => stored(record, name)));
+    check('uploads keep their numbers and texts', pics.length === 2 && pics[0].file === up(1) && pics[0].title === 'Sea & sand' && pics[0].text === 'In May' && papers[0].file === up(3) && papers[0].name === 'The plan.pdf' && films[0].file === up(5) && films[1].site === 'youtube', JSON.stringify([pics, papers, films]));
+    check('what is known comes from the file itself', pics[0].width === 900 && pics[0].height === 600 && pics[0].size === bytes[1].length && pics[1].animated === true, JSON.stringify(pics));
+    check('a picture is found by its path', photo[0]?.file === up(6) && photo[0].name === 'My house.jpg' && photo[0].title === 'The "house"' && loose[0]?.name === 'loose.png' && loose[0].width === 200 && loose[0].file > up(10), JSON.stringify([photo, loose]));
+    check('one of the media manager stays there', logo[0]?.media === 'images/joomla_black.png' && logo[0].width > 0, JSON.stringify(logo));
+    check('two records never share a file', others.length === 1 && others[0].file !== up(1) && await sql(site, `SELECT COUNT(DISTINCT path) FROM jc7_joomcck_files WHERE id IN (${up(1)},${others[0].file})`) === '2', JSON.stringify(others));
+    check('settings let the old ones stay', params(await one('fields', FIELD.pics)).max === 2);
+    const get = (who, id, more = '') => who.go(link(`task=file.${more.includes('size') ? 'picture' : 'open'}&format=raw&id=${id}${more}`));
+    const [plan, own, large] = await Promise.all([get(guest, up(3)), get(guest, up(5)), get(guest, up(1), '&size=large')]);
+    check('visitors get them', plan.bytes.equals(bytes[3]) && own.bytes.equals(bytes[5]) && large.status === 200 && large.headers.get('content-type').startsWith('image/'), [plan.status, own.status, large.status].join());
+    const shut = await Promise.all([guest, author1].flatMap((who) => [get(who, others[0].file, '&size=large'), get(who, loose[0].file, '&size=large')]));
+    check('but not those of a record they can not see', shut.map((answer) => answer.status).join() === '404,404,200,200', shut.map((answer) => answer.status).join());
+    check('nothing outside the uploads comes along', (await stored(900008, 'papers')).length === 0 && (await stored(900008, 'photo')).length === 0 && await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_files WHERE id IN (${up(2)},${up(8)},${up(9)})`) === '0');
+    check('a file without a record is dropped', ['-1', ''].includes(await sql(site, `SELECT state FROM jc7_joomcck_files WHERE id=${up(7)}`)));
+    const waits = await sql(site, `SELECT state FROM jc7_joomcck_files WHERE id=${up(4)}`);
+    const tuned = await call('upgrade.convert', { id: FIELD.song });
+    const song = await stored(900001, 'song');
+    check('the file of a field without a type waits for it', waits === '3' && tuned.status === 200 && song[0]?.file === up(4) && song[0].tags?.artist === 'The Band' && (await get(guest, up(4))).bytes.equals(bytes[4]), `${waits} ${tuned.raw?.slice(0, 120)} ${JSON.stringify(song)}`);
+    const added = await w.upload(author2, { ids: { appId: 900001, typeId: 900001 }, field: FIELD.pics, name: 'later.png', bytes: png(40, 40), record: 900001 });
 
     // ---- Rights are the same as before
     const may = async (who, id) => /name="jform\[title\]"/.test((await who.go(link(`view=form&id=${id}`))).text);
@@ -116,16 +142,20 @@ export default async function (w) {
     const form = await author2.go(link('view=form&id=900001'));
     check('the form opens with the old values', form.text.includes('value="Fès &amp; Rabat"') && !form.text.includes(SECRET), form.text.match(/jform\[fields\]\[city\]"[^>]*/)?.[0] ?? form.url);
     const version = form.text.match(/name="jform\[version\]"[^>]*value="(\d+)"/)?.[1] ?? form.text.match(/value="(\d+)"[^>]*name="jform\[version\]"/)?.[1];
-    const saved = await submit({ appId: 900001, typeId: 900001 }, author2, { 'jform[title]': 'Better home', 'jform[version]': version, 'jform[fields][city]': 'Oujda' }, link('view=form&id=900001'), { id: '900001' });
+    const saved = await submit({ appId: 900001, typeId: 900001 }, author2, { 'jform[title]': 'Better home', 'jform[version]': version, 'jform[fields][city]': 'Oujda', ...w.rows('pics', [{ file: added.id }, { file: up(1), title: 'Sea' }]), ...w.rows('papers', [{ file: up(3) }]) }, link('view=form&id=900001'), { id: '900001' });
+    const later = await sql(site, `SELECT CONCAT(state, ' ', path) FROM jc7_joomcck_files WHERE id=${added.id}`);
+    const disk = (path) => existsSync(`${folderOf(site)}/media/com_joomcck/files/${path}`);
+    check('new files join the old ones', later.startsWith('2 ') && disk(later.slice(2)) && (await stored(900001, 'pics')).map((row) => row.file).join() === `${added.id},${up(1)}`, `${added.raw} ${later}`);
+    check('a removed one leaves only version 7', await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_files WHERE id=${up(10)}`) === '0' && uploads6.same(site));
     check('it saves', saved.text.includes('Better home') && saved.text.includes('Oujda'), saved.text.match(/alert-message[^<]*<?[^<]*/)?.[0] ?? saved.url);
     check('and keeps the values without a field type', saved.text.includes('4 of 5') && await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_values WHERE record_id=900001 AND field_id IN (${FIELD.stars},${FIELD.sql})`) === '2');
 
     // ---- Notes
     const codes = done.data.notes.map((note) => note.code);
-    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
+    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
     check('secrets of old fields are not shown', !JSON.stringify([done.data, (await call('types.get', { id: 900001 })).data, await call('fields.get', { id: FIELD.stars }), (await call('apps.export', { id: 900001 })).data]).includes(SECRET));
     check('control: the other fields are in the file', JSON.stringify((await call('apps.export', { id: 900001 })).data).includes('typed in'));
-    check('fields wait for their type', done.data.waiting.length === 3 && done.data.waiting.every((item) => !item.ready) && (await call('upgrade.convert', { id: FIELD.stars })).status === 400);
+    check('fields wait for their type', done.data.waiting.length === 4 && done.data.waiting.every((item) => !item.ready) && (await call('upgrade.convert', { id: FIELD.stars })).status === 400);
 
     // ---- Menu and addresses
     check('menu items lead to the new pages', (await menuLink(items.list)).endsWith('view=records&app_id=900001') && (await menuLink(items.form)).endsWith('view=form&app_id=900001&type_id=900001') && (await menuLink(items.panel)).endsWith('view=manage') && (await menuLink(items.cat)).endsWith('app_id=900001') && (await menuLink(items.flats)).endsWith('view=category&id=900002') && (await menuLink(items.gone)).includes('section_id=999999'));
@@ -143,9 +173,13 @@ export default async function (w) {
   } finally {
     await email(1);
     // ---- And back
+    const gone = await sql(site, "SELECT path FROM jc7_joomcck_files WHERE record_id=900001 AND path NOT LIKE 'v6/%' LIMIT 1");
     const undone = await call('upgrade.undo');
     check('it can be taken back', undone.data?.state === 'ready' && await counts() === before, `${undone.raw?.slice(0, 120)} ${before} / ${await counts()}`);
+    check('files too, without a trace', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_files WHERE id BETWEEN 900001 AND 900010 OR record_id BETWEEN 900001 AND 900020 OR path LIKE 'v6/%'") === '0' && !existsSync(`${folderOf(site)}/media/com_joomcck/files/v6`) && (gone === '' || !existsSync(`${folderOf(site)}/media/com_joomcck/files/${gone}`)));
+    check('those of version 6 are as they were', uploads6.same(site) && existsSync(`${folderOf(site)}/${LOOSE}`));
+    uploads6.remove(site);
     check('menu items have their old links', (await menuLink(items.list)).includes('section_id=900001:old-homes') && (await menuLink(items.panel)).endsWith('view=cpanel'));
-    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category`);
+    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files`);
   }
 }

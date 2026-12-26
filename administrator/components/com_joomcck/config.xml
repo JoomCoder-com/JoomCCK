@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config>
+	<fieldset name="files" label="COM_JOOMCCK_CONFIG_FILES" addruleprefix="JoomCoder\Component\Joomcck\Administrator\Rule">
+		<field name="files_folder" type="text" label="COM_JOOMCCK_CONFIG_FILES_FOLDER" description="COM_JOOMCCK_CONFIG_FILES_FOLDER_DESC" default="" maxlength="400" validate="serverfolder" />
+		<field name="general_upload" type="text" label="COM_JOOMCCK_CONFIG_OLD_FOLDER" description="COM_JOOMCCK_CONFIG_OLD_FOLDER_DESC" default="" hint="media/com_joomcck/uploads" maxlength="400" filter="path" />
+	</fieldset>
 	<fieldset name="permissions" label="JCONFIG_PERMISSIONS_LABEL">
 		<field name="rules" type="rules" label="JCONFIG_PERMISSIONS_LABEL" filter="rules" validate="rules" component="com_joomcck" section="component" />
 	</fieldset>

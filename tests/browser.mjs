@@ -5,7 +5,9 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { PASSWORD } from './lib/browser.mjs';
 import { joomla, sql, sqlFile } from './lib/cli.mjs';
-import { version6 } from './lib/version6.mjs';
+import { animation, film, pdf, photo, png, sound } from './lib/files.mjs';
+import { uploads6, version6 } from './lib/version6.mjs';
+import { world } from './lib/world.mjs';
 
 const from = process.env.PLAYWRIGHT_FROM ?? resolve(import.meta.dirname, '../../nextboards/media/com_nextboards/app/package.json');
 const { chromium } = createRequire(from)('playwright');
@@ -259,11 +261,135 @@ async function visit(eventsId) {
   await look(page, 'site-manage', APP);
 }
 
+/** Pictures, sound, videos and files: chosen and sorted in the form, then looked at on the website. */
+async function media() {
+  const w = await world(site, results, 'bm');
+  const made = await w.makeApp(`Media ${stamp}`);
+  const ids = { appId: made.data.id, typeId: made.data.types[0] };
+  await w.call('types.save', { id: ids.typeId, values: { title: 'Trip', state: '1', params: { submit_access: '2', autopublish: '1', default_access: '1' } } });
+  for (const [type, label, params] of [
+    ['image', 'Cover', { list_width: '640', list_height: '360', list_crop: '1', titles: '1', enlarge: ['record'] }],
+    ['gallery', 'Pictures', { titles: '1', texts: '1', row_height: '160', style: 'rows' }], ['audio', 'Sound', { style: 'player', tags: ['artist'] }],
+    ['video', 'Videos', { titles: '1', start: 'click' }], ['file', 'Papers', { titles: '1', in_record: ['size', 'text', 'downloads'] }],
+  ]) await w.field(ids.typeId, type, label, { searchable: '0' }, params);
+
+  const page = await open({ width: 1280, height: 1000 });
+  await login(page);
+  await page.goto(`${admin}#/types/${ids.typeId}`);
+  await page.locator('.jcck-rows-list li', { hasText: 'Pictures' }).locator('a, button').filter({ hasText: 'Pictures' }).first().click();
+  await page.waitForSelector('text=Picture sizes');
+  check('settings of the grid hide with rows', await page.getByLabel('Height of a row in pixels').isVisible() && await page.getByLabel('Width on the record page').isHidden());
+  await look(page, 'field-form-gallery', APP);
+
+  await page.goto(`${base}/index.php?option=com_users&view=login`);
+  await page.locator('.com-users-login #username').fill('admin');
+  await page.locator('.com-users-login #password').fill(PASSWORD);
+  await page.locator('.com-users-login button[type=submit]').click();
+  await page.waitForSelector('text=Hi Admin');
+  await page.goto(`${base}/index.php?option=com_joomcck&view=form&app_id=${ids.appId}`);
+  await page.getByLabel('Title').first().fill('A week at the sea');
+  const area = (label) => page.locator('.control-group', { hasText: label }).locator('.jcck-files').first();
+  const file = (name, buffer, mimeType = 'application/octet-stream') => ({ name, mimeType, buffer });
+  const names = (label) => area(label).locator('[data-jcck-name]').allTextContents();
+  const done = (label, count) => page.waitForFunction(([id, wanted]) => [...document.querySelectorAll(`[id="${id}"]`)].some((input) => [...input.closest('.jcck-files').querySelectorAll('[data-jcck-rows] input[type=hidden]')].filter((hidden) => Number(hidden.value) > 0).length === wanted), [`jform_fields_${label.toLowerCase()}`, count]).then(() => true, () => false);
+
+  await area('Pictures').locator('input[type=file]').setInputFiles([file('beach.png', png(1200, 800), 'image/png'), file('tower.jpg', photo(), 'image/jpeg'), file('wide.png', png(1600, 500), 'image/png'), file('notes.txt', Buffer.from('x'))]);
+  check('several files upload at once', await done('Pictures', 3), (await names('Pictures')).join());
+  check('a wrong one says why, and stays out', (await area('Pictures').locator('[role=alert]:visible').textContent()).includes('jpg, jpeg, png'));
+  await look(page, 'site-form-files', '.com-joomcck');
+  await area('Pictures').getByRole('button', { name: 'Remove notes.txt' }).click();
+  await area('Pictures').getByRole('button', { name: 'Move wide.png up' }).click();
+  check('the buttons sort and remove', (await names('Pictures')).join() === 'beach.png,wide.png,tower.jpg', (await names('Pictures')).join());
+  check('and keep the focus', await page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Move wide.png up');
+  // Like a hand: grab, move over the first row, and let go.
+  await area('Pictures').locator('li').nth(0).scrollIntoViewIfNeeded();
+  await area('Pictures').locator('li').nth(2).locator('[data-jcck-preview]').hover();
+  await page.mouse.down();
+  const target = await area('Pictures').locator('li').nth(0).boundingBox();
+  await page.mouse.move(target.x + 120, target.y + target.height / 2 + 5, { steps: 6 });
+  await page.mouse.move(target.x + 120, target.y + 6, { steps: 4 });
+  await page.mouse.up();
+  check('a picture can be dragged to its place', (await names('Pictures')).join() === 'tower.jpg,beach.png,wide.png', (await names('Pictures')).join());
+  await area('Pictures').locator('li').first().getByLabel('Title').fill('The tower');
+  await area('Pictures').locator('li').first().getByLabel('Description').fill('Seen from the harbour.');
+  await area('Cover').locator('input[type=file]').setInputFiles(file('old.png', png(300, 300), 'image/png'));
+  await done('Cover', 1);
+  await area('Cover').locator('input[type=file]').setInputFiles(file('cover.png', png(1000, 700), 'image/png'));
+  check('a new picture takes the place of the only one', await done('Cover', 1) && (await names('Cover')).join() === 'cover.png', (await names('Cover')).join());
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(['%PDF-1.4 plan'], 'dropped.pdf', { type: 'application/pdf' }));
+    document.querySelector('#jform_fields_papers').closest('[data-jcck-files]').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+  });
+  check('files can be dropped', await done('Papers', 1), (await names('Papers')).join());
+  await area('Videos').getByRole('button', { name: 'Add a link' }).click();
+  await page.keyboard.type('https://youtu.be/dQw4w9WgXcQ');
+  await area('Videos').locator('input[type=file]').setInputFiles(file('own.mp4', film(), 'video/mp4'));
+  await done('Videos', 1);
+
+  // ---- The form waits for uploads that still run, and one that failed on the way is sent again
+  let lost = 0;
+  await page.route(/task=file\.upload/, async (route) => {
+    if (lost++ === 0) return route.abort();
+    await new Promise((resolve_) => { setTimeout(resolve_, 700); });
+    return route.continue();
+  });
+  await area('Sound').locator('input[type=file]').setInputFiles([file('one.mp3', sound('One', 'The Band'), 'audio/mpeg'), file('two.mp3', sound('Two', 'The Band'), 'audio/mpeg')]);
+  await page.getByRole('button', { name: 'Save' }).click();
+  check('the form waits for the uploads', (await area('Sound').locator('[data-jcck-status]').textContent()).includes('still uploading'));
+  await page.waitForSelector('.jcck-record');
+  check('and is sent when they are done', lost >= 3 && await page.locator('.jcck-tracks li').count() === 2, String(lost));
+  // The browser itself tells about the request that was cut off for this test.
+  noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('ERR_FAILED')));
+
+  // ---- On the website
+  const guest = await open({ width: 1280, height: 1000 });
+  await guest.goto(page.url());
+  await guest.locator('.jcck-gallery').scrollIntoViewIfNeeded();
+  await guest.locator('.jcck-gallery img').first().evaluate((image) => image.complete || new Promise((resolve_) => { image.onload = resolve_; }));
+  await look(guest, 'site-record-media', '.com-joomcck');
+  const heights = await guest.locator('.jcck-gallery img').evaluateAll((images) => images.map((image) => Math.round(image.getBoundingClientRect().height)));
+  check('the pictures of a row are equally high', Math.max(...heights) - Math.min(...heights) <= 2, heights.join());
+  const link = guest.locator('.jcck-gallery a').nth(1);
+  await link.click();
+  await guest.waitForSelector('dialog.jcck-viewer[open]');
+  await guest.locator('dialog img').evaluate((image) => image.complete || new Promise((resolve_) => { image.onload = resolve_; }));
+  check('a click opens the large picture', (await guest.locator('.jcck-viewer-place').textContent()) === '2 of 3' && await guest.locator('dialog img').evaluate((image) => image.naturalWidth) === 1200, await guest.locator('.jcck-viewer-place').textContent());
+  await look(guest, 'site-viewer', 'dialog');
+  await guest.keyboard.press('ArrowLeft');
+  check('the arrow keys go through the gallery', (await guest.locator('.jcck-viewer-title').textContent()) === 'The tower' && (await guest.locator('.jcck-viewer-about').textContent()).includes('Seen from the harbour.'));
+  await guest.keyboard.press('Escape');
+  check('Esc closes it, and the focus goes back', await guest.locator('dialog.jcck-viewer[open]').count() === 0 && await link.evaluate((element) => element === document.activeElement));
+  const asked = [];
+  await guest.route(/youtube/, (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: '<p>Player</p>' }); });
+  check('no other website is asked before a click', asked.length === 0 && await guest.locator('.jcck-videos iframe').count() === 0);
+  await guest.locator('.jcck-video-ask').click();
+  await guest.waitForSelector('.jcck-videos iframe');
+  await guest.waitForTimeout(200);
+  check('the player of the other website loads after it', asked[0]?.startsWith('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1'), asked.join());
+  await guest.locator('.jcck-track-title').nth(1).click();
+  check('a title in the list plays', await guest.locator('.jcck-audio audio').evaluate((player) => player.src) === await guest.locator('.jcck-track-title').nth(1).evaluate((item) => item.href) && await guest.locator('.jcck-track-title').nth(1).getAttribute('aria-current') === 'true');
+  const list = `${base}/index.php?option=com_joomcck&view=records&app_id=${ids.appId}`;
+  await guest.goto(list);
+  await guest.locator('.jcck-card-cover img').evaluate((image) => image.complete || new Promise((resolve_) => { image.onload = resolve_; }));
+  await look(guest, 'site-cards-cover', '.com-joomcck');
+  const phone = await open({ width: 390, height: 800 });
+  await phone.goto(page.url());
+  await look(phone, 'phone-record-media', '.com-joomcck');
+  await page.goto(`${page.url().includes('?') ? list : list}`);
+  await page.locator('.jcck-card-title a').click();
+  await page.locator('.jcck-actions a').first().click();
+  await page.waitForSelector('.jcck-form');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await look(page, 'phone-form-files', '.com-joomcck');
+}
+
 /** The upgrade from version 6, from the notice on the first page to taking it back. */
 async function upgrade() {
   const page = await open({ width: 1280, height: 1000 });
   // A run before this one may have stopped half way.
   await joomla(site, ['joomcck:upgrade', '--undo'], 'yes\n');
+  uploads6.write(site);
   await sqlFile(site, version6(1, 30));
   await login(page);
   await page.waitForSelector('text=This site has data of JoomCCK 6');
@@ -287,7 +413,8 @@ async function upgrade() {
   await page.locator(`${APP} summary`).click();
   await page.getByRole('button', { name: 'Remove the copied data' }).click();
   await page.waitForSelector('button:has-text("Start the upgrade")');
-  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category');
+  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files');
+  uploads6.remove(site);
 }
 
 async function dark(page) {
@@ -303,7 +430,7 @@ async function dark(page) {
 
 try {
   const { page, eventsId } = await manage();
-  await Promise.all([visit(eventsId), dark(page), categories()]);
+  await Promise.all([visit(eventsId), dark(page), categories(), media()]);
   await upgrade();
 } catch (error) {
   check('the test ran to its end', false, error.stack.split('\n').slice(0, 6).join('\n         '));

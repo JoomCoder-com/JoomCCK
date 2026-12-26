@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="formats" type="text" label="COM_JOOMCCK_FILES_FORMATS" description="COM_JOOMCCK_FILES_FORMATS_DESC" default="mp3, m4a, ogg, wav" maxlength="500" validate="fileendings" />
+			<field name="max_size" type="number" label="COM_JOOMCCK_FILES_MAX_SIZE" description="COM_JOOMCCK_FILES_MAX_SIZE_DESC" default="50" min="0.01" max="20000" step="0.01" filter="float" validate="number" />
+			<field name="download_access" type="accesslevel" label="COM_JOOMCCK_FILES_DOWNLOAD" description="COM_JOOMCCK_FILES_DOWNLOAD_DESC" default="1" filter="integer"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+		</fieldset>
+		<fieldset name="look" label="COM_JOOMCCK_TAB_LOOK">
+			<field name="style" type="list" label="PLG_JOOMCCK_AUDIO_STYLE" default="each" validate="options"><option value="each">PLG_JOOMCCK_AUDIO_EACH</option><option value="player">PLG_JOOMCCK_AUDIO_PLAYER</option></field>
+			<field name="tags" type="list" label="PLG_JOOMCCK_AUDIO_TAGS" default="" validate="options" multiple="true" description="PLG_JOOMCCK_AUDIO_TAGS_DESC"><option value="artist">PLG_JOOMCCK_AUDIO_ARTIST</option><option value="album">PLG_JOOMCCK_AUDIO_ALBUM</option><option value="year">PLG_JOOMCCK_AUDIO_YEAR</option><option value="genre">PLG_JOOMCCK_AUDIO_GENRE</option><option value="comment">PLG_JOOMCCK_AUDIO_COMMENT</option></field>
+			<field name="downloads" type="list" label="COM_JOOMCCK_FILES_DOWNLOADS" default="" validate="options" multiple="true"><option value="list">COM_JOOMCCK_PLACE_LIST</option><option value="record">COM_JOOMCCK_PLACE_RECORD</option></field>
+		</fieldset>
+	</fields>
+</form>

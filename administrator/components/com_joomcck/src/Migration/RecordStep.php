@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
+use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
@@ -35,6 +36,7 @@ final class RecordStep implements Step
         private readonly DatabaseInterface $db,
         private readonly Version6 $source,
         private readonly FieldConverter $converter,
+        private readonly OldFiles $files,
         private readonly Notes $notes
     ) {
     }
@@ -54,13 +56,15 @@ final class RecordStep implements Step
         $records = $this->source->after('record', $lastId, self::BATCH);
 
         if ($records === []) {
+            $this->files->dropUnused();
+
             return null;
         }
 
         // Read again for every piece: a try that was rolled back must not leave settings behind.
         $this->loadFields();
 
-        $rows  = $values = $perField = $links = [];
+        $rows  = $values = $perField = $links = $places = [];
         $known = $this->source->categoriesOf(array_column($records, 'id'));
 
         foreach ($records as $record) {
@@ -95,9 +99,25 @@ final class RecordStep implements Step
                     $this->notes->add('value_lost', $field['name'], '#' . $record->id);
                 }
 
+                if ($field['type'] instanceof FileField) {
+                    $places[] = ['record' => (int) $record->id, 'field' => $id, 'values' => $good, 'as' => $field];
+                    continue;
+                }
+
                 $perField[$id][] = $good;
                 array_push($values, ...$this->converter->rows($field['type'], (int) $record->id, $id, $good));
             }
+        }
+
+        foreach ($this->files->place($places) as $key => [$good, $gone]) {
+            ['record' => $recordId, 'field' => $id, 'as' => $field] = $places[$key];
+
+            if ($gone > 0) {
+                $this->notes->add('file_gone', $field['name'], '#' . $recordId);
+            }
+
+            $perField[$id][] = $good;
+            array_push($values, ...$this->converter->rows($field['type'], $recordId, $id, $good));
         }
 
         $this->insert('#__joomcck_records', $rows);

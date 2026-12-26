@@ -12,6 +12,10 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
+use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
+use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
+use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
 use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
@@ -87,6 +91,21 @@ return new class () implements ServiceProviderInterface {
                 $c->get(CategoryChoice::class)
             )
         );
+        $container->share(FileStore::class, static fn (Container $c) => new FileStore($c->get(DatabaseInterface::class)));
+        $container->share(Pictures::class, static fn (Container $c) => new Pictures($c->get(FileStore::class)));
+        $container->share(
+            Uploader::class,
+            static fn (Container $c) => new Uploader($c->get(FileStore::class), $c->get(Pictures::class))
+        );
+        $container->share(
+            RecordFiles::class,
+            static fn (Container $c) => new RecordFiles(
+                $c->get(FileStore::class),
+                $c->get(Pictures::class),
+                $c->get(RecordFinder::class),
+                $c->get(Policy::class)
+            )
+        );
         $container->share(
             RecordSaver::class,
             static fn (Container $c) => new RecordSaver(
@@ -96,6 +115,7 @@ return new class () implements ServiceProviderInterface {
                 $c->get(FieldRegistry::class),
                 $c->get(RecordFormBuilder::class),
                 $c->get(CategoryChoice::class),
+                $c->get(RecordFiles::class),
                 $c->get(Policy::class)
             )
         );
@@ -105,7 +125,9 @@ return new class () implements ServiceProviderInterface {
                 $c->get(DatabaseInterface::class),
                 $c->get(StructureRepository::class),
                 $c->get(FieldRegistry::class),
-                $c->get(MVCFactoryInterface::class)
+                $c->get(MVCFactoryInterface::class),
+                $c->get(FileStore::class),
+                $c->get(Pictures::class)
             )
         );
         $container->share(Kernel::class, static fn (Container $c) => new Kernel($c, $c->get(Policy::class)));

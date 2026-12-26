@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="source" type="list" label="PLG_JOOMCCK_IMAGE_SOURCE" default="upload" validate="options" description="PLG_JOOMCCK_IMAGE_SOURCE_DESC"><option value="upload">PLG_JOOMCCK_IMAGE_UPLOAD</option><option value="media">PLG_JOOMCCK_IMAGE_MEDIA</option><option value="folder">PLG_JOOMCCK_IMAGE_FOLDER</option></field>
+			<field name="formats" type="text" label="COM_JOOMCCK_FILES_FORMATS" description="COM_JOOMCCK_FILES_FORMATS_DESC" default="jpg, jpeg, png, gif, webp, avif" maxlength="500" validate="fileendings" />
+			<field name="max_size" type="number" label="COM_JOOMCCK_FILES_MAX_SIZE" description="COM_JOOMCCK_FILES_MAX_SIZE_DESC" default="10" min="0.01" max="20000" step="0.01" filter="float" validate="number" showon="source:upload" />
+			<field name="directory" type="text" label="PLG_JOOMCCK_IMAGE_DIRECTORY" description="PLG_JOOMCCK_IMAGE_DIRECTORY_DESC" default="" maxlength="190" showon="source:media,folder" />
+			<field name="subfolders" type="radio" label="PLG_JOOMCCK_IMAGE_SUBFOLDERS" default="0" filter="integer" validate="options" showon="source:folder"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="titles" type="radio" label="PLG_JOOMCCK_IMAGE_CAPTION" default="0" filter="integer" validate="options" description="PLG_JOOMCCK_IMAGE_CAPTION_DESC"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="standard" type="media" label="PLG_JOOMCCK_IMAGE_STANDARD" description="PLG_JOOMCCK_IMAGE_STANDARD_DESC" default="" />
+			<field name="enlarge" type="list" label="PLG_JOOMCCK_IMAGE_ENLARGE" default="record" validate="options" multiple="true" description="PLG_JOOMCCK_IMAGE_ENLARGE_DESC"><option value="list">COM_JOOMCCK_PLACE_LIST</option><option value="record">COM_JOOMCCK_PLACE_RECORD</option></field>
+			<field name="download_access" type="accesslevel" label="COM_JOOMCCK_FILES_DOWNLOAD" description="COM_JOOMCCK_FILES_DOWNLOAD_DESC" default="0" filter="integer" showon="source:upload"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+			<field name="folder" type="text" label="COM_JOOMCCK_FILES_FOLDER" description="COM_JOOMCCK_FILES_FOLDER_DESC" default="" maxlength="60" filter="cmd" showon="source:upload" />
+		</fieldset>
+		<fieldset name="pictures" label="COM_JOOMCCK_TAB_PICTURES">
+			<field name="list_width" type="number" label="COM_JOOMCCK_PICTURE_WIDTH_LIST" default="640" min="0" max="2560" filter="integer" validate="number" description="COM_JOOMCCK_PICTURE_SIZE_DESC" />
+			<field name="list_height" type="number" label="COM_JOOMCCK_PICTURE_HEIGHT_LIST" default="420" min="0" max="2560" filter="integer" validate="number" />
+			<field name="list_crop" type="radio" label="COM_JOOMCCK_PICTURE_CROP_LIST" default="1" filter="integer" validate="options" description="COM_JOOMCCK_PICTURE_CROP_DESC"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="record_width" type="number" label="COM_JOOMCCK_PICTURE_WIDTH_RECORD" default="1200" min="0" max="2560" filter="integer" validate="number" description="COM_JOOMCCK_PICTURE_SIZE_DESC" />
+			<field name="record_height" type="number" label="COM_JOOMCCK_PICTURE_HEIGHT_RECORD" default="0" min="0" max="2560" filter="integer" validate="number" />
+			<field name="record_crop" type="radio" label="COM_JOOMCCK_PICTURE_CROP_RECORD" default="0" filter="integer" validate="options" description="COM_JOOMCCK_PICTURE_CROP_DESC"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="quality" type="number" label="COM_JOOMCCK_PICTURE_QUALITY" default="82" min="30" max="100" filter="integer" validate="number" description="COM_JOOMCCK_PICTURE_QUALITY_DESC" />
+		</fieldset>
+	</fields>
+</form>

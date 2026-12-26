@@ -14,15 +14,20 @@
 	<blockChildUninstall>true</blockChildUninstall>
 	<files folder="packages">
 		<file type="component" id="com_joomcck">com_joomcck.zip</file>
+		<file type="plugin" group="joomcck" id="audio">plg_joomcck_audio.zip</file>
 		<file type="plugin" group="joomcck" id="boolean">plg_joomcck_boolean.zip</file>
 		<file type="plugin" group="joomcck" id="date">plg_joomcck_date.zip</file>
 		<file type="plugin" group="joomcck" id="email">plg_joomcck_email.zip</file>
+		<file type="plugin" group="joomcck" id="file">plg_joomcck_file.zip</file>
+		<file type="plugin" group="joomcck" id="gallery">plg_joomcck_gallery.zip</file>
 		<file type="plugin" group="joomcck" id="html">plg_joomcck_html.zip</file>
+		<file type="plugin" group="joomcck" id="image">plg_joomcck_image.zip</file>
 		<file type="plugin" group="joomcck" id="number">plg_joomcck_number.zip</file>
 		<file type="plugin" group="joomcck" id="select">plg_joomcck_select.zip</file>
 		<file type="plugin" group="joomcck" id="text">plg_joomcck_text.zip</file>
 		<file type="plugin" group="joomcck" id="textarea">plg_joomcck_textarea.zip</file>
 		<file type="plugin" group="joomcck" id="url">plg_joomcck_url.zip</file>
+		<file type="plugin" group="joomcck" id="video">plg_joomcck_video.zip</file>
 		<file type="plugin" group="console" id="joomcck">plg_console_joomcck.zip</file>
 		<file type="plugin" group="joomcckapps" id="events">plg_joomcckapps_events.zip</file>
 	</files>

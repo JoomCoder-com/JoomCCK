@@ -11,8 +11,10 @@
 /** @var \Joomla\CMS\Layout\FileLayout $this */
 /** @var array $displayData */
 ['ui' => $ui, 'record' => $record] = $displayData;
-$place  = $displayData['place'] ?? 'record';
-$fields = $ui->fields($record, $place);
+$place   = $displayData['place'] ?? 'record';
+// A field that shows somewhere else already, such as the picture of a card.
+$without = $displayData['without'] ?? null;
+$fields  = array_filter($ui->fields($record, $place), static fn ($field) => $field->id !== $without?->id);
 
 if ($fields === []) {
     return;

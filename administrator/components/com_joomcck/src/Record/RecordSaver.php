@@ -12,6 +12,8 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
+use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
@@ -37,6 +39,7 @@ final class RecordSaver
         private readonly FieldRegistry $registry,
         private readonly RecordFormBuilder $forms,
         private readonly CategoryChoice $categories,
+        private readonly RecordFiles $files,
         private readonly Policy $policy
     ) {
     }
@@ -61,7 +64,7 @@ final class RecordSaver
         }
 
         $chosen   = $this->categories->check($app, $type, $record, $data['categories'] ?? null, $user);
-        $values   = $this->checkedValues($type, (array) ($data['fields'] ?? []), $user, $record === null);
+        $values   = $this->checkedValues($app, $type, $record, (array) ($data['fields'] ?? []), $user);
         $mayState = $this->policy->can($user, Ability::ChangeState, $app);
         $now      = Factory::getDate()->toSql();
         $row      = [
@@ -91,7 +94,7 @@ final class RecordSaver
             $row += ['app_id' => $app->id, 'type_id' => $type->id, 'created' => $now, 'created_by' => (int) $user->id];
         }
 
-        return Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $data): int {
+        $id = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $data): int {
             // The lock has to be the first query: from the first one on, MySQL shows this transaction the
             // data as it was then, and making a table object already runs a query.
             if ($record !== null) {
@@ -112,12 +115,20 @@ final class RecordSaver
 
             foreach ($values as [$field, $list]) {
                 $this->storeValues((int) $table->id, $field, $list, $stored[$field->id] ?? []);
+
+                if ($this->registry->get($field->fieldType) instanceof FileField) {
+                    $this->files->attach((int) $table->id, $field->id, $list);
+                }
             }
 
             $this->storeCategories((int) $table->id, $chosen);
 
             return (int) $table->id;
         });
+
+        $this->files->tidy($id);
+
+        return $id;
     }
 
     /** Publish (1), unpublish (0), archive (2) or trash (-2). */
@@ -137,17 +148,27 @@ final class RecordSaver
             ->bind(':state', $state, ParameterType::INTEGER)
             ->bind(':id', $id, ParameterType::INTEGER);
         $this->db->setQuery($query)->execute();
+        $this->files->tidy($id);
     }
 
     /** @return array<int, array{FieldDefinition, string[]}> Only fields this person may edit; the rest stays as it is. */
-    private function checkedValues(TypeDefinition $type, array $input, User $user, bool $isNew): array
+    private function checkedValues(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user): array
     {
         $checked = [];
         $errors  = [];
 
-        foreach ($this->forms->editableFields($type, $user, $isNew) as $field) {
+        foreach ($this->forms->editableFields($type, $user, $record === null) as $field) {
             $plugin = $this->registry->get($field->fieldType);
             $values = $plugin->normalise($input[$field->name] ?? null, $field);
+
+            if ($plugin instanceof FileField) {
+                [$values, $wrong] = $this->files->check($plugin, $field, $values, $record, $app, $user);
+
+                if ($wrong !== []) {
+                    array_push($errors, ...array_map(static fn (string $text) => $field->label . ': ' . $text, $wrong));
+                    continue;
+                }
+            }
 
             if ($field->required && $values === []) {
                 $errors[] = Text::sprintf('COM_JOOMCCK_ERROR_REQUIRED', $field->label);

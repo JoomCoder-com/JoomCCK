@@ -78,7 +78,8 @@ final class SchemaBuilder
             'description' => Text::_((string) $field->getAttribute('description')),
             'required'    => (bool) $field->required,
             'multiple'    => (bool) $field->multiple,
-            'value'       => $field->value,
+            // The default of a list with several choices is written as "a,b".
+            'value'       => $field->multiple && \is_string($field->value) ? array_values(array_filter(explode(',', $field->value), 'strlen')) : $field->value,
             'showon'      => $this->showOn((string) $field->getAttribute('showon'), (string) $field->group),
         ];
 

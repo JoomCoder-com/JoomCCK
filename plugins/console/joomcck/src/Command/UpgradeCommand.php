@@ -99,12 +99,13 @@ final class UpgradeCommand extends AbstractCommand
 
         $preview = $migrator->preview();
         $io->writeln(sprintf(
-            '%d Apps, %d categories, %d content types, %d fields, %d records',
+            '%d Apps, %d categories, %d content types, %d fields, %d records, %d files',
             $preview['apps'],
             $preview['categories'],
             $preview['types'],
             $preview['fields'],
-            $preview['records']
+            $preview['records'],
+            $preview['files']
         ));
         $io->table(['Version 6', 'Fields', 'Version 7'], array_map(
             static fn (array $kind) => [$kind['type'], $kind['fields'], $kind['becomes'] ?? 'kept until a field type is installed'],

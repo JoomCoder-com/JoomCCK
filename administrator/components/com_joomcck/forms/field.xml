@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form>
+<form addruleprefix="JoomCoder\Component\Joomcck\Administrator\Rule">
 	<fieldset name="general" label="COM_JOOMCCK_TAB_GENERAL">
 		<field name="label" type="text" label="COM_JOOMCCK_FIELD_LABEL" required="true" maxlength="255" />
 		<field name="name" type="text" label="COM_JOOMCCK_FIELD_NAME" description="COM_JOOMCCK_FIELD_NAME_DESC" maxlength="64" />

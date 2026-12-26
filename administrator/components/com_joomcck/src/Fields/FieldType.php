@@ -91,6 +91,12 @@ abstract class FieldType
         return $this->isMultiple($field) ? $values : \array_slice($values, 0, 1);
     }
 
+    /** Is there something to show for a record without a value, such as a standard picture? */
+    public function showsEmpty(FieldDefinition $field): bool
+    {
+        return false;
+    }
+
     /**
      * An error for the person filling in the form, or null when the values are fine.
      *
@@ -173,9 +179,10 @@ abstract class FieldType
         return (array) json_decode($value, true);
     }
 
-    final public function settingsFile(): string
+    /** @return string[] The XML files with its settings. A later one can change a setting of an earlier one. */
+    public function settingsFiles(): array
     {
-        return $this->settingsFile;
+        return is_file($this->settingsFile) ? [$this->settingsFile] : [];
     }
 
     final public function layoutFolder(): string

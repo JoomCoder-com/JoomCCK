@@ -59,6 +59,7 @@ final class FieldActions extends Actions
         $data = $this->validated($this->fieldForm($type), (array) ($input['values'] ?? []));
 
         $this->guardLevels($id > 0 ? $this->columns($row) : [], $data, $user);
+        $this->guardLevels($id > 0 ? (new Registry($row->params))->toArray() : [], (array) ($data['params'] ?? []), $user);
         $data['name'] = $this->name($typeId, $id, (string) ($data['name'] ?? $row->name), $data['label']);
 
         if ($id === 0) {
@@ -105,11 +106,10 @@ final class FieldActions extends Actions
 
     private function fieldForm(string $type): Form
     {
-        $form     = $this->form('field');
-        $settings = $this->plugin($type)->settingsFile();
+        $form = $this->form('field');
 
-        if (is_file($settings)) {
-            $form->loadFile($settings);
+        foreach ($this->plugin($type)->settingsFiles() as $file) {
+            $form->loadFile($file);
         }
 
         return $form;

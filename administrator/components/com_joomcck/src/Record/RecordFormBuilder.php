@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
@@ -66,7 +67,7 @@ final class RecordFormBuilder
 
         $data['categories'] = $this->addCategories($form, $app, $type, $record, $user, $categoryId);
 
-        $xml  = new \SimpleXMLElement('<form><fields name="fields"><fieldset name="content"/></fields></form>');
+        $xml  = new \SimpleXMLElement('<form><fields name="fields"><fieldset name="content" addfieldprefix="JoomCoder\Component\Joomcck\Site\Field"/></fields></form>');
         $node = $xml->fields->fieldset;
 
         foreach ($this->editableFields($type, $user, $record === null) as $field) {
@@ -75,7 +76,13 @@ final class RecordFormBuilder
                 'name'        => $field->name,
                 'label'       => $field->label,
                 'description' => $field->description,
-            ] + ($field->required ? ['required' => 'true'] : []), $plugin->options($field));
+            ] + ($field->required ? ['required' => 'true'] : []) + ($plugin instanceof FileField ? [
+                // Its uploads go to the server before the form does, so it has to know where they belong.
+                'app_id'    => (string) $app->id,
+                'type_id'   => (string) $type->id,
+                'field_id'  => (string) $field->id,
+                'record_id' => (string) ($record->id ?? 0),
+            ] : []), $plugin->options($field));
 
             if ($record !== null) {
                 $data['fields'][$field->name] = $plugin->toForm($record->value($field->name), $field);

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fields name="params">
+		<fieldset name="settings" label="COM_JOOMCCK_TAB_SETTINGS">
+			<field name="max" type="number" label="COM_JOOMCCK_FILES_MAX" default="0" min="0" max="200" filter="integer" validate="number" description="COM_JOOMCCK_FILES_MAX_DESC" />
+			<field name="titles" type="radio" label="COM_JOOMCCK_FILES_TITLES" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="texts" type="radio" label="COM_JOOMCCK_FILES_TEXTS" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="sort" type="list" label="COM_JOOMCCK_FILES_SORT" default="manual" validate="options"><option value="manual">COM_JOOMCCK_FILES_SORT_MANUAL</option><option value="name">COM_JOOMCCK_FILES_SORT_NAME</option><option value="name_desc">COM_JOOMCCK_FILES_SORT_NAME_DESC</option><option value="newest">COM_JOOMCCK_FILES_SORT_NEWEST</option><option value="oldest">COM_JOOMCCK_FILES_SORT_OLDEST</option><option value="size">COM_JOOMCCK_FILES_SORT_SIZE</option><option value="size_desc">COM_JOOMCCK_FILES_SORT_SIZE_DESC</option><option value="hits_desc">COM_JOOMCCK_FILES_SORT_HITS_DESC</option><option value="hits">COM_JOOMCCK_FILES_SORT_HITS</option></field>
+			<field name="author_removes" type="radio" label="COM_JOOMCCK_FILES_AUTHOR_REMOVES" default="1" filter="integer" validate="options" description="COM_JOOMCCK_FILES_AUTHOR_REMOVES_DESC"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="folder" type="text" label="COM_JOOMCCK_FILES_FOLDER" description="COM_JOOMCCK_FILES_FOLDER_DESC" default="" maxlength="60" filter="cmd" />
+		</fieldset>
+	</fields>
+</form>

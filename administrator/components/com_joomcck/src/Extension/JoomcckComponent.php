@@ -12,6 +12,10 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Api\BlueprintActions;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
+use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
+use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
+use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
@@ -71,6 +75,26 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function saver(): RecordSaver
     {
         return $this->services->get(RecordSaver::class);
+    }
+
+    public function files(): FileStore
+    {
+        return $this->services->get(FileStore::class);
+    }
+
+    public function pictures(): Pictures
+    {
+        return $this->services->get(Pictures::class);
+    }
+
+    public function recordFiles(): RecordFiles
+    {
+        return $this->services->get(RecordFiles::class);
+    }
+
+    public function uploader(): Uploader
+    {
+        return $this->services->get(Uploader::class);
     }
 
     public function categoryChoice(): CategoryChoice

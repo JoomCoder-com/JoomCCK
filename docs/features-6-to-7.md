@@ -32,7 +32,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 
 | Area | Settings | Keep | Merge | Drop | Lines |
 |---|--:|--:|--:|--:|--:|
-| Component options | 29 | 10 | 13 | 6 | 27 |
+| Component options | 29 | 9 | 13 | 7 | 27 |
 | App (section in 6) | 114 | 39 | 61 | 14 | 82 |
 | Content type | 140 | 45 | 92 | 3 | 75 |
 | Fields: settings of every field | 59 | 25 | 33 | 1 | 37 |
@@ -53,9 +53,9 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Packs and templates | 34 | 0 | 28 | 6 | 12 |
 | Tools | 29 | 13 | 4 | 12 | 10 |
 | Settings without a form | not counted | - | - | - | 20 |
-| **Total** | **2600** | **916** | **1480** | **204** | **1021** |
+| **Total** | **2600** | **915** | **1480** | **205** | **1021** |
 
-2224 of the settings are in the free edition, 376 only in the paid one. 205 work in 7 today, 189 work in part.
+2224 of the settings are in the free edition, 376 only in the paid one. 330 work in 7 today, 195 work in part.
 
 ### Features
 
@@ -83,8 +83,8 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Modules | 2 | 2 | 0 | 0 | 0 |
 | Plugins and integrations | 10 | 6 | 2 | 2 | 2 |
 | Search engines and addresses | 6 | 6 | 0 | 0 | 1 |
-| Admin | 11 | 7 | 2 | 2 | 0 |
-| **Total** | **183** | **142** | **26** | **15** | **7** |
+| Admin | 11 | 6 | 2 | 3 | 0 |
+| **Total** | **183** | **141** | **26** | **16** | **7** |
 
 ## 3. Please decide
 
@@ -159,7 +159,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F27 | List with own values (listautocomplete) | Keep | Free | planned | Same as in 6. |
 | F28 | HTML (text with formatting) | Keep | Free | part | Works today. The "read more" settings are planned. |
 | F29 | Phone number, password, status | Keep | Free | planned | Same as in 6. |
-| F30 | Image, gallery, audio, video, file uploads | Keep | Free | planned | Same as in 6. |
+| F30 | Image, gallery, audio, video, file uploads | Keep | Free | part | Same as in 6. The extras with FFmpeg are planned: MP3 copies, and preview pictures of films. |
 | F31 | Pay to download | Keep | Free | planned | Same as in 6. |
 | F32 | Related records (readmore), list of records (records) | Keep | Free | planned | Same as in 6. |
 | F33 | Search engine texts (autometadata), Open Graph | Merge | Free | planned | One setup for page texts, social cards and Schema.org. |
@@ -416,7 +416,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F184 | Template manager: copy, rename, change and install templates | Merge | Free | planned | Joomla's template manager for files, App packages for sharing, settings in the App. |
 | F185 | Upload an icon pack | **Drop** | Free | - | One set of SVG icons. An App package can bring more. |
 | F186 | Check of the installation (doctor) | Keep | Free | planned | The upgrade check, and `joomcck:check` for own code. |
-| F187 | Delete all thumbnails | Keep | Free | planned | Same as in 6. |
+| F187 | Delete all thumbnails | **Drop** | Free | - | Not needed. A small picture is made when somebody looks at it, and again when a size changes. It goes together with its file. |
 | F188 | Move records to another category or App, replace a user, clean up files, rebuild the index | Keep | Free | planned | Same as in 6. |
 | F189 | Database tool, old location fields tool | **Drop** | Free | - | Joomla checks the tables. The upgrade moves old locations. |
 | F190 | Links with a secret word for scheduled work | Merge | Free | planned | Joomla's Scheduled Tasks. |
@@ -435,7 +435,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | **Filter list** | One list per App: which filters are shown, in which order, their look, their label, and who sees each. |
 | **Follow** | One setting per App: what people can follow, and who can do it. |
 | **Icons** | One set of SVG icons, and one switch "Show icons" per place (form, list, menu, filters). Single icons can be hidden with a `jcck-` CSS class. |
-| **Image size** | One control: original or width, height, crop or fit, and quality. |
+| **Image size** | One control: original or width, height, crop or fit, and quality. Small pictures are never made larger. |
 | **Layout builder** | Drag and drop editor for the form, the list and the record page. Every box is a block with "Who can see it" and "Show the label". |
 | **Layout choice** | One setting per place (page, list, record, form, field, module). It shows the layouts of the core, of App packages and of the site template. |
 | **Mail templates** | Joomla's mail templates, in every language of the site. |
@@ -459,8 +459,8 @@ Admin, button "Options". 29 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 1 | `general_upload` | General Upload Directory | Keep | Free | planned | Upload folder, set once for the site. |
-| 2 | `folder_format` | Folder Format | Keep | Free | planned | Date part of the upload folder. |
+| 1 | `general_upload` | General Upload Directory | Keep | Free | done | Folder for files, set once for the site. It can be outside the website. The upgrade reads the old folder. |
+| 2 | `folder_format` | Folder Format | **Drop** | Free | - | Files have random names in a closed folder, so nobody sees its path. There is a folder for each month. |
 | 3 | `captcha` | Captcha | Merge | Free | done | Joomla's own captcha setting is used. |
 | 4 | `cron_key` | Cron Secret word | Merge | Free | planned | Joomla Scheduled Tasks replace the links with a secret word. |
 | 5 | `map_key` | Google map API key | Keep | Free | planned | One key for the site. |
@@ -845,16 +845,16 @@ Fields that store files. 78 settings.
 
 | No. | Setting | Label in 6 | In | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|---|
-| 246 | `file_formats` | Allowed file formats | audio, gallery, paytodownload, uploads, video | Keep | Free | planned | Allowed file types. |
-| 247 | `max_count` | Maximum files count limit | audio, gallery, paytodownload, uploads, video | Keep | Free | planned | Most files. |
-| 248 | `max_size` | Max upload size (MB) | audio, gallery, paytodownload, uploads, video | Keep | Free | planned | Largest file in MB. |
-| 249 | `subfolder` | Specific subfolder | audio, gallery, paytodownload, uploads, video | Keep | Free | planned | Own folder below the upload folder. |
-| 250 | `delete_access` | Author can delete | audio, gallery, paytodownload, uploads, video | Keep | Free | planned | Authors can delete files. |
-| 251 | `allow_edit_title` | Allow edit title | audio, gallery, paytodownload, uploads, video | Keep | Free | planned | Files can have their own title. |
-| 252 | `allow_add_descr` | Allow add description | audio, gallery, paytodownload, uploads, video | Keep | Free | planned | Files can have a description. |
-| 253 | `sort` | Files sort by | audio, gallery, paytodownload, uploads, video | Keep | Free | planned | Order of the files. |
-| 254 | `allow_download` | Who can download | audio, paytodownload, uploads, video | Keep | Free | planned | Who can download. |
-| 255 | `show_download` | Who can see download links | paytodownload, uploads | Merge | Free | planned | "Who can download". Other people see the file name without a link. |
+| 246 | `file_formats` | Allowed file formats | audio, gallery, paytodownload, uploads, video | Keep | Free | done | Allowed file types. They are checked by the content too, not only by the ending. |
+| 247 | `max_count` | Maximum files count limit | audio, gallery, paytodownload, uploads, video | Keep | Free | done | Most files. |
+| 248 | `max_size` | Max upload size (MB) | audio, gallery, paytodownload, uploads, video | Keep | Free | done | Largest file in MB. |
+| 249 | `subfolder` | Specific subfolder | audio, gallery, paytodownload, uploads, video | Keep | Free | done | Own folder below the upload folder. |
+| 250 | `delete_access` | Author can delete | audio, gallery, paytodownload, uploads, video | Keep | Free | done | Authors can delete files. |
+| 251 | `allow_edit_title` | Allow edit title | audio, gallery, paytodownload, uploads, video | Keep | Free | done | Files can have their own title. |
+| 252 | `allow_add_descr` | Allow add description | audio, gallery, paytodownload, uploads, video | Keep | Free | done | Files can have a description. |
+| 253 | `sort` | Files sort by | audio, gallery, paytodownload, uploads, video | Keep | Free | done | Order of the files. |
+| 254 | `allow_download` | Who can download | audio, paytodownload, uploads, video | Keep | Free | done | Who can download. |
+| 255 | `show_download` | Who can see download links | paytodownload, uploads | Merge | Free | done | "Who can download". Other people see the file name without a link. |
 | 256 | `uploader`, `method` | Upload library; Upload method | `uploader`: audio, gallery, paytodownload, uploads, video; `method`: gallery, paytodownload | **Drop** | Free | - | 7 has one uploader. The old Flash and MooTools ways are gone. |
 | 257 | `flow_drop`, `flow_file`, `flow_img`, `flow_folder`, `flow_default` | Show drop zone; Allow select file; Allow select image; Allow select folder; Set default | audio, gallery, paytodownload, uploads, video | **Drop** | Free | - | The uploader always has a drop area and a button. The phone offers the camera by itself. |
 
@@ -1179,18 +1179,18 @@ In 7 this is the select field with "Allow several". 5 settings.
 
 | No. | Setting | Label in 6 | In | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|---|
-| 431 | `select_type` | Select Images Source | image | Keep | Free | planned | Upload, folder, or Joomla's media manager. |
-| 432 | `formats` | Allowed formats | image | Keep | Free | planned | Allowed file types. |
-| 433 | `directory` | Initial Directory | image | Keep | Free | planned | Start folder. |
-| 434 | `show_subfolders` | Show from subfolder | image | Keep | Free | planned | Also show folders below. |
-| 435 | `allow_caption` | Allow to set image caption | image | Keep | Free | planned | The picture can have a caption. |
-| 436 | `default_img` | Default image | image | Keep | Free | planned | Picture when there is none. |
-| 437 | `subfolder` | Specific subfolder | image | Keep | Free | planned | Own folder below the upload folder. |
-| 438 | `lightbox_list`, `lightbox_full` | Allow lightbox to show original | image | Merge | Free | planned | One list "Click opens the large picture in": list, record page. |
-| 439 | `list_mode`, `thumbs_list_height`, `thumbs_list_width`, `thumbs_list_quality`, `thumbs_list_mode` | Image size; Thumbnail height; Thumbnail width; Thumbnail quality (0 - 100); Resize mode | image | Merge | Free | planned | **Image size** for the list. "Original" is one of the choices. |
-| 440 | `full_mode`, `thumbs_height`, `thumbs_width`, `thumbs_quality`, `thumbs_mode` | Image size; Resize height; Resize width; Quality (0 - 100); Resize mode | image | Merge | Free | planned | **Image size** for the record page. "Original" is one of the choices. |
+| 431 | `select_type` | Select Images Source | image | Keep | Free | done | Upload, a folder with a list of pictures, or Joomla's media manager. |
+| 432 | `formats` | Allowed formats | image | Keep | Free | done | Allowed file types. |
+| 433 | `directory` | Initial Directory | image | Keep | Free | done | Start folder. |
+| 434 | `show_subfolders` | Show from subfolder | image | Keep | Free | done | Also show folders below. |
+| 435 | `allow_caption` | Allow to set image caption | image | Keep | Free | done | The picture can have a caption. |
+| 436 | `default_img` | Default image | image | Keep | Free | done | Picture when there is none. |
+| 437 | `subfolder` | Specific subfolder | image | Keep | Free | done | Own folder below the folder for files. |
+| 438 | `lightbox_list`, `lightbox_full` | Allow lightbox to show original | image | Merge | Free | done | One list "Click opens the large picture in": list, record page. |
+| 439 | `list_mode`, `thumbs_list_height`, `thumbs_list_width`, `thumbs_list_quality`, `thumbs_list_mode` | Image size; Thumbnail height; Thumbnail width; Thumbnail quality (0 - 100); Resize mode | image | Merge | Free | done | **Image size** for the list. "Original" is one of the choices. |
+| 440 | `full_mode`, `thumbs_height`, `thumbs_width`, `thumbs_quality`, `thumbs_mode` | Image size; Resize height; Resize width; Quality (0 - 100); Resize mode | image | Merge | Free | done | **Image size** for the record page. "Original" is one of the choices. |
 | 441 | `thumbs_list_class`, `thumbs_class` | Custom CSS Class | image | Merge | Free | planned | CSS class of the field. |
-| 442 | `image` | Picture | media | Keep | Free | planned | Internal form of the media manager choice. |
+| 442 | `image` | Picture | media | Keep | Free | done | Internal form of the media manager choice. |
 
 #### Gallery
 
@@ -1198,17 +1198,17 @@ In 7 this is the select field with "Allow several". 5 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 443 | `lightbox_click_list`, `lightbox_click_full` | Click on thumbnail list view; Click on thumbnail full view | Keep | Free | planned | A click opens the gallery or the record. |
-| 444 | `original_width`, `original_height` | Original width (px); Original height (px) | Keep | Free | planned | Large uploads are made smaller to this size. |
-| 445 | `download_all` | Show download all button | Keep | Free | planned | Button to download all pictures as a ZIP. |
-| 446 | `full_width`, `full_height`, `full_quality`, `full_mode`, `full_stretch` | Width; Height; Quality (0 - 100); Full picture resize mode; Stretch if smaller | Merge | Free | planned | **Image size** for the large picture. |
-| 447 | `thumbs_list_width`, `thumbs_list_height`, `thumbs_list_quality`, `thumbs_list_mode`, `thumbs_list_stretch` | Thumbnail width; Thumbnail height; Thumbnail quality (0 - 100); Resize mode; Stretch if smaller | Merge | Free | planned | **Image size** for the list. |
-| 448 | `thumbs_list_random` | Random thumbnails | Keep | Free | planned | The list shows random pictures, or the first ones. |
-| 449 | `thumbs_resize_mode` | Resize mode | Merge | Free | planned | **Layout choice**: rows of different widths, or a grid. |
-| 450 | `thumbs_width`, `thumbs_height`, `thumbs_quality`, `thumbs_mode`, `thumbs_stretch` | Custom thumb width; Custom thumb height; Quality (0 - 100); Thumbs mode; Stretch if smaller | Merge | Free | planned | **Image size** for the record page. |
-| 451 | `max_height`, `image_in_row` | Maximum row height (px); Maximum number of images in row | Keep | Free | planned | Largest row height and most pictures in a row. |
+| 443 | `lightbox_click_list`, `lightbox_click_full` | Click on thumbnail list view; Click on thumbnail full view | Keep | Free | done | A click in the list opens the gallery or the record. On the record page it opens the gallery. |
+| 444 | `original_width`, `original_height` | Original width (px); Original height (px) | Keep | Free | done | Large uploads are made smaller to this size. |
+| 445 | `download_all` | Show download all button | Keep | Free | done | Button to download all pictures as a ZIP. The File field has it too. |
+| 446 | `full_width`, `full_height`, `full_quality`, `full_mode`, `full_stretch` | Width; Height; Quality (0 - 100); Full picture resize mode; Stretch if smaller | Merge | Free | done | **Image size** for the large picture. |
+| 447 | `thumbs_list_width`, `thumbs_list_height`, `thumbs_list_quality`, `thumbs_list_mode`, `thumbs_list_stretch` | Thumbnail width; Thumbnail height; Thumbnail quality (0 - 100); Resize mode; Stretch if smaller | Merge | Free | done | **Image size** for the list. |
+| 448 | `thumbs_list_random` | Random thumbnails | Keep | Free | done | The list shows random pictures, or the first ones. |
+| 449 | `thumbs_resize_mode` | Resize mode | Merge | Free | done | One setting "Arrangement": rows of different widths, or a grid. |
+| 450 | `thumbs_width`, `thumbs_height`, `thumbs_quality`, `thumbs_mode`, `thumbs_stretch` | Custom thumb width; Custom thumb height; Quality (0 - 100); Thumbs mode; Stretch if smaller | Merge | Free | done | **Image size** for the record page. |
+| 451 | `max_height`, `image_in_row` | Maximum row height (px); Maximum number of images in row | Keep | Free | done | Largest row height and most pictures in a row. |
 | 452 | `column_width` | Images tile pane width (px) | **Drop** | Free | - | The rows fill the page. |
-| 453 | `image_padding`, `image_border`, `image_border_color`, `image_border_radius`, `image_shadow`, `thumbs_background_color` | Image padding (px); Image border (px); Image border color; Image border radius (px); Image shadow; Background color | Merge | Free | planned | CSS variables of the gallery. |
+| 453 | `image_padding`, `image_border`, `image_border_color`, `image_border_radius`, `image_shadow`, `thumbs_background_color` | Image padding (px); Image border (px); Image border color; Image border radius (px); Image shadow; Background color | Merge | Free | part | Pictures use the CSS variables of all JoomCCK pages (`--jcck-radius`, `--jcck-border`). Own ones for the gallery are planned. |
 | 454 | `show_mode` | Show mode | **Drop** | Free | - | 7 has one gallery viewer. Rokbox is gone. |
 
 #### Audio
@@ -1219,11 +1219,11 @@ In 7 this is the select field with "Allow several". 5 settings.
 |---|---|---|---|---|---|---|---|
 | 455 | `convert` | Allow conversion | audio | Keep | Free | planned | Make an MP3 copy that every browser can play. |
 | 456 | `command` | Ffmpeg command path | audio | Merge | Free | planned | One global setting for the FFmpeg program. Only Super Users can change it. |
-| 457 | `show_download` | Who can see download links | audio (list), audio (player) | Merge | Free | planned | "Who can download". In `player.xml` it had no effect in 6. |
+| 457 | `show_download` | Who can see download links | audio (list), audio (player) | Merge | Free | done | "Who can download". In `player.xml` it had no effect in 6. |
 | 458 | `width`, `height` | Player width (px); Player height (px) | audio (list), audio (player) | **Drop** | Free | - | The player fits the page. `height` had no effect in 6. |
-| 459 | `hits` | Show downloads number | audio (list), audio (player) | Merge | Free | planned | One list "Show the downloads in": list, record page. |
-| 460 | `listbar` | Show Listbar | audio (list), audio (player) | Merge | Free | planned | **Layout choice**: player with or without the list of titles. |
-| 461 | `show_artist`, `show_album`, `show_year`, `show_comment`, `show_genre` | Show artist; Show album; Show year; Show comment; Show genre | audio (list), audio (player) | Merge | Free | planned | One list "Show from the file": artist, album, year, comment, genre. In `player.xml` they had no effect in 6. |
+| 459 | `hits` | Show downloads number | audio (list), audio (player) | Merge | Free | done | One list "Show the downloads in": list, record page. |
+| 460 | `listbar` | Show Listbar | audio (list), audio (player) | Merge | Free | done | **Layout choice**: player with or without the list of titles. |
+| 461 | `show_artist`, `show_album`, `show_year`, `show_comment`, `show_genre` | Show artist; Show album; Show year; Show comment; Show genre | audio (list), audio (player) | Merge | Free | done | One list "Show from the file": artist, album, year, comment, genre. In `player.xml` they had no effect in 6. |
 
 #### Video
 
@@ -1231,16 +1231,16 @@ In 7 this is the select field with "Allow several". 5 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 462 | `upload` | Who can upload | Keep | Free | planned | Who can upload. |
+| 462 | `upload` | Who can upload | Keep | Free | done | Who can upload. |
 | 463 | `enable_ffmpeg` | Enable FFmpeg Processing | Merge | Free | planned | On when the global FFmpeg setting is filled in. |
 | 464 | `command` | Ffmpeg command path | Merge | Free | planned | One global setting for the FFmpeg program. Only Super Users can change it. |
 | 465 | `thumbnail_quality`, `thumbnail_width` | Thumbnail Quality; Thumbnail Width (px) | Merge | Free | planned | **Image size** of the preview picture. |
-| 466 | `only_one` | Only one video | Merge | Free | planned | "Most files" set to 1. |
+| 466 | `only_one` | Only one video | Merge | Free | done | "Most files" set to 1. |
 | 467 | `default_width` | Default maximum width if not detected | **Drop** | Free | - | The player fits the page. |
 | 468 | `listbar`, `listbar_position`, `listbar_width` | Show Listbar; Listbar position; Listbar width | **Drop** | Free | - | They had no effect in 6. |
-| 469 | `embed`, `link` | Who can embed; Who can link video | Merge | Free | planned | One setting "Who can add a link to a video". People paste a link or a code, JoomCCK makes the player. |
-| 470 | `embed_max_count`, `link_max_count` | Max embeded videos; Max link videos | Merge | Free | planned | One setting "Most linked videos". |
-| 471 | `adapters` | Allowed adapters for linked | Keep | Free | planned | Allowed video sites. |
+| 469 | `embed`, `link` | Who can embed; Who can link video | Merge | Free | done | One setting "Who can add a link to a video". People paste a link or a code, JoomCCK makes the player. It loads after a click, so the other site sees no visitor before. |
+| 470 | `embed_max_count`, `link_max_count` | Max embeded videos; Max link videos | Merge | Free | done | One setting "Most linked videos". |
+| 471 | `adapters` | Allowed adapters for linked | Keep | Free | done | Allowed video sites. Hosts of other players can be added. |
 
 #### File uploads and Pay to download: display
 
@@ -1248,9 +1248,9 @@ In 7 this is the select field with "Allow several". 5 settings.
 
 | No. | Setting | Label in 6 | In | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|---|
-| 472 | `show_hit`, `show_size`, `show_descr` | Show downloads hits; Show file size; Show description | paytodownload, uploads | Merge | Free | planned | Two lists "Show in the list" and "Show on the record page": downloads, size, description. |
-| 473 | `list_limit` | Limit files number in articles list view | paytodownload, uploads | Keep | Free | planned | Most files shown in the list. |
-| 474 | `show_in_browser`, `show_target` | Download link mode; Open file in | `show_in_browser`: paytodownload, uploads; `show_target`: uploads | Merge | Free | planned | One setting "A click": downloads, opens in the same window, in a new window, or in a viewer. |
+| 472 | `show_hit`, `show_size`, `show_descr` | Show downloads hits; Show file size; Show description | paytodownload, uploads | Merge | Free | done | Two lists "Show in the list" and "Show on the record page": downloads, size, description. |
+| 473 | `list_limit` | Limit files number in articles list view | paytodownload, uploads | Keep | Free | done | Most files shown in the list. |
+| 474 | `show_in_browser`, `show_target` | Download link mode; Open file in | `show_in_browser`: paytodownload, uploads; `show_target`: uploads | Merge | Free | done | One setting "A click": downloads, opens in the same window, or in a new one. Only files that a browser shows safely can be opened. |
 
 #### Child
 

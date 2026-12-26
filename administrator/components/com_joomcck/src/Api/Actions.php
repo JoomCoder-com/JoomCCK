@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
+use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
@@ -103,7 +104,8 @@ abstract class Actions
     {
         $policy = $this->container->get(Policy::class);
 
-        foreach (['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'category_access', 'default_access'] as $name) {
+        // Every setting with a view level is named like this, also those of field types: access, access_view, submit_access.
+        foreach (preg_grep('/^access(_|$)|_access$/', array_map('strval', array_keys($new + $old))) as $name) {
             $before = isset($old[$name]) ? (int) $old[$name] : null;
             $after  = isset($new[$name]) ? (int) $new[$name] : $before;
 
@@ -174,13 +176,32 @@ abstract class Actions
             $data += ['created' => $now, 'created_by' => (int) $user->id];
         }
 
+        $closes = false;
+
+        foreach (['state', 'access', 'access_view'] as $name) {
+            $closes = $closes || ((int) $table->id > 0 && isset($data[$name]) && (int) $data[$name] !== (int) $table->$name);
+        }
+
         if (!$table->bind($data) || !$table->check() || !$table->store()) {
             throw new \RuntimeException('Could not save');
         }
 
         $this->structure()->reset();
 
+        if ($closes) {
+            $this->withdrawPictures();
+        }
+
         return (int) $table->id;
+    }
+
+    /**
+     * After fewer people can see something, no public copy of a picture may stay. They come back by themselves for
+     * the ones that are still public.
+     */
+    protected function withdrawPictures(): void
+    {
+        $this->container->get(Pictures::class)->clear(true);
     }
 
     /** The columns of a row, name => value. */

@@ -134,6 +134,7 @@ final class CategoryActions extends Actions
             }
         });
         $this->structure()->reset();
+        $this->withdrawPictures();
 
         return $this->list(['appId' => $appId], $user);
     }
@@ -151,6 +152,7 @@ final class CategoryActions extends Actions
         $row = (object) ['id' => $id, 'state' => $state];
         $this->db->updateObject('#__joomcck_categories', $row, 'id');
         $this->structure()->reset();
+        $this->withdrawPictures();
 
         return $this->list(['appId' => $appId], $user);
     }

@@ -1,10 +1,11 @@
 # From version 6 to version 7
 
 Version 7 has its own tables (`#__joomcck_*`). The upgrade reads the tables of version 6 (`#__js_res_*`) and
-copies them. It never writes to the old tables, so they stay as a safety copy.
+copies them. It never writes to the old tables or files, so they stay as a safety copy.
 
-**Not possible yet:** installing version 7 over version 6. For now, copy the `js_res_*` tables to a test site
-that has version 7.
+**Not possible yet:** installing version 7 over version 6. For now, copy the `js_res_*` tables and the folder of
+the uploads (usually `media/com_joomcck/uploads`) to a test site that has version 7. When the folder had another
+name, enter it in the component options, under **Files**.
 
 ## How to run it
 
@@ -28,6 +29,7 @@ Taking it back also removes what was added in version 7 to the Apps and content 
 | Field | Field, with the same number. See the list below |
 | Category | Category, with the same number, address, picture and settings. Two with the same address next to each other: the second gets a number behind it |
 | Record | Record, with the same number, dates, author, hits, version, view level and categories. The first category is the main one |
+| Uploaded file | File, with the same number, name, title, description, date, uploader and downloads. See [Files](#files) |
 | Archived / hidden record | Archived / unpublished |
 | Date of creation in the future | "Publish from" date |
 | Expiry date | "Publish until" date |
@@ -39,8 +41,23 @@ Taking it back also removes what was added in version 7 to the Apps and content 
 When two old settings do not fit into one new setting, **the stricter one wins**. Nobody can see or do more than
 before. A record that version 6 hid together with its category becomes unpublished when that category is gone. Groups that Joomla would allow more than version 6 did are denied in that App, with a note.
 
-Not copied yet: comments, ratings, tags, bookmarks, followers, versions of records, sales, files of
-custom templates. Their old tables are not touched, and the steps are added together with each feature.
+Not copied yet: comments and their files, ratings, tags, bookmarks, followers, versions of records, sales, custom
+templates. Their old tables are not touched, and the steps are added together with each feature.
+
+## Files
+
+Version 6 kept uploads in a folder of the website. Version 7 keeps them in a closed folder under random names, and
+asks for permission before it sends one. The upgrade puts every file of version 6 there too:
+
+- As a **hard link**, where the disk allows it: both versions then share one file, and it takes no extra space.
+  Removing it in one version leaves it in the other. Where links are not possible, it is **copied**: then you need
+  as much free space as the uploads have.
+- The old folder is only read. Version 7 does not need it after the upgrade.
+- Name, size, width, height and the tags of a sound come from the file itself, not from the old table.
+- A file that several records used becomes one file for each of them.
+- Uploads that no record uses are left out. Files that were missing in version 6 too are listed on the Upgrade page.
+- Pictures of the media manager stay where they are.
+- Only files in the folder for uploads are taken over, and of the images folder only pictures.
 
 ## Fields
 
@@ -55,6 +72,11 @@ custom templates. Their old tables are not touched, and the steps are added toge
 | url | Web address |
 | html | Text with formatting |
 | boolean | Yes / No |
+| image | Picture: uploaded, from a folder, or from the media manager |
+| gallery | Gallery |
+| audio | Audio. MP3 copies made by FFmpeg are not offered yet |
+| video | Video. Embed codes become links; a site that is not in the list is added to it |
+| uploads | Files |
 | all others, also your own | Kept, see below |
 
 Settings grow with the values: a text that is longer than the limit, or a choice that is no longer in the list,

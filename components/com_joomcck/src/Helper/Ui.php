@@ -10,7 +10,10 @@ namespace JoomCoder\Component\Joomcck\Site\Helper;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
+use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
+use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
@@ -37,6 +40,8 @@ final class Ui
     private ?array $viewable = null;
 
     private ?CategoryTree $categories = null;
+
+    private ?FileViews $files = null;
 
     /** @var array<int, array{own: int, all: int}>|null */
     private ?array $counts = null;
@@ -151,6 +156,71 @@ final class Ui
         return $image === '' ? '' : LayoutHelper::render('joomla.html.image', array_filter(['src' => $image, 'class' => $class]) + ['alt' => $alt]);
     }
 
+    /**
+     * The files of a field, in the order its owner chose. Texts in them are plain and have to be escaped.
+     *
+     * @return FileView[]
+     */
+    public function files(Record $record, FieldDefinition $field): array
+    {
+        return $this->fileViews()->of($record, $field);
+    }
+
+    /**
+     * The <img> of a picture field, in one of its sizes: "list", "record" or "large".
+     *
+     * @param string $alt What it shows, for people who do not see it; '' when the text next to it says the same
+     */
+    public function picture(FileView $file, string $size, string $alt, string $class = ''): string
+    {
+        return $this->fileViews()->picture($file, $size, $alt, $class);
+    }
+
+    public function pictureUrl(FileView $file, string $size): string
+    {
+        return $this->fileViews()->url($file, $size);
+    }
+
+    /** The address of a ZIP with all files of a field, or '' when this person may not save them. */
+    public function zipUrl(Record $record, FieldDefinition $field): string
+    {
+        return $this->fileViews()->zipUrl($record, $field);
+    }
+
+    /**
+     * How often each file was saved: file id => number.
+     *
+     * @param FileView[] $files
+     *
+     * @return array<int, int>
+     */
+    public function downloads(array $files): array
+    {
+        return array_map(
+            static fn (StoredFile $file) => $file->hits,
+            $this->component->files()->many(array_filter(array_map(static fn (FileView $file) => $file->id, $files)))
+        );
+    }
+
+    private function fileViews(): FileViews
+    {
+        return $this->files ??= new FileViews($this->component, $this->app, $this->user);
+    }
+
+    /** The picture field that stands for a record in a list: the first one that has something to show. */
+    public function coverField(Record $record): ?FieldDefinition
+    {
+        foreach ($this->fields($record, 'list') as $field) {
+            $plugin = $this->component->fields()->get($field->fieldType);
+
+            if ($plugin instanceof FileField && $plugin->kind() === FileTypes::PICTURE) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
     /** Text without HTML. */
     public function plain(string $html): string
     {
@@ -162,16 +232,16 @@ final class Ui
     {
         return array_values(array_filter(
             $this->viewable(),
-            static fn (FieldDefinition $field) => $field->typeId === $record->typeId
+            fn (FieldDefinition $field) => $field->typeId === $record->typeId
                 && ($place === 'list' ? $field->showList : $field->showRecord)
-                && $record->value($field->name) !== []
+                && ($record->value($field->name) !== [] || $this->component->fields()->get($field->fieldType)?->showsEmpty($field))
         ));
     }
 
     /**
      * The finished HTML of one field of a record; empty when it has no value or may not be seen.
      *
-     * @param string $place "list" for the short form, if the field has one
+     * @param string $place "list" for the short form, if the field has one; "cover" for the picture of a card
      */
     public function field(Record $record, string|FieldDefinition $field, string $place = 'record'): string
     {
@@ -185,7 +255,7 @@ final class Ui
 
         $plugin = $field ? $this->component->fields()->get($field->fieldType) : null;
 
-        if ($plugin === null || $record->value($field->name) === []) {
+        if ($plugin === null || ($record->value($field->name) === [] && !$plugin->showsEmpty($field))) {
             return '';
         }
 
@@ -199,6 +269,7 @@ final class Ui
                 'place'  => $place,
                 'values' => $record->value($field->name),
                 'texts'  => $plugin->display($record->value($field->name), $field),
+                'files'  => $plugin instanceof FileField ? $this->files($record, $field) : [],
             ],
             $this->app
         );

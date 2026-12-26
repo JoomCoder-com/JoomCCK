@@ -66,5 +66,31 @@ export async function world(site, results, part) {
     'jform[fields][contact]': 'owner@example.com', 'jform[fields][website]': 'https://www.example.com/', ...more,
   });
 
-  return { site, base, stamp, check, clean, guest, person, boss, call, makeApp, field, homes, submit, home, has, visitor: () => new Browser(base) };
+  /**
+   * Sends a file like the upload script does, in parts. Returns the last answer of the server.
+   *
+   * @param {{ids: object, field: number, name: string, bytes: Buffer, part?: number, record?: number, more?: object, token?: string}} file
+   */
+  async function upload(who, { ids, field: fieldId, name, bytes, part = 1e6, record = 0, more = {}, token }) {
+    token ??= who.tokens[''] ??= await who.readToken('');
+    let [id, offset, answer] = [0, 0, {}];
+
+    do {
+      const body = new FormData();
+      const fields = { app_id: ids.appId, type_id: ids.typeId, field_id: fieldId, id: record, file_id: id, name, size: bytes.length, offset, ...more };
+      for (const [key, value] of Object.entries(fields)) body.append(key, String(value));
+      body.append('part', new Blob([bytes.subarray(offset, offset + part)]), 'part');
+      const sent = await who.go('index.php?option=com_joomcck&task=file.upload&format=json', { method: 'POST', headers: { 'X-CSRF-Token': token }, body });
+      try { answer = JSON.parse(sent.text); } catch { answer = {}; }
+      answer = { status: sent.status, raw: sent.text, ...answer, id: answer.data?.id ?? 0 };
+      if (answer.data) [id, offset] = [answer.data.id, answer.data.received];
+    } while (answer.data && !answer.data.done);
+
+    return answer;
+  }
+
+  /** The inputs of a file field for these rows: { file: 12, title: '...' } or { url: '...' }. */
+  const rows = (name, items) => Object.fromEntries(items.flatMap((item, i) => Object.entries(item).map(([key, value]) => [`jform[fields][${name}][r${i}][${key}]`, String(value)])));
+
+  return { upload, rows, site, base, stamp, check, clean, guest, person, boss, call, makeApp, field, homes, submit, home, has, visitor: () => new Browser(base) };
 }

@@ -41,6 +41,12 @@ final class RouteHelper
         );
     }
 
+    /** @param array<string, int|string> $what What the file controller needs, for example ['id' => 12] */
+    public static function file(string $task, array $what, bool $xhtml = false): string
+    {
+        return Route::_('index.php?option=com_joomcck&task=file.' . $task . '&' . http_build_query($what) . '&format=raw', $xhtml);
+    }
+
     /** @param int $categoryId The category a new record is started from */
     public static function form(AppDefinition $app, int $typeId, int $recordId = 0, bool $xhtml = false, int $categoryId = 0): string
     {

@@ -1,2 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form label="COM_JOOMCCK_LAYOUT_ROWS" />
+<form label="COM_JOOMCCK_LAYOUT_ROWS">
+	<field name="cover" type="radio" label="COM_JOOMCCK_COVER" description="COM_JOOMCCK_COVER_DESC" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+</form>

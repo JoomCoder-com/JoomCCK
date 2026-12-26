@@ -118,6 +118,22 @@ final class StructureRepository
         return $this->fields[$typeId];
     }
 
+    public function field(int $id): ?FieldDefinition
+    {
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName('type_id'))
+            ->from($this->db->quoteName('#__joomcck_fields'))
+            ->where($this->db->quoteName('id') . ' = ' . $id);
+
+        foreach ($this->fieldsOf((int) $this->db->setQuery($query)->loadResult()) as $field) {
+            if ($field->id === $id) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
     /** Every category of an App, also the unpublished ones. */
     public function categories(int $appId): CategoryTree
     {

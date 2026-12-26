@@ -1,6 +1,9 @@
 // A small site of JoomCCK 6 with the odd things that real sites have. The numbers are high, so the Apps that
 // the other parts of the test made on the same site stay out of the way.
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
+import { animation, film, pdf, photo, png, sound } from './files.mjs';
+import { folderOf } from './cli.mjs';
 
 export const SECRET = 'sk-old-secret-key';
 const quote = (value) => value === null ? 'NULL' : typeof value === 'number' ? String(value) : `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
@@ -8,7 +11,7 @@ const insert = (table, rows) => rows.map((row) => `INSERT INTO \`#__js_res_${tab
 const json = (value) => JSON.stringify(value);
 
 const F = 900100;
-export const FIELD = { city: F, notes: F + 1, price: F + 2, color: F + 3, tags: F + 4, day: F + 5, mail: F + 6, links: F + 7, story: F + 8, garden: F + 9, stars: F + 10, sql: F + 11, gone: F + 12, size: F + 13 };
+export const FIELD = { city: F, notes: F + 1, price: F + 2, color: F + 3, tags: F + 4, day: F + 5, mail: F + 6, links: F + 7, story: F + 8, garden: F + 9, stars: F + 10, sql: F + 11, gone: F + 12, size: F + 13, photo: F + 14, logo: F + 15, pics: F + 16, papers: F + 17, song: F + 18, film: F + 19 };
 const field = (id, type, label, alias, params = {}, core = {}, more = {}) => ({
   id, type_id: 900001, field_type: type, label, alias, published: 1, ordering: id - F, user_id: 0,
   params: json({ core: { show_intro: '1', show_full: '1', searchable: '1', required: '0', field_view_access: '1', field_submit_access: '1', field_edit_access: '1', ...core }, params }), ...more,
@@ -36,6 +39,41 @@ const record = (id, title, fields, more = {}) => ({
   fields: typeof fields === 'string' ? fields : json(fields), ...more,
 });
 
+// ---- Uploads: where version 6 put them, and their rows
+const UPLOADS = 'media/com_joomcck/uploads';
+const PLACES = { 1: 'gallery/2021-05/1_beach.png', 2: 'gallery/2021-05/2_lost.png', 3: 'docs/2021-05/3_plan.pdf', 4: 'audio/2021-05/4_song.mp3', 5: 'video/2021-05/5_own.mp4', 6: 'image/2021-05/6_house.jpg', 7: 'gallery/2021-05/7_orphan.png', 8: 'gallery/2021-05/8_deleted.png', 9: 'docs/../../../../configuration.php', 10: 'gallery/2021-05/10_moving.gif' };
+const BYTES = { 1: png(900, 600), 3: pdf('Plan of the house'), 4: sound('Rain', 'The Band'), 5: film(), 6: photo(false), 7: png(20, 20), 8: png(30, 30), 10: animation() };
+/** A picture that is in no table: only the record knows its path. */
+export const LOOSE = `${UPLOADS}/image/2021-05/11_loose.png`;
+
+export const uploads6 = {
+  id: (number) => 900000 + number,
+  bytes: BYTES,
+  /** Did anything change in what version 6 has? */
+  same: (site) => Object.entries(BYTES).every(([number, bytes]) => readFileSync(`${folderOf(site)}/${UPLOADS}/${PLACES[number]}`).equals(bytes)),
+  write(site) {
+    // A run that was stopped leaves its own files. Anything else is not from this test.
+    const folder = `${folderOf(site)}/${UPLOADS}`;
+    const mine = [...Object.values(PLACES), LOOSE].map((path) => basename(path));
+    const other = existsSync(folder) ? readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && !mine.includes(entry.name)) : [];
+    if (other.length) throw new Error(`${folder} has files that are not from this test: ${other[0].name}`);
+    for (const [path, bytes] of [...Object.entries(BYTES).map(([number, body]) => [`${UPLOADS}/${PLACES[number]}`, body]), [LOOSE, png(200, 100)]]) {
+      const file = `${folderOf(site)}/${path}`;
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, bytes);
+    }
+  },
+  remove: (site) => rmSync(`${folderOf(site)}/${UPLOADS}`, { recursive: true, force: true }),
+};
+
+const file = (number, fieldId, realname, more = {}) => {
+  const place = PLACES[number];
+  return { id: 900000 + number, filename: place.split('/').pop(), realname, ctime: '2021-05-06 07:08:09', saved: 1, section_id: 900001, record_id: 900001, type_id: 900001, field_id: fieldId, ext: place.split('.').pop(), hits: 7, size: 5,
+    fullpath: fieldId === FIELD.photo ? `${UPLOADS}/${place}` : place.replace(/^[a-z]+\//, ''), ...more };
+};
+/** What version 6 stored in the record about an upload. */
+const stored = (number, realname, more = {}) => ({ id: String(900000 + number), filename: PLACES[number].split('/').pop(), realname, ext: 'x', size: '5', title: '', description: '', ...more });
+
 /** @param owner The id of the user "author2" @param many How many more records there are */
 export function version6(owner, many = 450) {
   const f = FIELD;
@@ -43,6 +81,9 @@ export function version6(owner, many = 450) {
     [f.city]: 'Fès & Rabat', [f.notes]: 'First line\nA <strong>bold</strong> <script>alert(1)</script> word', [f.price]: '1250,50', [f.color]: 'Red^#f00', [f.tags]: ['A|B', 'typed in'],
     [f.day]: ['2024-02-29'], [f.mail]: 'owner@example.com', [f.links]: [{ url: 'example.com/a', label: 'My "site"' }, { url: 'https://example.org', label: '' }],
     [f.story]: '<p onclick="x()">Long <em>story</em></p><hr id="system-readmore" /><script>alert(2)</script>', [f.garden]: -1, [f.stars]: { rating: '4 of 5' }, [f.sql]: ['7'], [f.size]: 'Big',
+    [f.photo]: { image: `${UPLOADS}//${PLACES[6]}`, realname: 'My house.jpg', filename: '6_house.jpg', image_title: 'The &quot;house&quot;' }, [f.logo]: { image: 'images/joomla_black.png' },
+    [f.pics]: [stored(1, 'beach.png', { title: 'Sea &amp; sand', description: 'In <b>May</b>' }), stored(2, 'lost.png'), stored(1, 'beach.png'), stored(10, 'moving.gif')],
+    [f.papers]: [stored(3, 'The plan')], [f.song]: [stored(4, 'song.mp3')], [f.film]: { link: ['https://youtu.be/dQw4w9WgXcQ'], embed: [], files: [stored(5, 'own.mp4')] },
   };
 
   return readFileSync(new URL('../fixtures/version6.sql', import.meta.url), 'utf8') + [
@@ -67,6 +108,12 @@ export function version6(owner, many = 450) {
       field(f.sql, 'select', 'From SQL', 'from_sql', { sql_source: '1', sql: `SELECT '${SECRET}'` }),
       field(f.gone, 'text', 'No level', 'no_level', {}, { field_view_access: '987654' }),
       field(f.size, 'text', 'City', 'city', {}, { show_intro: '0' }, { published: 0 }),
+      field(f.photo, 'image', 'Photo', 'photo', { select_type: '2', allow_caption: '1' }),
+      field(f.logo, 'image', 'Logo', 'logo', { select_type: '1' }),
+      field(f.pics, 'gallery', 'Pics', 'pics', { max_count: '1', allow_edit_title: '1', allow_add_descr: '1', allow_download: '1', file_formats: 'png,gif,jpg', max_size: '2' }),
+      field(f.papers, 'uploads', 'Papers', 'papers', { subfolder: 'docs', allow_download: '1', file_formats: 'pdf,zip' }),
+      field(f.song, 'audio', 'Song', 'song', { allow_download: '1' }),
+      field(f.film, 'video', 'Film', 'film', { allow_download: '1' }),
     ]),
     insert('record', [
       record(900001, 'Good home', good, { user_id: owner, featured: 1 }),
@@ -76,11 +123,11 @@ export function version6(owner, many = 450) {
       record(900005, 'Expired home', { [f.city]: 'X' }, { extime: '2021-01-01 00:00:00' }),
       record(900006, '', { [f.city]: 'X' }, { ctime: '0000-00-00 00:00:00', mtime: null, extime: '0000-00-00 00:00:00', langs: '', version: 0 }),
       record(900007, 'Broken home', '{"900100":"cut o'),
-      record(900008, 'Wrong values', { [f.price]: 'a lot', [f.day]: ['31.12.2020'], [f.links]: [{ url: 'javascript:alert(4)', label: 'x' }], [f.city]: 'Long city name' }),
+      record(900008, 'Wrong values', { [f.price]: 'a lot', [f.day]: ['31.12.2020'], [f.links]: [{ url: 'javascript:alert(4)', label: 'x' }], [f.city]: 'Long city name', [f.papers]: [stored(9, 'configuration.pdf')], [f.photo]: 'configuration.php' }),
       record(900009, 'Secret home', { [f.city]: 'X' }, { access: 6 }),
       record(900010, 'Other type', { [f.city]: 'X' }, { type_id: 900002 }),
       record(900011, 'No section', { [f.city]: 'X' }, { section_id: 999999 }),
-      record(900012, 'Waiting home', { [f.city]: 'X' }, { published: 0, user_id: owner }),
+      record(900012, 'Waiting home', { [f.city]: 'X', [f.pics]: [stored(1, 'beach.png')], [f.photo]: { image: LOOSE, realname: 'loose.png' } }, { published: 0, user_id: owner }),
       record(900013, 'Shut home', { [f.city]: 'X' }, { categories: '{"900003":"Shut"}' }),
       record(900014, 'Buried home', { [f.city]: 'X' }, { categories: '{"900007":"Lost"}' }),
       record(900015, 'Rescued home', { [f.city]: 'X' }, { categories: '{"900007":"Lost"}' }),
@@ -98,6 +145,10 @@ export function version6(owner, many = 450) {
       category(900007, 'Lost', 12, { section_id: 999999 }),
     ]),
     insert('record_category', [[900001, 900002, 1], [900001, 900001, 1], [900001, 900007, 1], [900013, 900003, 0], [900014, 900007, 0], [900015, 900007, 1]].map(([record_id, catid, published]) => ({ record_id, catid, published, section_id: 900001, access: 1 }))),
+    insert('files', [
+      file(1, f.pics, 'beach.png', { user_id: owner }), file(2, f.pics, 'lost.png'), file(3, f.papers, 'The plan'), file(4, f.song, 'song.mp3'), file(5, f.film, 'own.mp4'), file(6, f.photo, 'My house.jpg'),
+      file(7, f.pics, 'orphan.png', { saved: 0, record_id: 0 }), file(8, f.pics, 'deleted.png', { saved: 2 }), file(9, f.papers, 'configuration.pdf', { record_id: 900008, ext: 'pdf' }), file(10, f.pics, 'moving.gif'),
+    ]),
     insert('moderators', [{ user_id: owner, section_id: 900001 }]),
   ].join('\n');
 }

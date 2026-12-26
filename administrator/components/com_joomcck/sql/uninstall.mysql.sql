@@ -2,6 +2,7 @@ DROP TABLE IF EXISTS `#__joomcck_migration_notes`;
 DROP TABLE IF EXISTS `#__joomcck_migration`;
 DROP TABLE IF EXISTS `#__joomcck_record_categories`;
 DROP TABLE IF EXISTS `#__joomcck_categories`;
+DROP TABLE IF EXISTS `#__joomcck_files`;
 DROP TABLE IF EXISTS `#__joomcck_values`;
 DROP TABLE IF EXISTS `#__joomcck_records`;
 DROP TABLE IF EXISTS `#__joomcck_fields`;

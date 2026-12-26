@@ -9,6 +9,9 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
+use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
+use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
 use Joomla\CMS\Factory;
@@ -26,13 +29,15 @@ use Joomla\Registry\Registry;
 final class Migrator
 {
     /** Old table => new table. In the new tables an id that exists in both would be somebody else's data. */
-    private const COPIES = ['record' => 'records', 'fields' => 'fields', 'types' => 'types', 'sections' => 'apps', 'categories' => 'categories'];
+    private const COPIES = ['record' => 'records', 'fields' => 'fields', 'types' => 'types', 'sections' => 'apps', 'categories' => 'categories', 'files' => 'files'];
 
     private readonly Version6 $source;
 
     private readonly Notes $notes;
 
     private readonly FieldConverter $converter;
+
+    private readonly OldFiles $files;
 
     /** @var array<string, Step> In this order: permissions before the first record can be seen. */
     private readonly array $steps;
@@ -41,16 +46,20 @@ final class Migrator
         private readonly DatabaseInterface $db,
         private readonly StructureRepository $structure,
         FieldRegistry $registry,
-        private readonly MVCFactoryInterface $mvc
+        private readonly MVCFactoryInterface $mvc,
+        private readonly FileStore $store,
+        Pictures $pictures
     ) {
         $this->source    = new Version6($db);
         $this->notes     = new Notes($db);
         $this->converter = new FieldConverter($registry);
+        $this->files     = new OldFiles($db, $this->source, $store, $pictures);
         $this->steps     = [
             'structure'   => new StructureStep($db, $this->source, $this->converter, $this->notes),
             'permissions' => new PermissionStep($db, $mvc, $this->source, $this->notes),
             'categories'  => new CategoryStep($db, $this->source, $this->notes),
-            'records'     => new RecordStep($db, $this->source, $this->converter, $this->notes),
+            'files'       => new FileStep($this->source, $this->files),
+            'records'     => new RecordStep($db, $this->source, $this->converter, $this->files, $this->notes),
             'menu'        => new MenuStep($db, $this->source, $this->notes),
         ];
     }
@@ -82,7 +91,7 @@ final class Migrator
     {
         $found = [];
 
-        foreach (self::COPIES as $old => $new) {
+        foreach ($this->copies() as $old => $new) {
             $query = $this->db->createQuery()
                 ->select('COUNT(*)')
                 ->from($this->db->quoteName('#__joomcck_' . $new, 'n'))
@@ -120,6 +129,7 @@ final class Migrator
             'types'      => $this->source->count('types'),
             'fields'     => $this->source->count('fields'),
             'records'    => $this->source->count('record'),
+            'files'      => $this->source->count('files'),
             'fieldTypes' => array_values($kinds),
         ];
     }
@@ -167,6 +177,12 @@ final class Migrator
         $this->alone(fn () => $this->takeBack());
     }
 
+    /** @return array<string, string> Old table => new table; very old sites have no table of files */
+    private function copies(): array
+    {
+        return array_filter(self::COPIES, $this->source->has(...), ARRAY_FILTER_USE_KEY);
+    }
+
     private function takeBack(): void
     {
         if ($this->progress() === []) {
@@ -186,7 +202,13 @@ final class Migrator
                 }
             }
 
-            foreach (['values', 'record_categories'] as $table) {
+            $this->store->dropAdded(
+                'SELECT id FROM ' . $this->db->quoteName('#__joomcck_records')
+                . ' WHERE app_id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_sections') . ')'
+                . ' OR id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_record') . ')'
+            );
+
+            foreach (['values', 'record_categories', 'files'] as $table) {
                 $this->db->setQuery(
                     'DELETE v FROM ' . $this->db->quoteName('#__joomcck_' . $table, 'v')
                     . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_records', 'r') . ' ON r.id = v.record_id'
@@ -202,7 +224,7 @@ final class Migrator
             $this->remove('app_types', 'type_id', 'types');
 
             // Categories are gone with their App: by number, one that was made here could be the old root.
-            foreach (array_diff(self::COPIES, ['categories']) as $old => $new) {
+            foreach (array_diff($this->copies(), ['categories']) as $old => $new) {
                 $this->remove($new, 'id', $old);
             }
 
@@ -211,6 +233,7 @@ final class Migrator
             }
         });
 
+        $this->files->removeAll();
         $this->structure->reset();
     }
 
@@ -282,6 +305,11 @@ final class Migrator
                     $lastId         = (int) $row->id;
                     [$values, $lost] = $this->converter->values($type, json_decode((string) $row->value_data, true), $old);
 
+                    if ($type instanceof FileField) {
+                        [$values, $gone] = $this->files->place([['record' => (int) $row->record_id, 'field' => $fieldId, 'values' => $values]])[0];
+                        $gone > 0 && $this->notes->add('file_gone', $field->label, '#' . $row->record_id);
+                    }
+
                     if ($lost > 0) {
                         $this->notes->add('value_lost', $field->label, '#' . $row->record_id);
                     }
@@ -311,6 +339,7 @@ final class Migrator
             }
 
             $this->db->updateObject('#__joomcck_fields', $row, 'id');
+            $this->files->dropUnused();
             $this->notes->save();
 
             return true;
@@ -360,7 +389,7 @@ final class Migrator
         }
 
         // Records that people add from now on must not take the ids of old ones.
-        foreach (self::COPIES as $old => $new) {
+        foreach ($this->copies() as $old => $new) {
             $highest = (int) $this->db->setQuery(
                 $this->db->createQuery()->select('MAX(' . $this->db->quoteName('id') . ')')->from($this->db->quoteName('#__js_res_' . $old))
             )->loadResult();
