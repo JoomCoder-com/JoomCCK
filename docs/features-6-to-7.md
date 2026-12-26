@@ -61,7 +61,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 
 | Area | Features of 6 | Keep | Merge | Drop | New in 7 |
 |---|--:|--:|--:|--:|--:|
-| Apps (sections in 6) | 14 | 10 | 4 | 0 | 0 |
+| Apps (sections in 6) | 14 | 10 | 4 | 0 | 10 |
 | Content types | 6 | 6 | 0 | 0 | 4 |
 | Field types | 16 | 11 | 5 | 0 | 1 |
 | Categories | 6 | 6 | 0 | 0 | 0 |
@@ -84,7 +84,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Plugins and integrations | 10 | 6 | 2 | 2 | 2 |
 | Search engines and addresses | 6 | 6 | 0 | 0 | 2 |
 | Admin | 11 | 6 | 2 | 3 | 0 |
-| **Total** | **183** | **141** | **26** | **16** | **25** |
+| **Total** | **183** | **141** | **26** | **16** | **35** |
 
 ## 3. Please decide
 
@@ -134,6 +134,16 @@ In these cases the proposal is debatable, or somebody loses something.
 | F12 | App with a blog look (first version in 6.4) | Merge | Free | planned | The starter App "Blog". |
 | F13 | Packs: copy Apps to another site | Merge | Free | part | App export and App packages. Both work today. Records in the export are planned. |
 | F14 | Own layouts for one App, in its own folder | Keep | Free | done | Overrides per App, for all Apps, and in App packages. |
+| F209 | New App from a premade one, with a preview and a few questions | New | Free | part | One click works today. |
+| F210 | Packages with forms, filters, theme, menu items, modules, records and linked Apps | New | Free | part | Types, fields, settings, layouts and own field types work today. |
+| F211 | Packages never change what exists on a site, and show first what they will make | New | Free | planned | |
+| F212 | Update of a package: a list of changes to accept | New | Free | planned | Own changes are never overwritten. |
+| F213 | Copy an App, export it with one button, delete it after a list of what goes | New | Free | part | Export of the settings works today. |
+| F214 | Snapshots of an App, and going back | New | Free | planned | |
+| F215 | Health check of an App | New | Free | planned | |
+| F216 | Free Apps: Directory, Blog, Events, FAQ, Downloads, Portfolio, Knowledge base, Glossary, Team, Partners | New | Free | part | Events works today. |
+| F217 | Paid Apps: Property, Vehicles, Jobs, Classifieds, Business directory, Product catalogue, Reviews | New | Paid | planned | |
+| F218 | Gallery of Apps in the backend | New | Free | planned | After 7.0. |
 
 ### Content types
 
