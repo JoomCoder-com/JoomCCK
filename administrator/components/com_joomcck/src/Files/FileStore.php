@@ -12,7 +12,6 @@ use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
-use Joomla\Filesystem\Folder;
 use Joomla\Utilities\IpHelper;
 
 \defined('_JEXEC') or die;
@@ -115,7 +114,7 @@ final class FileStore
         $path   = self::IMPORTS . '/' . substr($name, 0, 2) . '/' . $name;
         $target = $this->folder() . '/' . $path;
 
-        if (!is_file($source) || !(is_dir(\dirname($target)) || Folder::create(\dirname($target)))) {
+        if (!is_file($source) || !Folders::create(\dirname($target))) {
             return null;
         }
 
@@ -279,8 +278,7 @@ final class FileStore
     /** Everything an upgrade brought here. Its rows are gone already. */
     public function forgetImports(): void
     {
-        $folder = $this->folder() . '/' . self::IMPORTS;
-        is_dir($folder) && Folder::delete($folder);
+        Folders::delete($this->folder() . '/' . self::IMPORTS);
     }
 
     /** A name nobody can guess, made from something only this site knows. */
@@ -296,7 +294,7 @@ final class FileStore
             return;
         }
 
-        if (!is_dir($folder) && !Folder::create($folder)) {
+        if (!Folders::create($folder)) {
             throw new \RuntimeException('The folder for uploaded files could not be made: ' . $folder);
         }
 
@@ -311,7 +309,7 @@ final class FileStore
         $subfolder = preg_match('/^[a-z0-9_-]{1,60}$/i', $subfolder) ? $subfolder . '/' : '';
         $folder    = $subfolder . Factory::getDate()->format('Y-m');
 
-        if (!is_dir($this->folder() . '/' . $folder) && !Folder::create($this->folder() . '/' . $folder)) {
+        if (!Folders::create($this->folder() . '/' . $folder)) {
             throw new \RuntimeException('The folder for uploaded files can\'t be written to: ' . $folder);
         }
 

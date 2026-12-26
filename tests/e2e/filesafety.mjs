@@ -108,7 +108,15 @@ export default async function (w) {
   check('the web server does not send an upload itself', existsSync(`${root}/media/com_joomcck/files/${direct}`) && readFileSync(`${root}/media/com_joomcck/files/${direct}`).equals(pdf()) && (await guest.go(`media/com_joomcck/files/${direct}`)).status === 403, direct);
 
   // ---- A picture that was public
-  const published = async () => { await picture(guest, pic.id, 'record'); return decode((await guest.go(recordUrl)).text.match(/src="([^"]*com_joomcck\/pictures\/[^"]*)"/)?.[1] ?? ''); };
+  // Another part of the test that saves settings at this moment removes all public copies: look again then.
+  const published = async () => {
+    for (let i = 0; i < 4; i++) {
+      await picture(guest, pic.id, 'record');
+      const url = decode((await guest.go(recordUrl)).text.match(/src="([^"]*com_joomcck\/pictures\/[^"]*)"/)?.[1] ?? '');
+      if (url !== '') return url;
+    }
+    return '';
+  };
   const is = async (url) => (await guest.go(new URL(url, w.base).href)).status;
   let url = await published();
   check('control: a public picture has a public copy', url !== '' && await is(url) === 200, url);

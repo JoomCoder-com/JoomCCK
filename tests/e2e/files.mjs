@@ -71,9 +71,22 @@ export default async function (w) {
   const first = links(page.text, `id=${cover.id}`)[0];
   const copy = await guest.go(new URL(first, w.base).href);
   check('the first look makes a public copy', copy.status === 200 && copy.url.includes('/media/com_joomcck/pictures/') && copy.headers.get('content-type') === 'image/webp', `${copy.status} ${copy.url}`);
-  const again = (await guest.go(recordUrl)).text;
-  const direct = links(again.match(/<figure class="jcck-picture[\s\S]*?<\/figure>/)?.[0] ?? '', '/media/com_joomcck/pictures/');
+  let direct = [];
+  // Another part of the test that saves settings at this moment removes all public copies: look again then.
+  for (let i = 0; i < 4 && !direct.length; i++) {
+    if (i) await guest.go(new URL(first, w.base).href);
+    direct = links((await guest.go(recordUrl)).text.match(/<figure class="jcck-picture[\s\S]*?<\/figure>/)?.[0] ?? '', '/media/com_joomcck/pictures/');
+  }
   check('after that the page links the copy itself', direct.length > 0 && !direct[0].includes('index.php'), direct.join(' '));
+  // ---- Many people look right after all copies were removed: each makes them, and the folders for them
+  const looked = [cover.id, two.id, three.id].flatMap((id) => links(page.text, `id=${id}&`)).filter((url) => url.includes('size=')).slice(0, 4);
+  const crowd = await Promise.all(Array.from({ length: 12 }, async () => { const who = w.visitor(); await who.go('index.php?option=com_users&view=login'); return who; }));
+  const looks = [];
+  for (let round = 0; round < 4; round++) {
+    await call('types.save', { id: ids.typeId, values: { title: `File ${stamp}`, state: '1', params: { submit_access: '2', autopublish: '1', review_edits: '0', default_access: '1' } } });
+    looks.push(...await Promise.all(crowd.map((who, i) => who.go(new URL(looked[i % looked.length], w.base).href))));
+  }
+  check('twelve people at once all get the pictures', looked.length > 1 && looks.every((answer) => answer.status === 200 && answer.headers.get('content-type').startsWith('image/')), looks.filter((answer) => answer.status !== 200).map((answer) => `${answer.status} ${answer.url}`).join(' '));
   const phone = await guest.go(new URL(links(page.text, `id=${two.id}&`).find((url) => url.includes('size=record')) ?? '/', w.base).href);
   check('a photo from a phone stands upright', sizeOf(phone.bytes).join() === '30,60', sizeOf(phone.bytes).join());
   const moving = await guest.go(new URL(links(page.text, `id=${three.id}&`).find((url) => url.includes('size=record')) ?? '/', w.base).href);
@@ -123,7 +136,9 @@ export default async function (w) {
   const more = await author.go(formUrl);
   check('a picture can be chosen from a folder', more.text.includes('value="images/powered_by.png"') && !more.text.includes('value="images/banners'), more.text.match(/jform_fields_logo[\s\S]{0,400}/)?.[0]);
   const site1 = await submit(ids, author, { 'jform[title]': `Website ${stamp}`, 'jform[fields][banner][imagefile]': 'images/joomla_black.png#joomlaImage://local-images/joomla_black.png?width=225&height=50', 'jform[fields][banner][alt_text]': 'Joomla', 'jform[fields][logo]': 'images/powered_by.png' });
-  const banner = links(site1.text.match(/jcck-field-banner[\s\S]*?<\/figure>/)?.[0] ?? '', 'size=record')[0];
+  // A run before this one made the copy already when the page links it.
+  const figure = site1.text.match(/jcck-field-banner[\s\S]*?<\/figure>/)?.[0] ?? '';
+  const banner = links(figure, 'size=record')[0] ?? links(figure, '/pictures/')[0];
   const shown = banner ? await guest.go(new URL(banner, w.base).href) : {};
   check('a picture of the media manager gets copies too', shown.status === 200 && shown.url.includes('/pictures/') && sizeOf(shown.bytes)[0] === 200, `${shown.status} ${shown.url} ${site1.url}`);
   const without = await submit(ids, author, { 'jform[title]': `Without ${stamp}` });

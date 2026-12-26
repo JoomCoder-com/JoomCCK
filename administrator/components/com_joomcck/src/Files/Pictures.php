@@ -9,7 +9,6 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Files;
 
 use Joomla\CMS\Image\Image;
-use Joomla\Filesystem\Folder;
 
 \defined('_JEXEC') or die;
 
@@ -66,7 +65,7 @@ final class Pictures
             return $target;
         }
 
-        if (!is_file($source) || !(is_dir($folder) || Folder::create($folder))) {
+        if (!is_file($source) || !Folders::create($folder)) {
             return null;
         }
 
@@ -135,7 +134,7 @@ final class Pictures
             if (is_dir($folder)) {
                 // Under a new name first: from this moment on nobody finds them, however long deleting takes.
                 $old = $folder . '-' . bin2hex(random_bytes(8));
-                Folder::delete(@rename($folder, $old) ? $old : $folder);
+                Folders::delete(@rename($folder, $old) ? $old : $folder);
             }
         }
     }
@@ -240,11 +239,7 @@ final class Pictures
     private function remove(string $folder, array $fileIds): void
     {
         foreach ($fileIds as $id) {
-            $copies = $folder . $this->place($this->keyOf((int) $id));
-
-            if (is_dir($copies)) {
-                Folder::delete($copies);
-            }
+            Folders::delete($folder . $this->place($this->keyOf((int) $id)));
         }
     }
 }
