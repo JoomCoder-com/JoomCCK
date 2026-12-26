@@ -40,6 +40,11 @@ title with "7.x". Report security problems by mail instead, see [SECURITY.md](SE
 
 ## Work on it
 
+The folders are those of Joomla, so Joomla can run in this one: `bash build/dev-site.sh <Joomla 6 full package.zip>`
+puts it around the source and registers JoomCCK. A change in PHP is on the site at once, one in `media/com_joomcck/app`
+after `npm run build`. Run the script again without the zip after new plugins or tables. Git ignores the files of
+Joomla, and JoomCCK is locked on that site: removing or updating it there would change the source.
+
 | What | Command |
 |---|---|
 | Build the management app | `npm install` once, then `npm run build` in `media/com_joomcck/app` |

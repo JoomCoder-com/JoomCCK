@@ -48,6 +48,12 @@ return new class () implements InstallerScriptInterface {
             return false;
         }
 
+        if ($this->isDevTree()) {
+            Log::add('This site runs JoomCCK from its source, so nothing was installed over it.', Log::WARNING, 'jerror');
+
+            return false;
+        }
+
         // Version 6 uses the same component name: installing over it would leave a mix of both. Its tables alone
         // are fine, the upgrade reads them.
         if ($this->hasVersion6()) {

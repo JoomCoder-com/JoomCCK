@@ -73,7 +73,8 @@ $parts = [pack_zip("$dist/com_joomcck.zip", [
     'media/com_joomcck/joomla.asset.json' => 'media/joomla.asset.json',
 ], $version)];
 
-foreach (glob('plugins/*/*', GLOB_ONLYDIR) as $plugin) {
+// Joomla itself may be in this folder too: see build/dev-site.sh.
+foreach (array_unique(array_merge(glob('plugins/joomcck*/*', GLOB_ONLYDIR), glob('plugins/*/joomcck*', GLOB_ONLYDIR))) as $plugin) {
     $parts[] = pack_zip("$dist/plg_" . basename(dirname($plugin)) . '_' . basename($plugin) . '.zip', [$plugin => ''], $version);
 }
 
@@ -83,7 +84,7 @@ $built = array_values(array_filter(array_map('basename', $parts), static fn (str
 $wrong = array_merge(array_diff($named[1], $built), array_diff($built, $named[1]));
 $wrong === [] || exit('pkg_joomcck.xml and plugins/ differ: ' . implode(', ', $wrong) . "\n");
 
-$sources = ['pkg_joomcck.xml' => 'pkg_joomcck.xml', 'script.php' => 'script.php', 'language' => 'language'];
+$sources = ['pkg_joomcck.xml' => 'pkg_joomcck.xml', 'script.php' => 'script.php', 'language/en-GB/pkg_joomcck.sys.ini' => 'language/en-GB/pkg_joomcck.sys.ini'];
 
 foreach ($parts as $part) {
     $sources[$part] = 'packages/' . basename($part);
