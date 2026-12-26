@@ -62,13 +62,13 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Area | Features of 6 | Keep | Merge | Drop | New in 7 |
 |---|--:|--:|--:|--:|--:|
 | Apps (sections in 6) | 14 | 10 | 4 | 0 | 0 |
-| Content types | 6 | 6 | 0 | 0 | 2 |
-| Field types | 16 | 11 | 5 | 0 | 0 |
+| Content types | 6 | 6 | 0 | 0 | 4 |
+| Field types | 16 | 11 | 5 | 0 | 1 |
 | Categories | 6 | 6 | 0 | 0 | 0 |
-| Records and submission | 21 | 19 | 2 | 0 | 1 |
-| List layouts | 12 | 11 | 0 | 1 | 0 |
+| Records and submission | 21 | 19 | 2 | 0 | 7 |
+| List layouts | 12 | 11 | 0 | 1 | 1 |
 | Record layouts | 8 | 2 | 3 | 3 | 0 |
-| Search and filters | 11 | 10 | 0 | 1 | 1 |
+| Search and filters | 11 | 10 | 0 | 1 | 7 |
 | Comments | 7 | 4 | 1 | 2 | 0 |
 | Ratings | 7 | 5 | 1 | 1 | 0 |
 | Tags | 5 | 5 | 0 | 0 | 0 |
@@ -78,13 +78,13 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Moderators and permissions | 8 | 6 | 2 | 0 | 0 |
 | User categories | 3 | 3 | 0 | 0 | 0 |
 | Compare | 2 | 2 | 0 | 0 | 0 |
-| Import and export | 6 | 3 | 2 | 1 | 0 |
+| Import and export | 6 | 3 | 2 | 1 | 1 |
 | Commerce and paid access | 7 | 4 | 2 | 1 | 0 |
 | Modules | 2 | 2 | 0 | 0 | 0 |
 | Plugins and integrations | 10 | 6 | 2 | 2 | 2 |
-| Search engines and addresses | 6 | 6 | 0 | 0 | 1 |
+| Search engines and addresses | 6 | 6 | 0 | 0 | 2 |
 | Admin | 11 | 6 | 2 | 3 | 0 |
-| **Total** | **183** | **141** | **26** | **16** | **7** |
+| **Total** | **183** | **141** | **26** | **16** | **25** |
 
 ## 3. Please decide
 
@@ -145,8 +145,10 @@ In these cases the proposal is debatable, or somebody loses something.
 | F18 | Unique titles, length of titles | Keep | Free | planned | Same as in 6. |
 | F19 | Previous and next links | Keep | Free | planned | Same as in 6. |
 | F20 | Field groups with title, text and icon | Keep | Free | planned | Same as in 6. |
-| F21 | Drag and drop layout builder, conditional fields, repeatable field groups | New | Free | planned |  |
-| F22 | Calculated fields | New | Paid | planned |  |
+| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | planned | One builder for forms, filters, the card and the page of a record. |
+| F22 | Calculated fields | New | Paid | planned | |
+| F191 | Several forms for one type | New | Free | planned | For new or existing records, an App, a user group, or an own link. |
+| F192 | Themes for everything JoomCCK shows, light and dark | New | Free | planned | Four are included. An own theme is a folder that can be based on another one. |
 
 ### Field types
 
@@ -167,6 +169,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F35 | Child, parent, multi-level select, location (geo), signature | Keep | Paid | planned | Same as in 6. |
 | F36 | Pay to access, voucher, step by step content (dripcontent), registration, access through a related record | Keep | Paid | planned | Same as in 6. |
 | F37 | Quick2Cart product (q2c) | Keep | Paid | planned | Only after a test with the paid package. See `integrations.md`. |
+| F193 | Opening hours with "Open now" | New | Free | planned | Hours per day, breaks and holidays, with a filter. |
 | F38 | Own field types made by developers | Merge | Free | done | A small Joomla plugin. A command makes a working example. |
 
 ### Categories
@@ -205,7 +208,13 @@ In these cases the proposal is debatable, or somebody loses something.
 | F63 | Mass change of core data, fields and categories | Keep | Free | planned | Same as in 6. |
 | F64 | Reset views, comments, ratings, bookmarks and dates | Keep | Free | planned | An action in the records manager. |
 | F65 | Download all files of a record as a ZIP | Keep | Free | planned | Same as in 6. |
-| F66 | Approval steps | New | Paid | planned |  |
+| F66 | Approval steps | New | Paid | planned | |
+| F194 | Records in several languages | New | Free | planned | One record, with its texts in each language of the site. |
+| F195 | Contact the owner of a record | New | Free | planned | A message form with an inbox. The address stays hidden. |
+| F196 | Page for owners with numbers | New | Free | planned | Own records with views, clicks and messages. Charts are paid. |
+| F197 | Claim a record | New | Paid | planned | After 7.0. |
+| F198 | Report a record, suggest a change | New | Free | planned | After 7.0. |
+| F199 | Warning for duplicates, merge two records | New | Free | planned | After 7.0. |
 
 ### List layouts
 
@@ -223,6 +232,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F76 | Print page | Keep | Free | planned | Same as in 6. |
 | F77 | RSS and Atom feeds | Keep | Free | planned | Same as in 6. |
 | F78 | Second interface with Vue and DaisyUI (test version) | **Drop** | Free | - | 7 has one interface. |
+| F200 | Repeating events, calendar feed | New | Paid | planned | After 7.0. |
 
 ### Record layouts
 
@@ -252,7 +262,13 @@ In these cases the proposal is debatable, or somebody loses something.
 | F95 | One filter for fields with the same name in several types | Keep | Free | planned | Same as in 6. |
 | F96 | Smart Search (finder) plugin | Keep | Free | planned | Same as in 6. |
 | F97 | Classic Search plugin | **Drop** | Free | - | Joomla removed this search. Use Smart Search. |
-| F98 | Saved searches with alerts | New | Paid | planned |  |
+| F98 | Saved searches with alerts | New | Paid | planned | A mail when a new record fits. |
+| F201 | Several filter sets for one App | New | Free | planned | Each with own filters, order, look and place. |
+| F202 | Search index: best match first, typing errors, word forms, suggestions | New | Free | planned | In the database of the site. |
+| F203 | Facets: numbers that follow the other filters | New | Free | planned | |
+| F204 | Filters that depend on each other, one filter for several fields | New | Free | planned | |
+| F205 | Connectors to search servers | New | Paid | planned | For very big sites. |
+| F206 | Smart lists: a saved question shown anywhere | New | Free | planned | In modules, articles, records and feeds. |
 
 ### Comments
 
@@ -356,6 +372,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F149 | Update file for Joomla extensions | Keep | Paid | planned | A paid App package. |
 | F150 | Import from Kunena 2 and SMF 2 | **Drop** | Free | - | Use the CSV or JSON import. |
 | F151 | Change prices from a file | Merge | Free | planned | The new import updates records it finds by any field. |
+| F207 | Import that repeats by itself | New | Paid | planned | After 7.0. |
 
 ### Commerce and paid access
 
@@ -390,7 +407,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F168 | JoomRSS, OSMap | Keep | Paid | planned | As long as they have a version for Joomla 6. |
 | F169 | Update plugin with the download key | Keep | Paid | planned | Joomla's own download key field. |
 | F170 | `JoomcckApi` for developers | Merge | Free | planned | A documented PHP API with events. |
-| F171 | REST API and webhooks | New | Paid | planned |  |
+| F171 | REST API and webhooks | New | Paid | planned | |
 | F172 | MCP server for AI assistants | New | Free | planned | Off until a Super User turns it on. |
 
 ### Search engines and addresses
@@ -403,7 +420,8 @@ In these cases the proposal is debatable, or somebody loses something.
 | F176 | Robots setting per record | Keep | Free | planned | Same as in 6. |
 | F177 | nofollow for filter and tag links | Keep | Free | done | Same as in 6. |
 | F178 | XML sitemap with OSMap | Keep | Paid | planned | Same as in 6. |
-| F179 | Schema.org data | New | Free | planned |  |
+| F179 | Schema.org data | New | Free | planned | |
+| F208 | Pages for search engines from chosen filter results | New | Free | planned | With own address, title and text. Other filter results stay out. |
 
 ### Admin
 
