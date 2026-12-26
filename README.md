@@ -16,6 +16,10 @@ JoomCCK builds directories, catalogues, blogs and other Apps for Joomla, with yo
 Version 7 needs Joomla 6 and PHP 8.3 or later. Sites on Joomla 4 or 5 update Joomla first: JoomCCK 6 runs on
 Joomla 6 too.
 
+![The fields of a content type in the management app of JoomCCK 7](docs/images/content-type.webp)
+
+![A list with pictures, filters and sorting, made with JoomCCK 7](docs/images/list-with-filters.webp)
+
 ## What works today
 
 - Apps (called sections in version 6) with content types, 14 field types, lists, records and forms
