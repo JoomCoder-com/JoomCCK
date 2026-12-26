@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use Joomla\CMS\Form\Form;
 use Joomla\CMS\User\User;
 use Joomla\Registry\Registry;
 
@@ -48,7 +49,7 @@ final class TypeActions extends Actions
         return [
             'id'     => $id,
             'title'  => (string) $row->title,
-            'form'   => $this->schema($this->form('type'), $data),
+            'form'   => $this->schema($this->typeForm($id), $data),
             'fields' => $id > 0 ? array_map(static fn (FieldDefinition $field) => [
                 'id'       => $field->id,
                 'label'    => $field->label,
@@ -67,11 +68,36 @@ final class TypeActions extends Actions
     {
         $id   = (int) ($input['id'] ?? 0);
         $row  = $this->row('Type', $id);
-        $data = $this->validated($this->form('type'), (array) ($input['values'] ?? []));
+        $data = $this->validated($this->typeForm($id), (array) ($input['values'] ?? []));
 
         $this->guardLevels($id > 0 ? (new Registry($row->params))->toArray() : [], $data['params'] ?? [], $user);
         $data['alias'] = $this->alias('#__joomcck_types', (string) ($data['alias'] ?? $row->alias), $data['title'], $id);
 
         return ['id' => $this->store($row, $data, $user)];
+    }
+
+    /** The settings of a type, with the categories of the Apps it is in. */
+    private function typeForm(int $id): Form
+    {
+        $form = $this->form('type');
+        $list = $form->getFieldXml('categories_list', 'params');
+        $apps = array_map('intval', $this->db->setQuery(
+            $this->db->createQuery()
+                ->select($this->db->quoteName('app_id'))
+                ->from($this->db->quoteName('#__joomcck_app_types'))
+                ->where($this->db->quoteName('type_id') . ' = ' . $id)
+                ->order($this->db->quoteName('app_id'))
+        )->loadColumn() ?: []);
+
+        foreach ($apps as $appId) {
+            $tree = $this->structure()->categories($appId);
+            $name = \count($apps) > 1 ? $this->structure()->app($appId)?->title . ': ' : '';
+
+            foreach ($tree->all() as $categoryId => $category) {
+                $this->addOption($list, (string) $categoryId, $name . str_repeat('- ', $tree->level($categoryId)) . $category->title);
+            }
+        }
+
+        return $form;
     }
 }

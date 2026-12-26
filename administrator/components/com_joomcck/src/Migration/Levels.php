@@ -54,6 +54,20 @@ final class Levels
         return isset($this->groups[$level]);
     }
 
+    /** A level that was deleted let nobody in, and must not become somebody else's level later. */
+    public function kept(mixed $level, string $item, Notes $notes): int
+    {
+        $level = max(0, (int) $level);
+
+        if ($level > 0 && !$this->exists($level)) {
+            $notes->add('level_gone', $item);
+
+            return 0;
+        }
+
+        return $level;
+    }
+
     /** @return array<int, int> Group id => parent id, parents first */
     public function tree(): array
     {

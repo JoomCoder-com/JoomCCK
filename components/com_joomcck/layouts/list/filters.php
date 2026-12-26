@@ -18,7 +18,7 @@ use Joomla\CMS\Uri\Uri;
 $search  = (int) $app->params->get('show_search', 1) === 1;
 $filters = $ui->filters();
 $sorts   = $ui->sortable();
-$action  = new Uri($ui->url());
+$action  = new Uri($ui->listUrl());
 $used    = count(array_filter($criteria->filters, static fn ($value) => array_filter((array) $value, static fn ($part) => $part !== '') !== []));
 $active  = $criteria->search !== '' || array_filter($criteria->filters) !== [];
 
@@ -72,7 +72,7 @@ if (!$search && $filters === [] && $sorts === []) {
     <div class="jcck-filter-actions">
         <button class="jcck-button jcck-button-primary" type="submit"><?php echo Text::_('COM_JOOMCCK_APPLY'); ?></button>
         <?php if ($active) : ?>
-            <a class="jcck-button" href="<?php echo $this->escape($ui->url()); ?>"><?php echo Text::_('JCLEAR'); ?></a>
+            <a class="jcck-button" href="<?php echo $this->escape($ui->listUrl()); ?>"><?php echo Text::_('JCLEAR'); ?></a>
         <?php endif; ?>
     </div>
 </form>

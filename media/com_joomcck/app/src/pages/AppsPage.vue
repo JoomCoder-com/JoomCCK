@@ -40,8 +40,9 @@ const { data: apps, error } = useLoad(() => call<AppRow[]>('apps.list'));
         <StateBadge :state="app.state" />
       </div>
       <p class="jcck-help jcck:line-clamp-2 jcck:grow">{{ app.description }}</p>
-      <div class="jcck:mt-3 jcck:flex jcck:items-center jcck:gap-4 jcck:text-sm">
+      <div class="jcck:mt-3 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-x-4 jcck:gap-y-1 jcck:text-sm">
         <RouterLink :to="`/apps/${app.id}/records`" class="jcck-link">{{ t('N_RECORDS', app.records) }}</RouterLink>
+        <RouterLink v-if="canBuild()" :to="`/apps/${app.id}/categories`" class="jcck-link">{{ t('CATEGORIES') }}</RouterLink>
         <RouterLink v-if="canBuild()" :to="`/apps/${app.id}`" class="jcck-link">{{ t('SETTINGS') }}</RouterLink>
         <a v-if="app.state === 1" :href="siteUrl(`index.php?option=com_joomcck&view=records&app_id=${app.id}`)" target="_blank" rel="noopener" class="jcck-link">{{ t('VIEW') }}</a>
       </div>

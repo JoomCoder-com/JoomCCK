@@ -13,7 +13,10 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 /** A record as one person may see it: values of fields they can't view are not in it. */
 final class Record
 {
-    /** @param array<string, string[]> $values Field name => stored values, viewable fields only. */
+    /**
+     * @param array<string, string[]> $values      Field name => stored values, viewable fields only.
+     * @param int[]                   $categoryIds Categories this person can open, the main one first
+     */
     public function __construct(
         public readonly int $id,
         public readonly int $appId,
@@ -31,7 +34,8 @@ final class Record
         public readonly string $metadesc,
         public readonly array $values = [],
         /** Goes up with every change; the form sends it back so nobody overwrites a newer one. */
-        public readonly int $version = 0
+        public readonly int $version = 0,
+        public readonly array $categoryIds = []
     ) {
     }
 

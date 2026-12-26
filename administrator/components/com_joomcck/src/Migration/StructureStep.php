@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\Database\DatabaseInterface;
@@ -22,7 +23,7 @@ use Joomla\Registry\Registry;
  */
 final class StructureStep implements Step
 {
-    private const STYLES = [
+    public const STYLES = [
         'default'     => 'cards',
         'blog'        => 'cards',
         'gallery_mod' => 'cards',
@@ -31,7 +32,7 @@ final class StructureStep implements Step
         'title_only'  => 'rows',
     ];
 
-    private const SORTS = ['r.ctime DESC' => 'newest', 'r.ctime ASC' => 'oldest', 'r.title ASC' => 'title'];
+    public const SORTS = ['r.ctime DESC' => 'newest', 'r.ctime ASC' => 'oldest', 'r.title ASC' => 'title'];
 
     private Levels $levels;
 
@@ -102,8 +103,24 @@ final class StructureStep implements Step
                 'review_edits'   => 1 - $yes('submission.edit_autopublish'),
                 'delete_own'     => $yes('properties.item_delete'),
                 'default_access' => $this->level($params->get('submission.access', 1), $title),
-            ],
+            ] + $this->categoryRules($params, $title),
         ], (int) ($old->user_id ?? 0));
+    }
+
+    /** Which categories a record of this type can have. */
+    private function categoryRules(Registry $type, string $title): array
+    {
+        $list = array_values(array_filter(array_map('intval', array_filter((array) $type->get('category_limit.category', []), 'is_scalar'))));
+
+        return [
+            'category_access'   => $this->level($type->get('submission.allow_category', 1), $title),
+            'category_required' => 1 - (int) ((int) $type->get('submission.first_category', 0) === 1),
+            'categories_max'    => (int) $type->get('submission.multi_category', 0) === 1 ? min(100, max(0, (int) $type->get('submission.multi_max_num', 3))) : 1,
+            'categories_limit'  => $list === [] ? '' : ((int) $type->get('category_limit.allow', 1) === 1 ? 'only' : 'except'),
+            'categories_list'   => $list,
+            'categories_below'  => (int) ((int) $type->get('category_limit.category_limit_mode', 0) === 1),
+            'categories_closed' => (int) ((int) $type->get('category_limit.show_restricted', 0) === 1),
+        ];
     }
 
     private function field(object $old, object $type): void
@@ -194,7 +211,7 @@ final class StructureStep implements Step
                 'sort'           => self::SORTS[$order] ?? 'newest',
                 'featured_first' => (int) $params->get('general.featured_first', 0),
                 'show_search'    => 1,
-            ],
+            ] + $this->categoryPages((int) $old->id, $params, $title),
         ]);
 
         $types = array_map('intval', array_filter((array) $params->get('general.type', []), 'is_scalar'));
@@ -203,6 +220,50 @@ final class StructureStep implements Step
             $row = (object) ['app_id' => (int) $old->id, 'type_id' => $typeId, 'ordering' => $ordering];
             $this->db->insertObject('#__joomcck_app_types', $row);
         }
+    }
+
+    /** What the pages of the categories show, and the overview of the categories. */
+    private function categoryPages(int $sectionId, Registry $section, string $title): array
+    {
+        $index = (string) $section->get('general.tmpl_category', '0');
+        $home  = ['none', 'root', 'all'][(int) $section->get('general.section_home_items', 1)] ?? 'all';
+        $own   = (string) ComponentHelper::getParams('com_joomcck')->get('sef_category', '0');
+
+        if (!\in_array(explode('.', $index)[0], ['', '0', 'default', 'joomcck', 'toc'], true)) {
+            $this->notes->add('index', $title, explode('.', $index)[0]);
+        }
+
+        return [
+            // Without categories a section always listed everything.
+            'home_records'     => \in_array($sectionId, array_map('intval', array_column($this->source->categories(), 'section_id')), true) ? $home : 'all',
+            'category_records' => (int) $section->get('general.records_mode', 0) === 1 ? 'below' : 'own',
+            'category_search'  => (int) $section->get('general.filter_mode', 0) === 0 ? 'app' : 'category',
+            'record_address'   => $own === 'full' ? 'category' : 'short',
+            'category_layout'  => \in_array($index, ['', '0'], true) ? 'none' : 'index',
+            'category_styles'  => ['index' => $this->overview($this->source->template('cindex', $index))],
+        ];
+    }
+
+    /** The settings of the category overview, with the defaults of version 6 for what is missing. */
+    private function overview(Registry $template): array
+    {
+        $get = static fn (string $name, string $default) => (string) $template->get('tmpl_params.' . $name, $default);
+        $tag = strtolower((string) $template->get('tmpl_core.tag', 'h4'));
+
+        return [
+            'scope'   => $get('cat_type', '2') === '1' ? 'below' : 'all',
+            'columns' => min(4, max(1, (int) $get('cat_cols', '3'))),
+            'levels'  => min(3, max(0, (int) $get('subcat_level', '1'))),
+            'limit'   => max(0, (int) $get('subcat_limit', '5')),
+            'sort'    => str_starts_with($get('cat_ordering', 'c.lft ASC'), 'c.title') ? 'title' : 'order',
+            'counts'  => $get('cat_nums', 'current') === '0' ? 'none' : 'own',
+            'text'    => ['0' => 'none', 'full' => 'full'][$get('cat_descr', '0')] ?? 'short',
+            'tag'     => \in_array($tag, ['h2', 'h3', 'h4', 'p'], true) ? $tag : 'h4',
+            'image'   => (int) $get('cat_img', '0'),
+            'boxes'   => (int) $template->get('tmpl_core.well', 1),
+            'empty'   => (int) $get('cat_empty', '1'),
+            'title'   => (int) $template->get('tmpl_core.show_title', 0),
+        ];
     }
 
     private function insert(string $table, string $title, string $alias, array $columns, int $author = 0): void
@@ -223,18 +284,9 @@ final class StructureStep implements Step
         $this->db->insertObject('#__joomcck_' . $table, $row);
     }
 
-    /** A level that was deleted let nobody in, and must not become somebody else's level later. */
     private function level(mixed $level, string $item): int
     {
-        $level = max(0, (int) $level);
-
-        if ($level > 0 && !$this->levels->exists($level)) {
-            $this->notes->add('level_gone', $item);
-
-            return 0;
-        }
-
-        return $level;
+        return $this->levels->kept($level, $item, $this->notes);
     }
 
     /** "blog.6b3b7d61a02675caf8f6452078eb3e5e": the template, and the name of its saved settings. */

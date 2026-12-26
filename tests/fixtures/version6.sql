@@ -151,3 +151,49 @@ CREATE TABLE `#__js_res_moderators` (
   UNIQUE KEY `ind` (`user_id`,`section_id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 ;
+DROP TABLE IF EXISTS `#__js_res_categories`;
+CREATE TABLE `#__js_res_categories` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `asset_id` int NOT NULL DEFAULT '0',
+  `parent_id` int NOT NULL DEFAULT '0',
+  `lft` int NOT NULL DEFAULT '0',
+  `rgt` int NOT NULL DEFAULT '0',
+  `level` int NOT NULL DEFAULT '0',
+  `path` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `section_id` int NOT NULL DEFAULT '0',
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `alias` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `note` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `description` varchar(5120) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `image` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `published` tinyint(1) NOT NULL DEFAULT '0',
+  `checked_out` int NOT NULL DEFAULT '0',
+  `checked_out_time` datetime DEFAULT NULL,
+  `access` tinyint NOT NULL DEFAULT '0',
+  `params` text COLLATE utf8mb4_unicode_ci,
+  `metadesc` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `metakey` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `metadata` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `created_user_id` int NOT NULL DEFAULT '0',
+  `created_time` datetime DEFAULT NULL,
+  `modified_user_id` int NOT NULL DEFAULT '0',
+  `modified_time` datetime DEFAULT NULL,
+  `hits` int NOT NULL DEFAULT '0',
+  `language` char(7) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `num_current` int NOT NULL DEFAULT '0',
+  `num_all` int NOT NULL DEFAULT '0',
+  `relative_cats` text COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+DROP TABLE IF EXISTS `#__js_res_record_category`;
+CREATE TABLE `#__js_res_record_category` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `catid` int NOT NULL DEFAULT '0',
+  `record_id` int NOT NULL DEFAULT '0',
+  `ordering` int NOT NULL DEFAULT '0',
+  `otime` datetime DEFAULT NULL,
+  `section_id` int NOT NULL DEFAULT '0',
+  `published` tinyint(1) NOT NULL DEFAULT '1',
+  `access` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

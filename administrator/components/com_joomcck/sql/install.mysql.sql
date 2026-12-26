@@ -65,6 +65,29 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_fields` (
   KEY `idx_joomcck_fields_order` (`type_id`, `state`, `ordering`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `#__joomcck_categories` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `app_id` int unsigned NOT NULL,
+  `parent_id` int unsigned NOT NULL DEFAULT 0,
+  `ordering` int NOT NULL DEFAULT 0,
+  `title` varchar(255) NOT NULL DEFAULT '',
+  `alias` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '',
+  `description` mediumtext,
+  `image` varchar(1024) NOT NULL DEFAULT '',
+  `state` tinyint NOT NULL DEFAULT 1,
+  `access` int unsigned NOT NULL DEFAULT 1,
+  `language` char(7) NOT NULL DEFAULT '*',
+  `metadesc` varchar(320) NOT NULL DEFAULT '',
+  `params` mediumtext,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  `modified` datetime NOT NULL,
+  `modified_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_categories_alias` (`app_id`, `parent_id`, `alias`),
+  KEY `idx_joomcck_categories_order` (`app_id`, `ordering`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `app_id` int unsigned NOT NULL,
@@ -87,6 +110,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   `params` mediumtext,
   PRIMARY KEY (`id`),
   KEY `idx_joomcck_records_list` (`app_id`, `state`, `created`),
+  KEY `idx_joomcck_records_featured` (`app_id`, `state`, `featured`, `created`),
   KEY `idx_joomcck_records_type` (`type_id`),
   KEY `idx_joomcck_records_author` (`created_by`),
   KEY `idx_joomcck_records_alias` (`alias`)
@@ -107,6 +131,15 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_values` (
   KEY `idx_joomcck_values_string` (`field_id`, `value_string`),
   KEY `idx_joomcck_values_number` (`field_id`, `value_number`),
   KEY `idx_joomcck_values_date` (`field_id`, `value_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_record_categories` (
+  `record_id` int unsigned NOT NULL,
+  `category_id` int unsigned NOT NULL,
+  `ordering` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`record_id`, `category_id`),
+  KEY `idx_joomcck_record_categories_category` (`category_id`, `record_id`),
+  KEY `idx_joomcck_record_categories_ordering` (`ordering`, `record_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `#__joomcck_migration` (

@@ -13,12 +13,16 @@ use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
+use JoomCoder\Component\Joomcck\Administrator\Structure\CategoryTree;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\User\User;
 
 \defined('_JEXEC') or die;
@@ -32,10 +36,17 @@ final class Ui
     /** @var FieldDefinition[]|null */
     private ?array $viewable = null;
 
+    private ?CategoryTree $categories = null;
+
+    /** @var array<int, array{own: int, all: int}>|null */
+    private ?array $counts = null;
+
     public function __construct(
         private readonly JoomcckComponent $component,
         public readonly AppDefinition $app,
-        public readonly User $user
+        public readonly User $user,
+        /** The category of this page, if it is one */
+        public readonly ?Category $category = null
     ) {
     }
 
@@ -53,7 +64,97 @@ final class Ui
     /** A setting of the list style in use, from the XML next to its layout. */
     public function styleSetting(string $name, mixed $default = null): mixed
     {
-        return $this->app->params->get('styles.' . $this->app->params->get('list_layout', 'cards') . '.' . $name, $default);
+        return $this->app->params->get('styles.' . $this->listStyle() . '.' . $name, $default);
+    }
+
+    /** The list style of this page: that of the category, or of the App. */
+    public function listStyle(): string
+    {
+        $style = (string) ($this->category?->setting('list_layout') ?: $this->app->params->get('list_layout', 'cards'));
+
+        return $this->has('list.style.' . $style) ? $style : 'cards';
+    }
+
+    /** The style of the category index on this page, or '' when it shows none. */
+    public function indexStyle(): string
+    {
+        $style = (string) ($this->category?->setting('category_layout') ?: $this->app->params->get('category_layout', 'index'));
+
+        return $style !== 'none' && $this->has('categories.style.' . $style) ? $style : '';
+    }
+
+    /** A setting of the category index in use, from the XML next to its layout. */
+    public function indexSetting(string $name, mixed $default = null): mixed
+    {
+        return $this->app->params->get('category_styles.' . $this->indexStyle() . '.' . $name, $default);
+    }
+
+    /** The categories of this App that this person can open, in the language of the page. */
+    public function categories(): CategoryTree
+    {
+        if ($this->categories === null) {
+            $tree = $this->component->policy()->viewableCategories($this->user, $this->app);
+
+            if (Multilanguage::isEnabled()) {
+                $here = Factory::getApplication()->getLanguage()->getTag();
+                $tree = $tree->only(static fn (Category $category) => \in_array($category->language, ['*', $here], true));
+            }
+
+            $this->categories = $tree;
+        }
+
+        return $this->categories;
+    }
+
+    /** @return Category[] The categories of a record, the main one first */
+    public function categoriesOf(Record $record): array
+    {
+        return array_values(array_filter(array_map(fn (int $id) => $this->categories()->get($id), $record->categoryIds)));
+    }
+
+    public function above(Category $category): ?Category
+    {
+        return $this->categories()->get($this->categories()->parentOf($category->id));
+    }
+
+    /** How many records this person finds in a category. */
+    public function countIn(Category $category, bool $withBelow = true): int
+    {
+        $this->counts ??= $this->component->finder()->countByCategory($this->app, $this->user);
+
+        return $this->counts[$category->id][$withBelow ? 'all' : 'own'] ?? 0;
+    }
+
+    /**
+     * The descriptions of categories, not yet cleaned: print them with text() or shorten(plain()).
+     *
+     * @param Category[] $categories
+     *
+     * @return array<int, string>
+     */
+    public function descriptions(array $categories): array
+    {
+        return array_map(
+            static fn (object $row) => (string) $row->description,
+            $this->component->structure()->categoryTexts(array_map(static fn (Category $category) => $category->id, $categories))
+        );
+    }
+
+    public function categoryUrl(Category $category): string
+    {
+        return RouteHelper::category($category, $this->app);
+    }
+
+    /** The <img> of a category or another picture from the media manager; empty when there is none. */
+    public function image(string $image, string $alt = '', string $class = ''): string
+    {
+        return $image === '' ? '' : LayoutHelper::render('joomla.html.image', array_filter(['src' => $image, 'class' => $class]) + ['alt' => $alt]);
+    }
+
+    /** Text without HTML. */
+    public function plain(string $html): string
+    {
+        return PlainText::fromHtml($html);
     }
 
     /** @return FieldDefinition[] The fields of a record that have a value, for "list" or "record". */
@@ -202,9 +303,16 @@ final class Ui
         return array_values(array_filter($this->viewable(), static fn (FieldDefinition $field) => $field->sortable));
     }
 
+    /** The address of a record, or without one the start page of the App. */
     public function url(?Record $record = null): string
     {
         return $record ? RouteHelper::record($record, $this->app) : RouteHelper::records($this->app);
+    }
+
+    /** The address of this list: its category, or the App. */
+    public function listUrl(): string
+    {
+        return $this->category ? RouteHelper::category($this->category, $this->app) : RouteHelper::records($this->app);
     }
 
     public function editUrl(Record $record): string
@@ -238,10 +346,14 @@ final class Ui
     public function submitLinks(): array
     {
         $links = [];
+        $here  = $this->category;
 
         foreach ($this->component->structure()->typesOf($this->app) as $type) {
-            if ($this->component->policy()->can($this->user, Ability::CreateRecord, $this->app, $type)) {
-                $links[RouteHelper::form($this->app, $type->id)] = $type->title;
+            if (
+                $this->component->policy()->can($this->user, Ability::CreateRecord, $this->app, $type)
+                && $this->component->categoryChoice()->canStart($this->app, $type, $this->user, $here->id ?? 0)
+            ) {
+                $links[RouteHelper::form($this->app, $type->id, 0, false, $here->id ?? 0)] = $type->title;
             }
         }
 

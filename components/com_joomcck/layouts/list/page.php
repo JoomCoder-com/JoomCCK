@@ -11,22 +11,29 @@
 use Joomla\CMS\Language\Text;
 
 /**
- * The list page of an App.
+ * The start page of an App, or the page of one of its categories.
  *
  * @var \Joomla\CMS\Layout\FileLayout $this
- * @var array{ui: \JoomCoder\Component\Joomcck\Site\Helper\Ui, app: \JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition, records: array, total: int, criteria: \JoomCoder\Component\Joomcck\Administrator\Record\Criteria, pagination: \Joomla\CMS\Pagination\Pagination} $displayData
+ * @var array{ui: \JoomCoder\Component\Joomcck\Site\Helper\Ui, app: \JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition, category: \JoomCoder\Component\Joomcck\Administrator\Structure\Category|null, listed: bool, records: array, total: int, criteria: \JoomCoder\Component\Joomcck\Administrator\Record\Criteria, pagination: \Joomla\CMS\Pagination\Pagination} $displayData
  */
-['ui' => $ui, 'app' => $app, 'records' => $records, 'total' => $total, 'pagination' => $pagination] = $displayData;
+['ui' => $ui, 'app' => $app, 'category' => $category, 'listed' => $listed] = $displayData;
 
-$style = (string) $app->params->get('list_layout', 'cards');
-$style = $ui->has('list.style.' . $style) ? $style : 'cards';
+$index  = $ui->indexStyle();
+$text   = $category ? ($ui->descriptions([$category])[$category->id] ?? '') : $app->description;
+$parent = $category ? $ui->above($category) : null;
 ?>
 <div class="com-joomcck jcck-page jcck-app-<?php echo $this->escape($app->alias); ?>">
+    <?php if ($category) : ?>
+        <p class="jcck-back"><a href="<?php echo $this->escape($parent ? $ui->categoryUrl($parent) : $ui->url()); ?>">&larr; <?php echo $this->escape($parent->title ?? $app->title); ?></a></p>
+    <?php endif; ?>
     <header class="jcck-header">
         <div>
-            <h1 class="jcck-title"><?php echo $this->escape($app->title); ?></h1>
-            <?php if ($app->description !== '') : ?>
-                <div class="jcck-lead"><?php echo $ui->text($app->description); ?></div>
+            <h1 class="jcck-title"><?php echo $this->escape($category->title ?? $app->title); ?></h1>
+            <?php if ($category) : ?>
+                <?php echo $ui->image($category->image, '', 'jcck-category-picture'); ?>
+            <?php endif; ?>
+            <?php if (trim($text) !== '') : ?>
+                <div class="jcck-lead"><?php echo $ui->text($text); ?></div>
             <?php endif; ?>
         </div>
         <div class="jcck-actions">
@@ -38,18 +45,13 @@ $style = $ui->has('list.style.' . $style) ? $style : 'cards';
         </div>
     </header>
 
+    <?php if ($index !== '') : ?>
+        <?php echo $ui->render('categories.style.' . $index, $displayData); ?>
+    <?php endif; ?>
+
     <?php echo $ui->render('list.filters', $displayData); ?>
 
-    <p class="jcck-count" role="status"><?php echo Text::plural('COM_JOOMCCK_N_RECORDS', $total); ?></p>
-
-    <?php if ($records === []) : ?>
-        <?php echo $ui->render('list.empty', $displayData); ?>
-    <?php else : ?>
-        <?php echo $ui->render('list.style.' . $style, $displayData); ?>
-        <?php if ($pagination->pagesTotal > 1) : ?>
-            <nav class="jcck-pagination" aria-label="<?php echo $this->escape(Text::_('JLIB_HTML_PAGINATION')); ?>">
-                <?php echo $pagination->getPagesLinks(); ?>
-            </nav>
-        <?php endif; ?>
+    <?php if ($listed) : ?>
+        <?php echo $ui->render('list.results', $displayData); ?>
     <?php endif; ?>
 </div>

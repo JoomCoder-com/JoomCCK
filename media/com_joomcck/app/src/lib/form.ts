@@ -12,6 +12,8 @@ export interface SchemaField {
   rows?: number;
   options?: { value: string; label: string }[];
   html?: string;
+  /** The id of the input inside that HTML. */
+  inputId?: string;
   showon?: Condition[];
 }
 

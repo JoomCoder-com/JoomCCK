@@ -23,5 +23,6 @@ use Joomla\CMS\Language\Text;
     <?php elseif ($record->featured) : ?>
         <span class="jcck-badge"><?php echo Text::_('JFEATURED'); ?></span>
     <?php endif; ?>
+    <?php echo $ui->render('record.categories', ['record' => $record, 'place' => 'list']); ?>
     <?php echo $ui->render('record.fields', ['record' => $record, 'place' => 'list']); ?>
 </article>

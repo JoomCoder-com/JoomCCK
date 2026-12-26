@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Site\Helper;
 
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use Joomla\CMS\Router\Route;
 
 \defined('_JEXEC') or die;
@@ -22,20 +23,30 @@ final class RouteHelper
         return Route::_('index.php?option=com_joomcck&view=records&app_id=' . $app->id . ':' . $app->alias, $xhtml);
     }
 
-    public static function record(Record $record, AppDefinition $app, bool $xhtml = false): string
+    public static function category(Category $category, AppDefinition $app, bool $xhtml = false): string
     {
         return Route::_(
-            'index.php?option=com_joomcck&view=record&id=' . $record->id . ':' . $record->alias
+            'index.php?option=com_joomcck&view=category&id=' . $category->id . ':' . $category->alias
             . '&app_id=' . $app->id . ':' . $app->alias,
             $xhtml
         );
     }
 
-    public static function form(AppDefinition $app, int $typeId, int $recordId = 0, bool $xhtml = false): string
+    public static function record(Record $record, AppDefinition $app, bool $xhtml = false): string
+    {
+        return Route::_(
+            'index.php?option=com_joomcck&view=record&id=' . $record->id . ':' . $record->alias
+            . '&app_id=' . $app->id . ':' . $app->alias . ($record->categoryIds ? '&category_id=' . $record->categoryIds[0] : ''),
+            $xhtml
+        );
+    }
+
+    /** @param int $categoryId The category a new record is started from */
+    public static function form(AppDefinition $app, int $typeId, int $recordId = 0, bool $xhtml = false, int $categoryId = 0): string
     {
         return Route::_(
             'index.php?option=com_joomcck&view=form&app_id=' . $app->id . '&type_id=' . $typeId
-            . ($recordId ? '&id=' . $recordId : ''),
+            . ($recordId ? '&id=' . $recordId : '') . ($categoryId && !$recordId ? '&category_id=' . $categoryId : ''),
             $xhtml
         );
     }

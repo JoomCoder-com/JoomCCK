@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Site\View\Record;
 
+use JoomCoder\Component\Joomcck\Site\Helper\Breadcrumbs;
 use JoomCoder\Component\Joomcck\Site\Helper\RouteHelper;
 use JoomCoder\Component\Joomcck\Site\Helper\Ui;
 use Joomla\CMS\Factory;
@@ -42,7 +43,7 @@ class HtmlView extends BaseHtmlView
             $document->setMetaData('robots', 'noindex, nofollow');
         }
 
-        $cms->getPathway()->addItem($record->title);
+        Breadcrumbs::add($this->ui, $this->ui->categoriesOf($record)[0] ?? null, $record->title);
         $document->getWebAssetManager()->getRegistry()->addExtensionRegistryFile('com_joomcck');
         $document->getWebAssetManager()->useStyle('com_joomcck.site');
 

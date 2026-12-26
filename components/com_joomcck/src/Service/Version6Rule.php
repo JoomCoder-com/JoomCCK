@@ -22,7 +22,7 @@ final class Version6Rule implements RulesInterface
      */
     private const WORDS = [
         'SEF_ITEMS'        => ['items', 'records', 1],
-        'SEF_CATITEMS'     => ['category-items', 'records', 1],
+        'SEF_CATITEMS'     => ['category-items', 'category', 1],
         'SEF_USERCATEGORY' => ['user-category', 'records', 1],
         'SEF_CREATED'      => ['user-created-items', 'records', 1],
         'SEF_USERITEM'     => ['user-items', 'records', 2],
@@ -57,6 +57,11 @@ final class Version6Rule implements RulesInterface
             }
 
             $found = $section > 0 ? ['app_id' => (int) ($parts[$section] ?? 0)] : ['id' => (int) end($parts)];
+
+            // The path of the category is between the section and its number.
+            if ($view === 'category') {
+                $found['id'] = (int) end($parts);
+            }
 
             if ($view === 'form' && $section > 0) {
                 $found['type_id'] = (int) ($parts[2] ?? 0);

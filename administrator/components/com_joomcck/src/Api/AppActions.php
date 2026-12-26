@@ -141,10 +141,20 @@ final class AppActions extends Actions
     {
         $form = $this->form('app');
         $app ??= new AppDefinition(0, '', '', '', 1, 1, new Registry(), $typeIds, $package);
-        $list = $form->getFieldXml('list_layout', 'params');
+        // The kind of style => the setting that chooses one, and where the settings of the styles are kept.
+        $this->addStyles($form, $app, 'list', 'list_layout', 'styles');
+        $this->addStyles($form, $app, 'categories', 'category_layout', 'category_styles');
+        $this->addSorts($form->getFieldXml('sort', 'params'), $typeIds);
 
-        foreach ($this->container->get(LayoutRenderer::class)->styles($app) as $name => $style) {
-            $this->addOption($list, $name, $style['label']);
+        return $form;
+    }
+
+    private function addStyles(Form $form, AppDefinition $app, string $kind, string $setting, string $group): void
+    {
+        $choice = $form->getFieldXml($setting, 'params');
+
+        foreach ($this->container->get(LayoutRenderer::class)->styles($app, $kind) as $name => $style) {
+            $this->addOption($choice, $name, $style['label']);
 
             if ($style['settings'] !== null) {
                 $fields = '';
@@ -153,33 +163,11 @@ final class AppActions extends Actions
                     $fields .= $field->asXML();
                 }
 
-                $form->load('<form><fields name="params"><fields name="styles"><fields name="' . $name . '"><fieldset name="style_' . $name
+                $form->load('<form><fields name="params"><fields name="' . $group . '"><fields name="' . $name . '"><fieldset name="' . $group . '_' . $name
                     . '" label="' . htmlspecialchars($style['label'], ENT_XML1 | ENT_QUOTES)
-                    . '" showon="params.list_layout:' . $name . '">' . $fields . '</fieldset></fields></fields></fields></form>');
+                    . '" showon="params.' . $setting . ':' . $name . '">' . $fields . '</fieldset></fields></fields></fields></form>');
             }
         }
-
-        $sort  = $form->getFieldXml('sort', 'params');
-        $known = [];
-
-        foreach ($typeIds as $typeId) {
-            foreach ($this->structure()->fieldsOf($typeId) as $field) {
-                if ($field->sortable && $field->state === 1 && !isset($known[$field->name])) {
-                    $known[$field->name] = true;
-                    $this->addOption($sort, $field->name . '.asc', Text::sprintf('COM_JOOMCCK_SORT_ASC', $field->label));
-                    $this->addOption($sort, $field->name . '.desc', Text::sprintf('COM_JOOMCCK_SORT_DESC', $field->label));
-                }
-            }
-        }
-
-        return $form;
-    }
-
-    private function addOption(\SimpleXMLElement $field, string $value, string $label): void
-    {
-        $option    = $field->addChild('option');
-        $option[0] = $label;
-        $option->addAttribute('value', $value);
     }
 
     /** @param int[] $types */

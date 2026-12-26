@@ -49,8 +49,8 @@ final class CodeCheck
     /** Functions and methods whose result can be printed as it is. */
     private const SAFE = [
         'escape', 'htmlspecialchars', 'htmlentities', 'json_encode', 'count', 'intval', 'floatval', 'number_format', 'round',
-        // $ui: these return finished HTML.
-        'field', 'render', 'filter', 'html', 'text',
+        // $ui: these return finished HTML, or a number.
+        'field', 'render', 'filter', 'html', 'text', 'image', 'countin',
         // Joomla: texts of the site's own language files, and HTML made by Joomla.
         'renderfieldset', 'renderfield', 'getinput', 'getlabel', 'getpageslinks',
     ];

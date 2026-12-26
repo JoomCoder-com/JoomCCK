@@ -69,7 +69,13 @@ class FormModel extends BaseDatabaseModel
     {
         $cms                  = Factory::getApplication();
         [$app, $type, $record] = $this->getSubject();
-        $form                 = $cms->bootComponent('com_joomcck')->recordForms()->build($app, $type, $record, $cms->getIdentity());
+        $form                 = $cms->bootComponent('com_joomcck')->recordForms()->build(
+            $app,
+            $type,
+            $record,
+            $cms->getIdentity(),
+            $cms->getInput()->getInt('category_id', 0)
+        );
 
         // What the person typed before a mistake sent them back.
         $key   = self::stateKey($app->id, $type->id, $record?->id ?? 0);

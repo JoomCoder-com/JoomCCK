@@ -67,12 +67,12 @@ final class LayoutRenderer
     }
 
     /**
-     * The list styles an App can use: every file list/style/<name>.php of the core, of its package and of
+     * The styles of one kind an App can use, for example "list": every file list/style/<name>.php of the core, of its package and of
      * the site templates. The XML next to it holds the name to show and the settings of the style.
      *
      * @return array<string, array{label: string, settings: \SimpleXMLElement|null}>
      */
-    public function styles(?AppDefinition $app): array
+    public function styles(?AppDefinition $app, string $kind = 'list'): array
     {
         $folders = [JPATH_ROOT . '/components/com_joomcck/layouts'];
         $package = $app ? $this->packages->get($app->package) : null;
@@ -90,11 +90,10 @@ final class LayoutRenderer
         $styles = [];
 
         foreach ($folders as $folder) {
-            foreach (glob($folder . '/list/style/*.php') ?: [] as $file) {
+            foreach (glob($folder . '/' . $kind . '/style/*.php') ?: [] as $file) {
                 $name = basename($file, '.php');
-                $xml  = is_file($folder . '/list/style/' . $name . '.xml')
-                    ? simplexml_load_file($folder . '/list/style/' . $name . '.xml')
-                    : false;
+                $file = $folder . '/' . $kind . '/style/' . $name . '.xml';
+                $xml  = is_file($file) ? simplexml_load_file($file) : false;
 
                 // An override of the PHP alone keeps the name and settings of the original.
                 if ($this->isValid($name) && ($xml || !isset($styles[$name]))) {

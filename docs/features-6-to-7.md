@@ -55,7 +55,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Settings without a form | not counted | - | - | - | 20 |
 | **Total** | **2600** | **916** | **1480** | **204** | **1021** |
 
-2224 of the settings are in the free edition, 376 only in the paid one. 135 work in 7 today, 182 work in part.
+2224 of the settings are in the free edition, 376 only in the paid one. 205 work in 7 today, 189 work in part.
 
 ### Features
 
@@ -173,12 +173,12 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F39 | Tree of categories per App, with picture, text, access, language and meta data | Keep | Free | planned | Same as in 6. |
-| F40 | A record in several categories | Keep | Free | planned | Same as in 6. |
-| F41 | Own layout, sort and types per category | Keep | Free | planned | Same as in 6. |
-| F42 | Category index in two looks | Keep | Free | planned | One layout with a switch for boxes. |
-| F43 | Number of records per category | Keep | Free | planned | Always exact. |
-| F44 | Only some categories for a type | Keep | Free | planned | Same as in 6. |
+| F39 | Tree of categories per App, with picture, text, access, language and meta data | Keep | Free | done | Same as in 6. New: many at once, and moving by dragging. The language works on multilingual sites; in 6 it had no effect. |
+| F40 | A record in several categories | Keep | Free | done | Same as in 6. |
+| F41 | Own layout, sort and types per category | Keep | Free | done | Same as in 6. |
+| F42 | Category index in two looks | Keep | Free | done | One layout with a switch for boxes. |
+| F43 | Number of records per category | Keep | Free | done | Always exact. |
+| F44 | Only some categories for a type | Keep | Free | done | Same as in 6. |
 
 ### Records and submission
 
@@ -397,9 +397,9 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F173 | Readable addresses, short or with the full category path | Keep | Free | part | Short addresses work today. The upgrade keeps the old ones. |
+| F173 | Readable addresses, short or with the full category path | Keep | Free | done | Short, or with the path of the category. The upgrade keeps the old ones. |
 | F174 | Canonical address of a record | Keep | Free | done | Same as in 6. |
-| F175 | Meta data for Apps, categories and records | Keep | Free | planned | Same as in 6. |
+| F175 | Meta data for Apps, categories and records | Keep | Free | part | Works for categories. |
 | F176 | Robots setting per record | Keep | Free | planned | Same as in 6. |
 | F177 | nofollow for filter and tag links | Keep | Free | planned | Same as in 6. |
 | F178 | XML sitemap with OSMap | Keep | Paid | planned | Same as in 6. |
@@ -476,7 +476,7 @@ Admin, button "Options". 29 settings.
 | 15 | `moderator` | Global moderator | Merge | Free | done | **App permissions**: the permissions of a Joomla user group for all Apps. |
 | 16 | `moderator_group` | Moderators group | Merge | Free | done | **App permissions**, same as `moderator`. |
 | 17 | `sef_router` | SEF Router | **Drop** | Free | - | 7 uses Joomla's router. The upgrade keeps the old addresses working. |
-| 18 | `sef_category` | Category Paths | Keep | Free | planned | Current category or full category path in the address. |
+| 18 | `sef_category` | Category Paths | Keep | Free | done | Current category or full category path in the address. |
 | 19 | `filter_nofollow` | Default links rel='nofollow' state | Keep | Free | planned | One setting for all filter and tag links. |
 | 20 | `separator` | Separator | **Drop** | Free | - | 7 uses Joomla's normal address form. The upgrade keeps the old addresses working. |
 | 21 | `robots` | Robots | Merge | Free | planned | **Meta data**. Joomla's global value is the default, the App can change it. |
@@ -533,8 +533,8 @@ Tab "General". 30 settings.
 | 49 | `noaccess_redirect` | No access redirect link | Keep | Free | planned | Page to open when a visitor has no access. |
 | 50 | `orderby` | Primary Order | Keep | Free | part | Default sort. Newest, oldest, title and sortable fields work today, the other orders are planned. |
 | 51 | `lang_mode` | Language mode | Keep | Free | planned | Records of all languages, or only of the current one. |
-| 52 | `records_mode` | Records mode | Keep | Free | planned | Category pages show records of the category, or also of its subcategories. |
-| 53 | `filter_mode` | Filtering mode | Keep | Free | planned | Filters search in the whole App, or only in the current category. |
+| 52 | `records_mode` | Records mode | Keep | Free | done | Category pages show records of the category, or also of its subcategories. |
+| 53 | `filter_mode` | Filtering mode | Keep | Free | done | Filters search in the whole App, or only in the current category. |
 | 54 | `cat_mode` | Category count mode | **Drop** | Free | - | 7 has one exact and fast way to count. |
 | 55 | `can_display` | Display if author is in | Keep | Free | planned | Show only records whose author is in this user group. |
 | 56 | `featured_first` | Featured First | Keep | Free | done | Featured records first. |
@@ -547,14 +547,14 @@ Tab "General". 30 settings.
 | 63 | `have_unpublished` | Do you have unpublished records? | **Drop** | Free | - | It was only a speed switch. The new tables do not need it. |
 | 64 | `item_label` | Item label | Merge | Free | planned | **Texts**: name of one record and of many records. |
 | 65 | `count_hits` | Count hits | Keep | Free | planned | Count views of records. |
-| 66 | `section_home_items` | Show records at section homepage | Keep | Free | planned | What the start page of the App shows: nothing, records without category, or all. |
+| 66 | `section_home_items` | Show records at section homepage | Keep | Free | done | What the start page of the App shows: nothing, records without category, or all. |
 | 67 | `section_home_orderby` | Section home Order | Keep | Free | planned | Own sort for the start page. Empty means the sort of the App. |
 | 68 | `home_featured_first` | Featured First | Merge | Free | planned | "Featured records first" of the App. |
 | 69 | `type` | Submit Type | Keep | Free | done | Content types of the App. |
 | 70 | `record_submit_limit` | How many records to this section user can submit | Merge | Free | planned | **Submission limits**. |
 | 71 | `tmpl_markup` | Markup layout | Merge | Free | planned | **Layout choice**: page layout of the App. |
 | 72 | `tmpl_list` | Record List | Merge | Free | part | **Layout choice**: one list layout today. Several layouts with a switch for visitors are planned. |
-| 73 | `tmpl_category` | Category Index | Merge | Free | planned | **Layout choice**: category index, or none. |
+| 73 | `tmpl_category` | Category Index | Merge | Free | done | **Layout choice**: category index, or none. |
 | 74 | `tmpl_compare` | Compare | Merge | Free | planned | **Layout choice**: compare page. |
 | 75 | `tmpl_list_default` | Default list template | Merge | Free | planned | The first layout in the list is the default. |
 
@@ -701,10 +701,10 @@ Tab "Submission". 20 settings.
 | 166 | `default_expire` | Auto expire in days | Keep | Free | planned | Records expire after X days. |
 | 167 | `public_alert` | Alert public user | Keep | Free | planned | Tell guests that they are not signed in. |
 | 168 | `limits_total`, `limits_day` | Total limits of articles per user; Limits of articles per user per day | Merge | Free | planned | **Submission limits**. |
-| 169 | `allow_category` | Who can select category | Keep | Free | planned | Who can choose the category. |
-| 170 | `first_category` | Allow section root submission | Keep | Free | planned | Records without a category are allowed. |
-| 171 | `multi_category` | Allow multiple category select | Merge | Free | planned | "Most categories per record" switches it: 1 means one category. |
-| 172 | `multi_max_num` | Maximum number of multi categories | Keep | Free | planned | Most categories per record. |
+| 169 | `allow_category` | Who can select category | Keep | Free | done | Who can choose the category. |
+| 170 | `first_category` | Allow section root submission | Keep | Free | done | Records without a category are allowed. |
+| 171 | `multi_category` | Allow multiple category select | Merge | Free | done | "Most categories per record" switches it: 1 means one category. |
+| 172 | `multi_max_num` | Maximum number of multi categories | Keep | Free | done | Most categories per record. |
 | 173 | `robots` | Robots | Merge | Free | planned | **Meta data** of the type. |
 | 174 | `comments` | Comments provider | Keep | Free | planned | Which comment system the type uses. |
 
@@ -714,8 +714,8 @@ Which categories a type can use. 3 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 175 | `allow`, `category_limit_mode` | Submit to selected categories; Restrict for | Merge | Free | planned | One setting: all categories, only these, or all but these, with or without subcategories. |
-| 176 | `show_restricted` | Show restricted categories | Keep | Free | planned | Show categories that can't be chosen. |
+| 175 | `allow`, `category_limit_mode` | Submit to selected categories; Restrict for | Merge | Free | done | One setting: all categories, only these, or all but these, with or without subcategories. |
+| 176 | `show_restricted` | Show restricted categories | Keep | Free | done | Show categories that can't be chosen. |
 
 #### Type settings: subscription plans
 
@@ -1441,23 +1441,23 @@ Categories of an App. 42 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 572 | `id`, `asset_id`, `lft`, `rgt`, `level`, `section_id` | ID; Permission record; Position in the tree (left); Position in the tree (right); Level in the tree; Section | Keep | Free | planned | Internal, not shown. |
-| 573 | `path` | Show category path from root | Keep | Free | planned | Internal, the path in the address. |
-| 574 | `parent_id`, `title`, `alias`, `image`, `description`, `access`, `language` | Parent; Title; Alias; Image; Description; Access; Language | Keep | Free | planned | Same as in 6. |
-| 575 | `published` | Status | Keep | Free | planned | Status, also archived and trashed. |
+| 572 | `id`, `asset_id`, `lft`, `rgt`, `level`, `section_id` | ID; Permission record; Position in the tree (left); Position in the tree (right); Level in the tree; Section | Keep | Free | done | Internal, not shown. |
+| 573 | `path` | Show category path from root | Keep | Free | done | Internal, the path in the address. |
+| 574 | `parent_id`, `title`, `alias`, `image`, `description`, `access`, `language` | Parent; Title; Alias; Image; Description; Access; Language | Keep | Free | done | Same as in 6. |
+| 575 | `published` | Status | Keep | Free | done | Status, also archived and trashed. |
 | 576 | `buttonspacer` | Permissions | **Drop** | Free | - | Only a line in the old form. |
 | 577 | `checked_out`, `checked_out_time` | Locked by; Locked since | Merge | Free | planned | A check for changes made at the same time replaces the lock. |
-| 578 | `metadesc`, `metakey`, `author`, `robots` | Meta Description; Keywords; Author; Robots | Merge | Free | planned | **Meta data** of the category. |
-| 579 | `created_user_id`, `created_time`, `modified_user_id`, `modified_time` | Created; Created Date; Modified By; Modified Date | Keep | Free | planned | Internal, filled in automatically. |
-| 580 | `rules` | Group Permissions | Merge | Free | planned | **App permissions**, and the categories of a moderator. |
-| 581 | `submission` | Allow submit to this category | Keep | Free | planned | Records can be added to this category. |
-| 582 | `access_level` | Inherit category access level | Keep | Free | planned | New records get the access level of the category. |
+| 578 | `metadesc`, `metakey`, `author`, `robots` | Meta Description; Keywords; Author; Robots | Merge | Free | done | **Meta data** of the category. |
+| 579 | `created_user_id`, `created_time`, `modified_user_id`, `modified_time` | Created; Created Date; Modified By; Modified Date | Keep | Free | done | Internal, filled in automatically. |
+| 580 | `rules` | Group Permissions | Merge | Free | part | **App permissions** (done), and the categories of a moderator. |
+| 581 | `submission` | Allow submit to this category | Keep | Free | done | Records can be added to this category. |
+| 582 | `access_level` | Inherit category access level | Keep | Free | done | New records get the access level of the category. |
 | 583 | `category_itemid`, `category_item_itemid` | menu ID (Itemid) target; Articles menu ID (Itemid) override | Merge | Free | planned | **Menu item for links**. |
-| 584 | `orderby` | Primary Order | Keep | Free | planned | Own sort. Empty means the sort of the App. |
-| 585 | `records_mode` | Records mode | Keep | Free | planned | Also show records of subcategories. |
-| 586 | `featured_first` | Featured First | Keep | Free | planned | Featured records first. |
-| 587 | `posttype` | Post button types | Keep | Free | planned | Types that can be added here. |
-| 588 | `tmpl_markup`, `tmpl_list`, `tmpl_category`, `tmpl_compare` | Markup layout; Record List; Category Index; Compare | Merge | Free | planned | **Layout choice** for this category. Empty means the choice of the App. |
+| 584 | `orderby` | Primary Order | Keep | Free | done | Own sort. Empty means the sort of the App. |
+| 585 | `records_mode` | Records mode | Keep | Free | done | Also show records of subcategories. |
+| 586 | `featured_first` | Featured First | Keep | Free | done | Featured records first. |
+| 587 | `posttype` | Post button types | Keep | Free | done | Types that can be added here. |
+| 588 | `tmpl_markup`, `tmpl_list`, `tmpl_category`, `tmpl_compare` | Markup layout; Record List; Category Index; Compare | Merge | Free | part | **Layout choice** for this category. Empty means the choice of the App. Works for lists and the category index. |
 | 589 | `tmpl_list_default` | Default list template | Merge | Free | planned | The first layout in the list is the default. |
 | 590 | `tmpl_filters`, `tmpl_menu` | Filters; Section Menu | **Drop** | Free | - | They had no effect in 6. |
 
@@ -1498,7 +1498,7 @@ Data that every record has. 37 settings.
 | 610 | `alias` | Alias | Keep | Free | part | Used in the address. It is made from the title, the box in the form is planned. |
 | 611 | `exalert` | Expiry warning sent | Keep | Free | planned | Internal, remembers that the warning about the end date was sent. |
 | 612 | `access_key` | Private edit link | Keep | Free | planned | Internal, the private link for guests who change their record. |
-| 613 | `categories` | Categories (internal copy) | Keep | Free | planned | Internal, now a separate table. |
+| 613 | `categories` | Categories (internal copy) | Keep | Free | done | Internal, now a separate table. |
 | 614 | `fieldsdata` | Search text (internal copy) | **Drop** | Free | - | Internal copy of all texts for the search. The new tables do not need it. |
 | 615 | `tags` | Tags | Keep | Free | planned | Tags. |
 | 616 | `access` | Access | Keep | Free | done | Who can open the record. |
@@ -1506,7 +1506,7 @@ Data that every record has. 37 settings.
 | 618 | `id`, `type_id`, `section_id` | ID; Type; Section | Keep | Free | done | Internal numbers, not shown. |
 | 619 | `multirating` | Multirating | Keep | Free | planned | Internal, result per line of a rating with several lines. |
 | 620 | `fields` | Field values | Merge | Free | done | Internal. The values are in a separate table with real numbers and dates. |
-| 621 | `category` | Category | Keep | Free | planned | Category, or several. |
+| 621 | `category` | Category | Keep | Free | part | Category, or several. In a form it is one list with search; as a filter it comes later. |
 | 622 | `user_id` | Author | Keep | Free | part | Author. It is stored, changing it is planned. |
 | 623 | `asset_id` | Permission record | **Drop** | Free | - | A record uses the permissions of its App. |
 | 624 | `ip` | IP address | Keep | Free | planned | Address of the sender. A setting can turn it off. |
@@ -1679,24 +1679,24 @@ The page with the categories of an App. 35 settings.
 
 | No. | Setting | Label in 6 | In | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|---|
-| 713 | `show_title` | Show title | default, joomcck | Keep | Free | planned | Show a title. |
+| 713 | `show_title` | Show title | default, joomcck | Keep | Free | done | Show a title. |
 | 714 | `title_label` | Title | default, joomcck | Merge | Free | planned | **Texts**. |
-| 715 | `tag` | Category name HTML tag; HTML tag | default, joomcck | Keep | Free | planned | HTML tag of the category names. |
-| 716 | `well` | Style with card | default | Merge | Free | planned | **Layout choice**: with or without boxes. |
-| 717 | `cat_descr` | Description | default, joomcck | Keep | Free | planned | Show the description: no, before or after "read more", or all. |
-| 718 | `cat_img` | Image | default, joomcck | Keep | Free | planned | Show the picture. |
+| 715 | `tag` | Category name HTML tag; HTML tag | default, joomcck | Keep | Free | done | HTML tag of the category names. |
+| 716 | `well` | Style with card | default | Merge | Free | done | **Layout choice**: with or without boxes. |
+| 717 | `cat_descr` | Description | default, joomcck | Keep | Free | done | Show the description: no, before or after "read more", or all. |
+| 718 | `cat_img` | Image | default, joomcck | Keep | Free | done | Show the picture. |
 | 719 | `cat_img_width`, `cat_img_height` | Image maximum width (px); Image maximum height (px) | `cat_img_width`: default, joomcck; `cat_img_height`: default | Merge | Free | planned | **Image size**. |
-| 720 | `cat_ordering` | Ordering | default, joomcck | Keep | Free | planned | Order of the categories. |
-| 721 | `cat_nums` | Records nums | default, joomcck | Keep | Free | planned | Number of records, only of the category or with subcategories. |
-| 722 | `subcat_nums` | Subcategory Records Nums | default, joomcck | Merge | Free | planned | "Number of records", one setting for all levels. |
-| 723 | `cat_cols` | Category Columns | default, joomcck | Keep | Free | planned | Columns. |
+| 720 | `cat_ordering` | Ordering | default, joomcck | Keep | Free | done | Order of the categories. |
+| 721 | `cat_nums` | Records nums | default, joomcck | Keep | Free | done | Number of records, only of the category or with subcategories. |
+| 722 | `subcat_nums` | Subcategory Records Nums | default, joomcck | Merge | Free | done | "Number of records", one setting for all levels. |
+| 723 | `cat_cols` | Category Columns | default, joomcck | Keep | Free | done | Columns. |
 | 724 | `cat_unfold` | Unfold all | default, joomcck | Keep | Free | planned | All categories are open at the start. |
-| 725 | `cat_empty` | Empty Categories | default, joomcck | Keep | Free | planned | Show empty categories. |
-| 726 | `subcat_empty` | Show Empty | default, joomcck | Merge | Free | planned | "Show empty categories", one setting for all levels. |
-| 727 | `cat_type` | Display mode | default, joomcck | Keep | Free | planned | Categories below the current one, or all. |
-| 728 | `subcat_level` | Depth Level | default, joomcck | Keep | Free | planned | Number of levels. |
-| 729 | `subcat_limit` | Subcategories Limit | default, joomcck | Keep | Free | planned | Most subcategories per category. |
-| 730 | `highlight` | Highlight selected category | joomcck | Merge | Free | planned | CSS class of the current category. |
+| 725 | `cat_empty` | Empty Categories | default, joomcck | Keep | Free | done | Show empty categories. |
+| 726 | `subcat_empty` | Show Empty | default, joomcck | Merge | Free | done | "Show empty categories", one setting for all levels. |
+| 727 | `cat_type` | Display mode | default, joomcck | Keep | Free | done | Categories below the current one, or all. |
+| 728 | `subcat_level` | Depth Level | default, joomcck | Keep | Free | done | Number of levels. |
+| 729 | `subcat_limit` | Subcategories Limit | default, joomcck | Keep | Free | done | Most subcategories per category. |
+| 730 | `highlight` | Highlight selected category | joomcck | Merge | Free | done | CSS class of the current category. |
 
 ### App page (markup template in 6)
 
@@ -1706,7 +1706,7 @@ Everything around the list. 7 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 731 | `description_mode` | Category/section description mode | Keep | Free | planned | Show the description of the App or category: no, before or after "read more", or all. |
+| 731 | `description_mode` | Category/section description mode | Keep | Free | part | Show the description of the App or category: no, before or after "read more", or all. |
 | 732 | `css` | Custom CSS | Keep | Free | planned | Own CSS for the App. |
 | 733 | `display_no_records_warning` | Display No Records Warning | Merge | Free | planned | **Texts**: empty means no message. |
 | 734 | `alpha` | Enable alpha index | Keep | Free | planned | Row of letters above the list. |

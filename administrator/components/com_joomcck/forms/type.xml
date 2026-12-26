@@ -15,5 +15,15 @@
 			<field name="delete_own" type="radio" label="COM_JOOMCCK_DELETE_OWN" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 			<field name="default_access" type="accesslevel" label="COM_JOOMCCK_DEFAULT_ACCESS" default="1" />
 		</fieldset>
+		<fieldset name="categories" label="COM_JOOMCCK_CATEGORIES">
+			<field name="category_access" type="accesslevel" label="COM_JOOMCCK_CATEGORY_CHOOSE" default="1"><option value="0">COM_JOOMCCK_NOBODY</option></field>
+			<field name="categories_max" type="number" label="COM_JOOMCCK_CATEGORIES_MOST" description="COM_JOOMCCK_ZERO_NO_LIMIT" default="1" min="0" max="100" filter="integer" validate="number" />
+			<field name="category_required" type="radio" label="COM_JOOMCCK_CATEGORY_REQUIRED" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="categories_limit" type="list" label="COM_JOOMCCK_CATEGORIES_LIMIT" default="" validate="options"><option value="">COM_JOOMCCK_CATEGORIES_LIMIT_ALL</option><option value="only">COM_JOOMCCK_CATEGORIES_LIMIT_ONLY</option><option value="except">COM_JOOMCCK_CATEGORIES_LIMIT_EXCEPT</option></field>
+			<field name="categories_below" type="radio" label="COM_JOOMCCK_CATEGORIES_BELOW" default="1" filter="integer" validate="options" showon="categories_limit!:"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<field name="categories_closed" type="radio" label="COM_JOOMCCK_CATEGORIES_CLOSED" description="COM_JOOMCCK_CATEGORIES_CLOSED_DESC" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+			<!-- The categories of the Apps that have this type are added in TypeActions::typeForm() -->
+			<field name="categories_list" type="list" label="COM_JOOMCCK_CATEGORIES_LIST" description="COM_JOOMCCK_CATEGORIES_LIST_DESC" multiple="true" filter="intarray" showon="categories_limit!:" />
+		</fieldset>
 	</fields>
 </form>

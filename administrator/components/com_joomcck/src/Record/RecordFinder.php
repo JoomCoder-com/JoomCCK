@@ -49,7 +49,18 @@ final class RecordFinder
         $holder = [];
 
         if ($criteria->states !== null) {
-            $query->where($this->db->quoteName('r.state') . ' IN (' . implode(',', array_map('intval', $criteria->states) ?: [99]) . ')');
+            $states = array_map('intval', $criteria->states);
+
+            // Visitors never see the others. With one state left the database can read a page in order from its index.
+            if ((int) $user->id === 0 && !$this->policy->can($user, Ability::ChangeState, $app)) {
+                $states = array_intersect($states, [1, 2]);
+            }
+
+            $query->where($this->db->quoteName('r.state') . ' IN (' . implode(',', $states ?: [99]) . ')');
+        }
+
+        if ($criteria->categories !== null) {
+            $query->where($this->inCategories($criteria->categories));
         }
 
         $this->applySearch($query, $criteria->search, $fields, $holder);
@@ -81,7 +92,7 @@ final class RecordFinder
 
         $rows = $this->db->setQuery($query, max(0, $criteria->start), max(1, min(100, $criteria->limit)))->loadObjectList();
 
-        return ['items' => $this->hydrate($rows ?: [], $fields), 'total' => $total];
+        return ['items' => $this->hydrate($rows ?: [], $fields, $app, $user), 'total' => $total];
     }
 
     /** One record, or null when it does not exist or this person may not see it. */
@@ -104,7 +115,7 @@ final class RecordFinder
             ->bind(':record', $id, ParameterType::INTEGER);
         $row = $this->db->setQuery($query)->loadObject();
 
-        return $row ? $this->hydrate([$row], $this->viewableFields($app, $user))[0] : null;
+        return $row ? $this->hydrate([$row], $this->viewableFields($app, $user), $app, $user)[0] : null;
     }
 
     /** @return FieldDefinition[] The fields of all the App's types this person can see. */
@@ -123,7 +134,77 @@ final class RecordFinder
         return $fields;
     }
 
-    private function visible(AppDefinition $app, User $user): QueryInterface
+    /**
+     * How many records this person sees in each category.
+     *
+     * @return array<int, array{own: int, all: int}> "all" is with the categories below it, each record once
+     */
+    public function countByCategory(AppDefinition $app, User $user): array
+    {
+        $db   = $this->db;
+        $tree = $this->policy->viewableCategories($user, $app);
+
+        if ($tree->isEmpty() || !$this->policy->can($user, Ability::ViewApp, $app)) {
+            return [];
+        }
+
+        // Only links to open categories are used here, so the records need no check for one.
+        $query = $this->visible($app, $user, false)
+            ->select($db->quoteName('c.category_id') . ', COUNT(*) AS ' . $db->quoteName('records'))
+            ->join('INNER', $db->quoteName('#__joomcck_record_categories', 'c'), $db->quoteName('c.record_id') . ' = ' . $db->quoteName('r.id'))
+            ->where($db->quoteName('r.state') . ' IN (0, 1)')
+            ->group($db->quoteName('c.category_id'));
+        $own    = $db->setQuery($query)->loadAssocList('category_id', 'records') ?: [];
+        $counts = array_map(static fn () => ['own' => 0, 'all' => 0], $tree->all());
+
+        foreach ($counts as $id => $count) {
+            $counts[$id]['own'] = (int) ($own[$id] ?? 0);
+
+            foreach ($tree->trail($id) as $above) {
+                $counts[$above->id]['all'] += $counts[$id]['own'];
+            }
+        }
+
+        // A record in two categories was counted twice for what is above both.
+        $several = '(SELECT DISTINCT ' . $db->quoteName('record_id') . ' FROM ' . $db->quoteName('#__joomcck_record_categories')
+            . ' WHERE ' . $db->quoteName('ordering') . ' > 0)';
+        $query = $this->visible($app, $user, false)
+            ->select($db->quoteName(['c.record_id', 'c.category_id']))
+            ->join('INNER', $db->quoteName('#__joomcck_record_categories', 'c'), $db->quoteName('c.record_id') . ' = ' . $db->quoteName('r.id'))
+            ->join('INNER', $several . ' AS ' . $db->quoteName('m'), $db->quoteName('m.record_id') . ' = ' . $db->quoteName('r.id'))
+            ->where($db->quoteName('r.state') . ' IN (0, 1)');
+        $met = [];
+
+        foreach ($db->setQuery($query)->loadObjectList() ?: [] as $link) {
+            foreach ($tree->trail((int) $link->category_id) as $above) {
+                if (isset($met[$link->record_id][$above->id])) {
+                    $counts[$above->id]['all']--;
+                }
+
+                $met[$link->record_id][$above->id] = true;
+            }
+        }
+
+        return $counts;
+    }
+
+    /** @param int[] $ids */
+    private function inCategories(array $ids, bool $without = false): string
+    {
+        $db    = $this->db;
+        $links = 'EXISTS (SELECT 1 FROM ' . $db->quoteName('#__joomcck_record_categories', 'k')
+            . ' WHERE ' . $db->quoteName('k.record_id') . ' = ' . $db->quoteName('r.id');
+        $inOne = $links . ' AND ' . $db->quoteName('k.category_id') . ' IN (' . implode(',', array_map('intval', $ids) ?: [0]) . '))';
+
+        return match (true) {
+            $without    => '(' . $inOne . ' OR NOT ' . $links . '))',
+            $ids === [] => 'NOT ' . $links . ')',
+            default     => $inOne,
+        };
+    }
+
+    /** @param bool $byCategory Leave out records of closed categories. False only for a caller that does this itself. */
+    private function visible(AppDefinition $app, User $user, bool $byCategory = true): QueryInterface
     {
         $db    = $this->db;
         $query = $db->createQuery()
@@ -145,6 +226,13 @@ final class RecordFinder
         $public = $db->quoteName('r.state') . ' IN (1, 2)'
             . ' AND (' . $db->quoteName('r.publish_up') . ' IS NULL OR ' . $db->quoteName('r.publish_up') . ' <= ' . $now . ')'
             . ' AND (' . $db->quoteName('r.publish_down') . ' IS NULL OR ' . $db->quoteName('r.publish_down') . ' > ' . $now . ')';
+
+        // A record is as public as its categories: one of them has to be open. Without a category it always is.
+        $open = $byCategory ? $this->policy->viewableCategories($user, $app)->all() : [];
+
+        if ($byCategory && \count($open) < \count($this->structure->categories($app->id)->all())) {
+            $public .= ' AND ' . $this->inCategories(array_keys($open), true);
+        }
 
         // Authors also see their own records that wait for approval. Guests have no "own" records.
         $own = (int) $user->id > 0
@@ -227,9 +315,11 @@ final class RecordFinder
      *
      * @return Record[]
      */
-    private function hydrate(array $rows, array $fields): array
+    private function hydrate(array $rows, array $fields, AppDefinition $app, User $user): array
     {
-        $values = $this->values(array_map(static fn (object $row) => (int) $row->id, $rows), $fields);
+        $ids        = array_map(static fn (object $row) => (int) $row->id, $rows);
+        $values     = $this->values($ids, $fields);
+        $categories = $this->categoriesOf($ids, $app, $user);
 
         return array_map(static fn (object $row) => new Record(
             (int) $row->id,
@@ -247,8 +337,38 @@ final class RecordFinder
             $row->publish_down,
             (string) $row->metadesc,
             $values[(int) $row->id] ?? [],
-            (int) $row->version
+            (int) $row->version,
+            $categories[(int) $row->id] ?? []
         ), $rows);
+    }
+
+    /**
+     * @param int[] $recordIds
+     *
+     * @return array<int, int[]> Record id => the categories this person can open, the main one first
+     */
+    private function categoriesOf(array $recordIds, AppDefinition $app, User $user): array
+    {
+        $open = $this->policy->viewableCategories($user, $app);
+
+        if ($recordIds === [] || $open->isEmpty()) {
+            return [];
+        }
+
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName(['record_id', 'category_id']))
+            ->from($this->db->quoteName('#__joomcck_record_categories'))
+            ->where($this->db->quoteName('record_id') . ' IN (' . implode(',', $recordIds) . ')')
+            ->order($this->db->quoteName('ordering'));
+        $found = [];
+
+        foreach ($this->db->setQuery($query)->loadObjectList() ?: [] as $link) {
+            if ($open->get((int) $link->category_id) !== null) {
+                $found[(int) $link->record_id][] = (int) $link->category_id;
+            }
+        }
+
+        return $found;
     }
 
     /**

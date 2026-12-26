@@ -36,6 +36,7 @@ final class RecordSaver
         private readonly StructureRepository $structure,
         private readonly FieldRegistry $registry,
         private readonly RecordFormBuilder $forms,
+        private readonly CategoryChoice $categories,
         private readonly Policy $policy
     ) {
     }
@@ -59,6 +60,7 @@ final class RecordSaver
             ));
         }
 
+        $chosen   = $this->categories->check($app, $type, $record, $data['categories'] ?? null, $user);
         $values   = $this->checkedValues($type, (array) ($data['fields'] ?? []), $user, $record === null);
         $mayState = $this->policy->can($user, Ability::ChangeState, $app);
         $now      = Factory::getDate()->toSql();
@@ -80,7 +82,7 @@ final class RecordSaver
             }
         } elseif ($record === null) {
             $row['state']  = (int) $type->params->get('autopublish', 0) === 1 ? 1 : 0;
-            $row['access'] = (int) $type->params->get('default_access', 1);
+            $row['access'] = $this->accessOfNew($app, $type, $chosen[0] ?? 0);
         } elseif ((int) $type->params->get('review_edits', 1) === 1) {
             $row['state'] = 0;
         }
@@ -89,7 +91,7 @@ final class RecordSaver
             $row += ['app_id' => $app->id, 'type_id' => $type->id, 'created' => $now, 'created_by' => (int) $user->id];
         }
 
-        return Transaction::run($this->db, function () use ($record, $row, $values, $data): int {
+        return Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $data): int {
             // The lock has to be the first query: from the first one on, MySQL shows this transaction the
             // data as it was then, and making a table object already runs a query.
             if ($record !== null) {
@@ -111,6 +113,8 @@ final class RecordSaver
             foreach ($values as [$field, $list]) {
                 $this->storeValues((int) $table->id, $field, $list, $stored[$field->id] ?? []);
             }
+
+            $this->storeCategories((int) $table->id, $chosen);
 
             return (int) $table->id;
         });
@@ -163,6 +167,40 @@ final class RecordSaver
         }
 
         return $checked;
+    }
+
+    /** A category can pass its view level on to the records that are added to it. */
+    private function accessOfNew(AppDefinition $app, TypeDefinition $type, int $categoryId): int
+    {
+        $category = $this->structure->categories($app->id)->get($categoryId);
+
+        return $category !== null && (int) $category->setting('inherit_access', 0) === 1
+            ? $category->access
+            : (int) $type->params->get('default_access', 1);
+    }
+
+    /** @param int[] $ids The main category first */
+    private function storeCategories(int $recordId, array $ids): void
+    {
+        $name  = $this->db->quoteName('#__joomcck_record_categories');
+        $links = [];
+
+        foreach (array_values($ids) as $ordering => $id) {
+            $links[] = '(' . $recordId . ',' . (int) $id . ',' . $ordering . ')';
+        }
+
+        $gone = $this->db->createQuery()->delete($name)->where($this->db->quoteName('record_id') . ' = ' . $recordId);
+
+        if ($links !== []) {
+            $gone->where($this->db->quoteName('category_id') . ' NOT IN (' . implode(',', array_map('intval', $ids)) . ')');
+        }
+
+        $this->db->setQuery($gone)->execute();
+
+        if ($links !== []) {
+            $this->db->setQuery('REPLACE INTO ' . $name . ' (' . implode(',', $this->db->quoteName(['record_id', 'category_id', 'ordering']))
+                . ') VALUES ' . implode(',', $links))->execute();
+        }
     }
 
     /**

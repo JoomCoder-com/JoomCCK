@@ -48,19 +48,17 @@ final class MenuStep implements Step
             return null;
         }
 
-        $apps = array_map('intval', $this->db->setQuery(
-            $this->db->createQuery()->select($this->db->quoteName('id'))->from($this->db->quoteName('#__joomcck_apps'))
-        )->loadColumn() ?: []);
-        $records = $this->db->setQuery(
-            $this->db->createQuery()->select($this->db->quoteName('id'))->from($this->db->quoteName('#__joomcck_records'))
-                ->where($this->db->quoteName('id') . ' IN (' . implode(',', array_map(
-                    fn (object $item) => (int) ($this->query($item->link)['id'] ?? 0),
-                    $items
-                )) . ')')
-        )->loadColumn() ?: [];
+        $queries    = array_map(fn (object $item) => $this->query($item->link), $items);
+        $apps       = $this->known('apps', array_column($queries, 'section_id'));
+        $records    = $this->known('records', array_column($queries, 'id'));
+        // The section has to be right too: that number can be a category somebody made in version 7.
+        $categories = array_filter(
+            array_column($this->source->categories(), 'section_id', 'id'),
+            static fn (mixed $sectionId) => \in_array((int) $sectionId, $apps, true)
+        );
 
         foreach ($items as $item) {
-            $link = $this->link($this->query($item->link), $apps, array_map('intval', $records), $item);
+            $link = $this->link($this->query($item->link), $apps, $records, $categories, $item);
 
             if ($link !== null) {
                 // The old link is in the notes, so the upgrade can be taken back.
@@ -88,8 +86,20 @@ final class MenuStep implements Step
             // A link with an app_id is one of version 7 already.
             ->where($this->db->quoteName('link') . ' NOT LIKE ' . $this->db->quote('%app\_id=%'))
             ->where($this->db->quoteName('link') . ' NOT LIKE ' . $this->db->quote('%view=manage%'))
+            ->where($this->db->quoteName('link') . ' NOT LIKE ' . $this->db->quote('%view=category&%'))
             ->where($this->db->quoteName('id') . ' > ' . $lastId)
             ->order($this->db->quoteName('id'));
+    }
+
+    /** @return int[] Those of these ids that were copied */
+    private function known(string $table, array $ids): array
+    {
+        return array_map('intval', $this->db->setQuery(
+            $this->db->createQuery()
+                ->select($this->db->quoteName('id'))
+                ->from($this->db->quoteName('#__joomcck_' . $table))
+                ->where($this->db->quoteName('id') . ' IN (' . implode(',', array_map('intval', $ids) ?: [0]) . ')')
+        )->loadColumn() ?: []);
     }
 
     /** @return array<string, mixed> */
@@ -100,8 +110,8 @@ final class MenuStep implements Step
         return array_filter($query, 'is_string');
     }
 
-    /** @param int[] $apps @param int[] $records */
-    private function link(array $query, array $apps, array $records, object $item): ?string
+    /** @param int[] $apps @param int[] $records @param array<int, mixed> $categories Id => section */
+    private function link(array $query, array $apps, array $records, array $categories, object $item): ?string
     {
         $base  = 'index.php?option=com_joomcck&view=';
         $view  = $query['view'] ?? '';
@@ -125,7 +135,14 @@ final class MenuStep implements Step
             return $base . 'form&app_id=' . $appId . (isset($query['type_id']) ? '&type_id=' . (int) $query['type_id'] : '');
         }
 
-        if (array_intersect(array_keys($query), ['cat_id', 'ucat_id', 'user_id', 'view_what']) !== []) {
+        $category = (int) ($query['cat_id'] ?? 0);
+        $some     = array_intersect(array_keys(array_filter($query)), ['ucat_id', 'user_id', 'view_what']) !== [];
+
+        if (!$some && (int) ($categories[$category] ?? 0) === $appId) {
+            return $base . 'category&id=' . $category;
+        }
+
+        if ($some || $category > 0) {
             $this->notes->add('menu_whole_app', $item->title . ' (' . $item->id . ')', $item->link);
         }
 

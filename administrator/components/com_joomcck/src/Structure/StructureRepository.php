@@ -26,6 +26,9 @@ final class StructureRepository
     /** @var array<int, FieldDefinition[]> */
     private array $fields = [];
 
+    /** @var array<int, CategoryTree> */
+    private array $trees = [];
+
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
@@ -115,10 +118,73 @@ final class StructureRepository
         return $this->fields[$typeId];
     }
 
+    /** Every category of an App, also the unpublished ones. */
+    public function categories(int $appId): CategoryTree
+    {
+        if (!isset($this->trees[$appId])) {
+            $query = $this->db->createQuery()
+                ->select($this->db->quoteName(['id', 'app_id', 'parent_id', 'title', 'alias', 'state', 'access', 'language', 'image', 'params']))
+                ->from($this->db->quoteName('#__joomcck_categories'))
+                ->where($this->db->quoteName('app_id') . ' = :app')
+                ->order($this->db->quoteName('ordering') . ', ' . $this->db->quoteName('id'))
+                ->bind(':app', $appId, ParameterType::INTEGER);
+
+            $this->trees[$appId] = new CategoryTree(array_map(static fn (object $row) => new Category(
+                (int) $row->id,
+                (int) $row->app_id,
+                (int) $row->parent_id,
+                (string) $row->title,
+                (string) $row->alias,
+                (int) $row->state,
+                (int) $row->access,
+                (string) $row->language,
+                (string) $row->image,
+                (string) $row->params
+            ), $this->db->setQuery($query)->loadObjectList() ?: []));
+        }
+
+        return $this->trees[$appId];
+    }
+
+    /** A category when only its number is known. */
+    public function category(int $id): ?Category
+    {
+        foreach ($this->trees as $tree) {
+            if (($category = $tree->get($id)) !== null) {
+                return $category;
+            }
+        }
+
+        $row = $id > 0 ? $this->row('#__joomcck_categories', $id) : null;
+
+        return $row === null ? null : $this->categories((int) $row->app_id)->get($id);
+    }
+
+    /**
+     * What a page about categories needs in addition.
+     *
+     * @param int[] $ids
+     *
+     * @return array<int, object> Id => row with "description" and "metadesc"
+     */
+    public function categoryTexts(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->db->setQuery(
+            $this->db->createQuery()
+                ->select($this->db->quoteName(['id', 'description', 'metadesc']))
+                ->from($this->db->quoteName('#__joomcck_categories'))
+                ->where($this->db->quoteName('id') . ' IN (' . implode(',', array_map('intval', $ids)) . ')')
+        )->loadObjectList('id') ?: [];
+    }
+
     /** Forget what was read, after the structure changed. */
     public function reset(): void
     {
-        $this->apps = $this->types = $this->fields = [];
+        $this->apps = $this->types = $this->fields = $this->trees = [];
     }
 
     /** @return int[] */

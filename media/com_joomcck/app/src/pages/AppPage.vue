@@ -37,6 +37,7 @@ async function save(values: Record<string, unknown>): Promise<void> {
 
 <template>
   <PageHead :title="data?.title || t('NEW_APP')" back="/apps" :back-label="t('APPS')">
+    <RouterLink v-if="id !== '0'" :to="`/apps/${id}/categories`" class="jcck-btn">{{ t('CATEGORIES') }}</RouterLink>
     <button v-if="id !== '0'" type="button" class="jcck-btn" :title="t('SAVE_FIRST')" @click="exportApp">{{ t('EXPORT') }}</button>
   </PageHead>
   <p v-if="error || problem" role="alert" class="jcck-alert">{{ error || problem }}</p>

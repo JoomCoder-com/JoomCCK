@@ -16,6 +16,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
@@ -68,12 +69,22 @@ return new class () implements ServiceProviderInterface {
             )
         );
         $container->share(
+            CategoryChoice::class,
+            static fn (Container $c) => new CategoryChoice(
+                $c->get(DatabaseInterface::class),
+                $c->get(StructureRepository::class),
+                $c->get(Policy::class)
+            )
+        );
+
+        $container->share(
             RecordFormBuilder::class,
             static fn (Container $c) => new RecordFormBuilder(
                 $c->get(FormFactoryInterface::class),
                 $c->get(StructureRepository::class),
                 $c->get(FieldRegistry::class),
-                $c->get(Policy::class)
+                $c->get(Policy::class),
+                $c->get(CategoryChoice::class)
             )
         );
         $container->share(
@@ -84,6 +95,7 @@ return new class () implements ServiceProviderInterface {
                 $c->get(StructureRepository::class),
                 $c->get(FieldRegistry::class),
                 $c->get(RecordFormBuilder::class),
+                $c->get(CategoryChoice::class),
                 $c->get(Policy::class)
             )
         );

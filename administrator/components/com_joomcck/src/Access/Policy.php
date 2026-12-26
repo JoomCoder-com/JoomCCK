@@ -10,6 +10,8 @@ namespace JoomCoder\Component\Joomcck\Administrator\Access;
 
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
+use JoomCoder\Component\Joomcck\Administrator\Structure\CategoryTree;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
@@ -25,8 +27,12 @@ final class Policy
 {
     private const ASSET = 'com_joomcck';
 
+    /** @var \WeakMap<CategoryTree, array<string, CategoryTree>> The open part of a tree, per kind of person */
+    private \WeakMap $viewable;
+
     public function __construct(private readonly StructureRepository $structure)
     {
+        $this->viewable = new \WeakMap();
     }
 
     public function can(
@@ -100,6 +106,28 @@ final class Policy
     {
         return $this->canViewField($user, $field)
             && $this->inLevel($user, $isNew ? $field->accessSubmit : $field->accessEdit);
+    }
+
+    /** The categories of an App this person can open. One below a closed category is closed too. */
+    public function viewableCategories(User $user, AppDefinition $app): CategoryTree
+    {
+        $tree    = $this->structure->categories($app->id);
+        $builder = $this->can($user, Ability::ManageStructure);
+        $levels  = $user->authorise('core.admin') ? null : $this->levels($user);
+        $person  = $builder ? 'builder' : ($levels === null ? 'all' : implode(',', $levels));
+
+        // A page asks for this many times. A changed structure is another tree, so nothing old is used.
+        $known = $this->viewable[$tree] ?? [];
+
+        if (!isset($known[$person])) {
+            $known[$person] = $tree->only(
+                static fn (Category $category) => $builder
+                    || ($category->state === 1 && ($levels === null || \in_array($category->access, $levels, true)))
+            );
+            $this->viewable[$tree] = $known;
+        }
+
+        return $known[$person];
     }
 
     public function inLevel(User $user, int $level): bool

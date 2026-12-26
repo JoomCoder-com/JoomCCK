@@ -13,6 +13,7 @@ use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Packages\AppPackage;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
@@ -32,7 +33,7 @@ final class BlueprintActions extends Actions
 
     private const FIELD_FLAGS = ['required', 'state', 'show_list', 'show_record', 'searchable', 'filterable', 'sortable'];
 
-    private const LEVELS = ['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'default_access'];
+    private const LEVELS = ['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'category_access', 'default_access'];
 
     /** @var array<int, string>|null View level id => title */
     private ?array $levels = null;
@@ -84,7 +85,7 @@ final class BlueprintActions extends Actions
                 'title'       => $type->title,
                 'alias'       => $type->alias,
                 'description' => $type->description,
-                'params'      => $this->namedLevels($type->params->toArray()),
+                'params'      => $this->namedLevels(['categories_list' => $this->paths($app, $type->params)] + $type->params->toArray()),
                 'fields'      => array_map(fn (FieldDefinition $field) => $this->namedLevels([
                     'type'        => $field->fieldType,
                     'name'        => $field->name,
@@ -106,15 +107,48 @@ final class BlueprintActions extends Actions
         }
 
         return array_filter(['joomcck' => self::FORMAT, 'package' => $app->package]) + [
-            'app'   => $this->namedLevels([
+            'app'        => $this->namedLevels([
                 'title'       => $app->title,
                 'alias'       => $app->alias,
                 'description' => $app->description,
                 'access'      => $app->access,
                 'params'      => $app->params->toArray(),
             ]),
-            'types' => $types,
+            'types'      => $types,
+            'categories' => $this->categories($app),
         ];
+    }
+
+    /** The categories below one of them, each with its own, and without what only exists on this site. */
+    private function categories(AppDefinition $app, int $parentId = 0): array
+    {
+        $children = $this->structure()->categories($app->id)->children($parentId);
+        $texts    = $this->structure()->categoryTexts(array_column($children, 'id'));
+
+        return array_map(fn (Category $category) => $this->namedLevels([
+            'title'       => $category->title,
+            'alias'       => $category->alias,
+            'description' => (string) $texts[$category->id]->description,
+            'metadesc'    => (string) $texts[$category->id]->metadesc,
+            'state'       => $category->state,
+            'access'      => $category->access,
+            'language'    => $category->language,
+            'picture'     => (int) ($category->image !== ''),
+            'params'      => ['types' => array_values(array_filter(array_map(
+                fn (mixed $id) => $this->structure()->type((int) $id)?->alias,
+                (array) $category->setting('types', [])
+            )))] + $category->settings(),
+            'children'    => $this->categories($app, $category->id),
+        ]), $children);
+    }
+
+    /** @return string[] The categories a type names, as "news/tips"; those of other Apps are not in the file */
+    private function paths(AppDefinition $app, Registry $type): array
+    {
+        $tree = $this->structure()->categories($app->id);
+        $ids  = array_filter(array_map('intval', (array) $type->get('categories_list', [])), static fn (int $id) => $tree->get($id) !== null);
+
+        return array_values(array_map($tree->path(...), $ids));
     }
 
     /**
@@ -148,25 +182,78 @@ final class BlueprintActions extends Actions
             $this->notes = $notes;
             $typeIds = array_map(fn (array $type) => $this->buildType($type, $user), array_values($types));
             $app     = $this->knownStyle($this->ownLevels($blueprint['app']), $package);
+            $created = $apps->write(['values' => ['types' => $typeIds] + $app + ['state' => 1]], $user, $package);
+            $this->buildCategories($created['id'], array_filter((array) ($blueprint['categories'] ?? []), 'is_array'), $types, $typeIds, $user);
 
-            return $apps->write(['values' => ['types' => $typeIds] + $app + ['state' => 1]], $user, $package);
+            return $created;
         });
         $apps->finish($created['id']);
 
         return $created + ['notes' => array_values(array_unique($this->notes))];
     }
 
+    /**
+     * @param array[] $categories
+     * @param array[] $types      As they are in the file
+     * @param int[]   $typeIds    The types made from them, in the same order
+     */
+    private function buildCategories(int $appId, array $categories, array $types, array $typeIds, User $user): void
+    {
+        $this->structure()->reset();
+        $byAlias = [];
+
+        foreach (array_values($types) as $position => $type) {
+            if (\is_string($type['alias'] ?? null)) {
+                $byAlias[$type['alias']] = $typeIds[$position];
+            }
+        }
+
+        $made = (new CategoryActions($this->container))->build($appId, $this->knownLevels($categories), $byAlias, $user);
+
+        // The types were made first, so what they say about categories comes now.
+        foreach (array_values($types) as $position => $type) {
+            $paths = \is_array($type['params'] ?? null) ? (array) ($type['params']['categories_list'] ?? []) : [];
+            $ids   = array_values(array_intersect_key($made, array_flip(array_filter($paths, 'is_string'))));
+
+            if ($ids !== []) {
+                $params = new Registry($this->structure()->type($typeIds[$position])->params->toArray());
+                $params->set('categories_list', $ids);
+                $row = (object) ['id' => $typeIds[$position], 'params' => (string) $params];
+                $this->db->updateObject('#__joomcck_types', $row, 'id');
+            }
+        }
+
+        $this->structure()->reset();
+    }
+
+    /** @param array[] $categories @return array[] */
+    private function knownLevels(array $categories): array
+    {
+        return array_map(function (array $category): array {
+            if ((int) ($category['picture'] ?? 0) === 1) {
+                $this->notes[] = Text::_('COM_JOOMCCK_IMPORT_CATEGORY_PICTURES');
+            }
+
+            $children = array_filter((array) ($category['children'] ?? []), 'is_array');
+
+            return ['children' => $this->knownLevels($children)] + $this->ownLevels(array_diff_key($category, ['image' => 0]));
+        }, $categories);
+    }
+
     /** A list style of a template or package this site does not have is replaced by the standard one. */
     private function knownStyle(array $app, string $package): array
     {
         $app['params'] = \is_array($app['params'] ?? null) ? $app['params'] : [];
-        $style         = $app['params']['list_layout'] ?? null;
-        $styles        = $this->container->get(LayoutRenderer::class)
-            ->styles(new AppDefinition(0, '', '', '', 1, 1, new Registry(), [], $package));
+        $preview       = new AppDefinition(0, '', '', '', 1, 1, new Registry(), [], $package);
 
-        if ($style !== null && !(\is_string($style) && isset($styles[$style]))) {
-            $this->notes[] = Text::sprintf('COM_JOOMCCK_IMPORT_UNKNOWN_STYLE', \is_string($style) ? $style : '?');
-            unset($app['params']['list_layout']);
+        foreach (['list_layout' => 'list', 'category_layout' => 'categories'] as $setting => $kind) {
+            $style = $app['params'][$setting] ?? null;
+            $known = $this->container->get(LayoutRenderer::class)->styles($preview, $kind) + ($kind === 'categories' ? ['none' => []] : []);
+
+            if ($style !== null && !(\is_string($style) && isset($known[$style]))) {
+                $this->notes[] = Text::sprintf('COM_JOOMCCK_IMPORT_UNKNOWN_STYLE', \is_string($style) ? $style : '?');
+                unset($app['params'][$setting]);
+            }
         }
 
         return $app;
@@ -174,7 +261,7 @@ final class BlueprintActions extends Actions
 
     private function buildType(array $type, User $user): int
     {
-        $params = $this->ownLevels(\is_array($type['params'] ?? null) ? $type['params'] : []);
+        $params = $this->ownLevels(array_diff_key(\is_array($type['params'] ?? null) ? $type['params'] : [], ['categories_list' => 0]));
         $typeId = (new TypeActions($this->container))->save([
             'values' => ['state' => $params['state'] ?? 1, 'params' => array_diff_key($params, ['state' => 0])] + $type,
         ], $user)['id'];

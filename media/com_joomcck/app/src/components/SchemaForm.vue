@@ -53,7 +53,7 @@ async function submit(): Promise<void> {
       <h3 class="jcck-panel-title">{{ set.label }}</h3>
       <div class="jcck:grid jcck:gap-4 jcck:md:grid-cols-2">
         <div v-for="field in set.fields" v-show="isShown(field.showon, values)" :key="field.path" :class="{ 'jcck:md:col-span-2': field.type === 'textarea' || field.type === 'html' }">
-          <label v-if="!field.toggle" :for="`${uid}-${field.path}`" class="jcck-label">
+          <label v-if="!field.toggle" :for="field.inputId ?? `${uid}-${field.path}`" class="jcck-label">
             {{ field.label }}<span v-if="field.required" aria-hidden="true" class="jcck:text-rose-600"> *</span>
           </label>
 
@@ -66,7 +66,7 @@ async function submit(): Promise<void> {
             <span class="jcck:text-sm jcck:font-medium">{{ field.label }}</span>
           </label>
 
-          <div v-else-if="field.type === 'select' && field.multiple" class="jcck:flex jcck:flex-wrap jcck:gap-x-5 jcck:gap-y-2" role="group" :aria-label="field.label">
+          <div v-else-if="field.type === 'select' && field.multiple" class="jcck:flex jcck:gap-x-5 jcck:gap-y-2" :class="(field.options?.length ?? 0) > 12 ? 'jcck:max-h-72 jcck:flex-col jcck:overflow-y-auto' : 'jcck:flex-wrap'" role="group" :aria-label="field.label">
             <label v-for="option in field.options" :key="option.value" class="jcck:flex jcck:items-center jcck:gap-2 jcck:text-sm">
               <input v-model="values[field.path]" type="checkbox" :value="option.value"> {{ option.label }}
             </label>

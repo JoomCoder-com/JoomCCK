@@ -100,6 +100,6 @@ final class SchemaBuilder
             return $text + ['type' => $type, 'rows' => (int) $field->getAttribute('rows', 3)];
         }
 
-        return $text + ['type' => 'html', 'html' => $field->input];
+        return $text + ['type' => 'html', 'html' => $field->input, 'inputId' => $field->id];
     }
 }

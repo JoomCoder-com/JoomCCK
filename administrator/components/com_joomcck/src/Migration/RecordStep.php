@@ -28,6 +28,9 @@ final class RecordStep implements Step
     /** @var array<int, int[]> App id => the types it has */
     private array $apps = [];
 
+    /** @var array<int, int> Category id => its App */
+    private array $categories = [];
+
     public function __construct(
         private readonly DatabaseInterface $db,
         private readonly Version6 $source,
@@ -57,10 +60,13 @@ final class RecordStep implements Step
         // Read again for every piece: a try that was rolled back must not leave settings behind.
         $this->loadFields();
 
-        $rows = $values = $perField = [];
+        $rows  = $values = $perField = $links = [];
+        $known = $this->source->categoriesOf(array_column($records, 'id'));
 
         foreach ($records as $record) {
-            $rows[] = $this->record($record);
+            $row    = $this->record($record);
+            $rows[] = $row;
+            array_push($links, ...$this->categories($record, $row, $known[(int) $record->id] ?? []));
             $stored = json_decode((string) $record->fields, true);
 
             if (!\is_array($stored)) {
@@ -96,9 +102,40 @@ final class RecordStep implements Step
 
         $this->insert('#__joomcck_records', $rows);
         $this->insert('#__joomcck_values', $values);
+        $this->insert('#__joomcck_record_categories', $links);
         $this->widenSettings($perField);
 
         return ['lastId' => (int) end($records)->id, 'done' => \count($records)];
+    }
+
+    /**
+     * @param object[] $known The links in version 6
+     *
+     * @return object[] The links of the new record
+     */
+    private function categories(object $old, object $row, array $known): array
+    {
+        $links = $lost = [];
+
+        foreach ($known as $link) {
+            $id = (int) $link->catid;
+
+            if (($this->categories[$id] ?? 0) === $row->app_id) {
+                $links[$id] ??= (object) ['record_id' => $row->id, 'category_id' => $id, 'ordering' => \count($links)];
+            } else {
+                $lost[] = $link;
+            }
+        }
+
+        $had = !\in_array(trim((string) ($old->categories ?? '')), ['', '[]', '{}', 'null'], true);
+
+        // It was hidden together with a category that is gone. Without any category everybody would see it now.
+        if ($had && $links === [] && $row->state === 1 && !array_filter($lost, static fn (object $link) => (int) $link->published === 1 && (int) $link->access === 1)) {
+            $row->state = 0;
+            $this->notes->add('hidden', '', '#' . $row->id);
+        }
+
+        return array_values($links);
     }
 
     private function record(object $old): object
@@ -133,7 +170,7 @@ final class RecordStep implements Step
             },
             'featured'     => (int) ((int) $old->featured === 1),
             'access'       => max(0, (int) $old->access),
-            'language'     => preg_match('/^[a-z]{2,3}-[A-Z]{2}$/', (string) $old->langs) ? $old->langs : '*',
+            'language'     => Version6::language($old->langs),
             'created'      => $created,
             'created_by'   => max(0, (int) $old->user_id),
             'modified'     => Version6::date($old->mtime) ?? $created,
@@ -170,6 +207,9 @@ final class RecordStep implements Step
             }
         }
 
+        $this->categories = array_map('intval', $this->db->setQuery(
+            $this->db->createQuery()->select($this->db->quoteName(['id', 'app_id']))->from($this->db->quoteName('#__joomcck_categories'))
+        )->loadAssocList('id', 'app_id') ?: []);
         $this->apps = [];
 
         foreach ($this->db->setQuery(

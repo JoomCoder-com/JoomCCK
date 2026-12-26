@@ -59,6 +59,27 @@
   .com-joomcck .jcck-cards[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .com-joomcck .jcck-cards[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.com-joomcck .jcck-index { @apply jcck:mb-6; }
+.com-joomcck .jcck-unseen { @apply jcck:sr-only; }
+.com-joomcck .jcck-index-title { @apply jcck:mt-0 jcck:mb-3 jcck:text-xl; }
+.com-joomcck .jcck-categories { @apply jcck:m-0 jcck:grid jcck:list-none jcck:p-0; gap: var(--jcck-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.com-joomcck .jcck-categories[data-columns="1"] { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) {
+  .com-joomcck .jcck-categories[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .com-joomcck .jcck-categories[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .com-joomcck .jcck-categories[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.com-joomcck .jcck-categories-boxes > .jcck-category { @apply jcck:border jcck:border-solid jcck:p-4; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-categories-boxes > .jcck-current { border-color: var(--jcck-accent); }
+.com-joomcck .jcck-category-title { @apply jcck:m-0 jcck:text-lg; overflow-wrap: anywhere; }
+.com-joomcck .jcck-category-count { @apply jcck:text-sm jcck:font-normal; color: var(--jcck-muted); }
+.com-joomcck .jcck-category-image { @apply jcck:mb-3 jcck:block jcck:h-auto jcck:max-w-full; border-radius: calc(var(--jcck-radius) / 2); }
+.com-joomcck .jcck-category-picture { @apply jcck:mt-3 jcck:block jcck:h-auto jcck:max-w-full; border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-category-text { @apply jcck:mt-1 jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-subcategories { @apply jcck:mt-2 jcck:mb-0 jcck:grid jcck:list-none jcck:gap-1 jcck:p-0 jcck:text-sm; }
+.com-joomcck .jcck-subcategories .jcck-subcategories { @apply jcck:mt-1 jcck:ps-4; }
+.com-joomcck .jcck-current > a, .com-joomcck .jcck-current > .jcck-category-title > a { font-weight: 700; }
+.com-joomcck .jcck-record-categories { @apply jcck:mt-0 jcck:mb-3 jcck:flex jcck:list-none jcck:flex-wrap jcck:gap-x-3 jcck:gap-y-1 jcck:p-0 jcck:text-sm; }
 .com-joomcck .jcck-number { white-space: nowrap; }
 .com-joomcck .jcck-rows { @apply jcck:grid; gap: calc(var(--jcck-gap) * 0.6); }
 .com-joomcck .jcck-card { @apply jcck:border jcck:border-solid jcck:p-5; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); }

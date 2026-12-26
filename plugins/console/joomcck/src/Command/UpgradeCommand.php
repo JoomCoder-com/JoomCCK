@@ -99,8 +99,9 @@ final class UpgradeCommand extends AbstractCommand
 
         $preview = $migrator->preview();
         $io->writeln(sprintf(
-            '%d Apps, %d content types, %d fields, %d records',
+            '%d Apps, %d categories, %d content types, %d fields, %d records',
             $preview['apps'],
+            $preview['categories'],
             $preview['types'],
             $preview['fields'],
             $preview['records']

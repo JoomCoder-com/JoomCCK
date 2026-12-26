@@ -17,9 +17,10 @@ use Joomla\CMS\Language\Text;
 $edit  = $ui->editUrl($record);
 $trash = $ui->canTrash($record);
 $state = $ui->stateText($record);
+$main  = $ui->categoriesOf($record)[0] ?? null;
 ?>
 <article class="com-joomcck jcck-page jcck-record jcck-app-<?php echo $this->escape($app->alias); ?>">
-    <p class="jcck-back"><a href="<?php echo $this->escape($ui->url()); ?>">&larr; <?php echo $this->escape($app->title); ?></a></p>
+    <p class="jcck-back"><a href="<?php echo $this->escape($main ? $ui->categoryUrl($main) : $ui->url()); ?>">&larr; <?php echo $this->escape($main->title ?? $app->title); ?></a></p>
     <header class="jcck-header">
         <h1 class="jcck-title"><?php echo $this->escape($record->title); ?></h1>
         <?php if ($edit !== '' || $trash) : ?>
@@ -45,6 +46,7 @@ $state = $ui->stateText($record);
     <?php if ($state !== '') : ?>
         <p class="jcck-badge jcck-badge-warning"><?php echo $this->escape($state); ?></p>
     <?php endif; ?>
+    <?php echo $ui->render('record.categories', ['record' => $record, 'place' => 'record']); ?>
     <?php echo $ui->render('record.fields', ['record' => $record, 'place' => 'record']); ?>
     <?php if ($kept = $ui->kept($record)) : ?>
         <details class="jcck-kept">

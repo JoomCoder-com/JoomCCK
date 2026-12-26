@@ -17,6 +17,7 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Form\FormFactoryInterface;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
 
 \defined('_JEXEC') or die;
@@ -28,11 +29,13 @@ final class RecordFormBuilder
         private readonly FormFactoryInterface $forms,
         private readonly StructureRepository $structure,
         private readonly FieldRegistry $registry,
-        private readonly Policy $policy
+        private readonly Policy $policy,
+        private readonly CategoryChoice $categories
     ) {
     }
 
-    public function build(AppDefinition $app, TypeDefinition $type, ?Record $record, User $user): Form
+    /** @param int $categoryId The category a new record was started from */
+    public function build(AppDefinition $app, TypeDefinition $type, ?Record $record, User $user, int $categoryId = 0): Form
     {
         $form = $this->forms->createForm('com_joomcck.record', ['control' => 'jform']);
         $form->loadFile(JPATH_ADMINISTRATOR . '/components/com_joomcck/forms/record.xml');
@@ -61,6 +64,8 @@ final class RecordFormBuilder
             ];
         }
 
+        $data['categories'] = $this->addCategories($form, $app, $type, $record, $user, $categoryId);
+
         $xml  = new \SimpleXMLElement('<form><fields name="fields"><fieldset name="content"/></fields></form>');
         $node = $xml->fields->fieldset;
 
@@ -81,6 +86,65 @@ final class RecordFormBuilder
         $form->bind($data);
 
         return $form;
+    }
+
+    /** @return int|string|int[] What is chosen at the start: '' for nothing */
+    private function addCategories(Form $form, AppDefinition $app, TypeDefinition $type, ?Record $record, User $user, int $categoryId): int|string|array
+    {
+        $open   = $this->categories->open($app, $type, $user);
+        $chosen = $record->categoryIds ?? array_values(array_intersect([$categoryId], array_keys($open)));
+
+        if (!$this->categories->isAsked($app, $type, $user)) {
+            if ($record === null && $open !== []) {
+                $form->load('<form><fieldset name="categories"><field name="categories" type="hidden" filter="integer" /></fieldset></form>');
+            }
+
+            return $chosen[0] ?? '';
+        }
+
+        $tree     = $this->policy->viewableCategories($user, $app);
+        $most     = $this->categories->most($type);
+        $many     = $most !== 1 || \count($chosen) > 1;
+        $required = $open !== [] && $this->categories->isRequired($type);
+        $showAll  = (int) $type->params->get('categories_closed', 0) === 1;
+        $choices  = [];
+
+        // A closed category that has open ones below it is shown too: without it nobody knows where they belong.
+        foreach (array_keys($open + array_fill_keys($chosen, true)) as $id) {
+            foreach ($tree->trail($id) as $category) {
+                $choices[$category->id] = isset($open[$category->id]) || \in_array($category->id, $chosen, true);
+            }
+        }
+
+        if ($choices === [] && !$showAll) {
+            return [];
+        }
+
+        $xml  = new \SimpleXMLElement('<form><fieldset name="categories"/></form>');
+        $node = $xml->fieldset->addChild('field');
+        $this->addNode($node, [
+            'name'        => 'categories',
+            'type'        => 'list',
+            'label'       => $many ? 'COM_JOOMCCK_CATEGORIES' : 'JCATEGORY',
+            'description' => $many && $most > 0 ? Text::plural('COM_JOOMCCK_CATEGORIES_MAX', $most) : '',
+            'layout'      => 'joomla.form.field.list-fancy-select',
+        ] + ($many ? ['multiple' => 'true'] : []) + ($required ? ['required' => 'true'] : []), $many ? [] : ['' => Text::_('JOPTION_SELECT_CATEGORY')]);
+
+        foreach ($tree->all() as $id => $category) {
+            if (isset($choices[$id]) || $showAll) {
+                $option    = $node->addChild('option');
+                $option[0] = str_repeat('- ', $tree->level($id)) . $category->title;
+                $option->addAttribute('value', (string) $id);
+
+                if (!($choices[$id] ?? false)) {
+                    $option->addAttribute('disabled', 'true');
+                }
+            }
+        }
+
+        $form->load($xml);
+
+        return $many ? $chosen : ($chosen[0] ?? '');
     }
 
     /**

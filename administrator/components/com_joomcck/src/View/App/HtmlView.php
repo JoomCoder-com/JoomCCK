@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\View\App;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Form\FormFactoryInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Session\Session;
@@ -40,7 +41,19 @@ class HtmlView extends BaseHtmlView
             ->getRegistry()->addExtensionRegistryFile('com_joomcck');
         $this->getDocument()->getWebAssetManager()->usePreset('com_joomcck.app');
 
+        if ($this->boot['structure']) {
+            $this->loadPicker();
+        }
+
         parent::display($tpl);
+    }
+
+    /** The app gets the picture field of Joomla as HTML later; its scripts and texts have to be on the page before that. */
+    private function loadPicker(): void
+    {
+        $form = Factory::getContainer()->get(FormFactoryInterface::class)->createForm('com_joomcck.category');
+        $form->loadFile(JPATH_ADMINISTRATOR . '/components/com_joomcck/forms/category.xml');
+        $form->getInput('image');
     }
 
     /** Each client talks to its own API: a site page never calls the backend. */

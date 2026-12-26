@@ -19,6 +19,8 @@ export function start(): void {
       { path: '/apps', component: () => import('./pages/AppsPage.vue') },
       { path: '/apps/new', component: () => import('./pages/NewAppPage.vue'), ...structure },
       { path: '/apps/:id(\\d+)', component: () => import('./pages/AppPage.vue'), props: true, ...structure },
+      { path: '/apps/:id(\\d+)/categories', component: () => import('./pages/CategoriesPage.vue'), props: true, ...structure },
+      { path: '/apps/:id(\\d+)/categories/:categoryId(\\d+)', component: () => import('./pages/CategoryPage.vue'), props: true, ...structure },
       { path: '/apps/:id(\\d+)/records', component: () => import('./pages/RecordsPage.vue'), props: true },
       { path: '/types', component: () => import('./pages/TypesPage.vue'), ...structure },
       { path: '/types/:id(\\d+)', component: () => import('./pages/TypePage.vue'), props: true, ...structure },

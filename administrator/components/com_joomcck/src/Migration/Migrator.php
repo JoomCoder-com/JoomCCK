@@ -26,7 +26,7 @@ use Joomla\Registry\Registry;
 final class Migrator
 {
     /** Old table => new table. In the new tables an id that exists in both would be somebody else's data. */
-    private const COPIES = ['record' => 'records', 'fields' => 'fields', 'types' => 'types', 'sections' => 'apps'];
+    private const COPIES = ['record' => 'records', 'fields' => 'fields', 'types' => 'types', 'sections' => 'apps', 'categories' => 'categories'];
 
     private readonly Version6 $source;
 
@@ -49,6 +49,7 @@ final class Migrator
         $this->steps     = [
             'structure'   => new StructureStep($db, $this->source, $this->converter, $this->notes),
             'permissions' => new PermissionStep($db, $mvc, $this->source, $this->notes),
+            'categories'  => new CategoryStep($db, $this->source, $this->notes),
             'records'     => new RecordStep($db, $this->source, $this->converter, $this->notes),
             'menu'        => new MenuStep($db, $this->source, $this->notes),
         ];
@@ -82,12 +83,17 @@ final class Migrator
         $found = [];
 
         foreach (self::COPIES as $old => $new) {
-            $found[$new] = (int) $this->db->setQuery(
-                $this->db->createQuery()
-                    ->select('COUNT(*)')
-                    ->from($this->db->quoteName('#__joomcck_' . $new, 'n'))
-                    ->join('INNER', $this->db->quoteName('#__js_res_' . $old, 'o'), $this->db->quoteName('o.id') . ' = ' . $this->db->quoteName('n.id'))
-            )->loadResult();
+            $query = $this->db->createQuery()
+                ->select('COUNT(*)')
+                ->from($this->db->quoteName('#__joomcck_' . $new, 'n'))
+                ->join('INNER', $this->db->quoteName('#__js_res_' . $old, 'o'), $this->db->quoteName('o.id') . ' = ' . $this->db->quoteName('n.id'));
+
+            // The root of the old tree is not copied.
+            if ($old === 'categories') {
+                $query->where($this->db->quoteName('o.section_id') . ' > 0');
+            }
+
+            $found[$new] = (int) $this->db->setQuery($query)->loadResult();
         }
 
         return array_filter($found);
@@ -110,6 +116,7 @@ final class Migrator
 
         return [
             'apps'       => $this->source->count('sections'),
+            'categories' => \count($this->source->categories()),
             'types'      => $this->source->count('types'),
             'fields'     => $this->source->count('fields'),
             'records'    => $this->source->count('record'),
@@ -179,18 +186,23 @@ final class Migrator
                 }
             }
 
-            $this->db->setQuery(
-                'DELETE v FROM ' . $this->db->quoteName('#__joomcck_values', 'v')
-                . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_records', 'r') . ' ON r.id = v.record_id'
-                . ' WHERE r.app_id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_sections') . ')'
-                . ' OR r.id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_record') . ')'
-            )->execute();
+            foreach (['values', 'record_categories'] as $table) {
+                $this->db->setQuery(
+                    'DELETE v FROM ' . $this->db->quoteName('#__joomcck_' . $table, 'v')
+                    . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_records', 'r') . ' ON r.id = v.record_id'
+                    . ' WHERE r.app_id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_sections') . ')'
+                    . ' OR r.id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_record') . ')'
+                )->execute();
+            }
+
+            $this->remove('categories', 'app_id', 'sections');
             $this->remove('records', 'app_id', 'sections');
             $this->remove('fields', 'type_id', 'types');
             $this->remove('app_types', 'app_id', 'sections');
             $this->remove('app_types', 'type_id', 'types');
 
-            foreach (self::COPIES as $old => $new) {
+            // Categories are gone with their App: by number, one that was made here could be the old root.
+            foreach (array_diff(self::COPIES, ['categories']) as $old => $new) {
                 $this->remove($new, 'id', $old);
             }
 

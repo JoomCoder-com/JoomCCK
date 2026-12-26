@@ -31,7 +31,7 @@ use Joomla\Registry\Registry;
 abstract class Actions
 {
     /** Fields that hold one plain value; a list sent for one of them is refused. */
-    private const PLAIN = ['text', 'textarea', 'number', 'email', 'url', 'list', 'radio', 'accesslevel'];
+    private const PLAIN = ['text', 'textarea', 'number', 'email', 'url', 'list', 'radio', 'accesslevel', 'media', 'contentlanguage'];
 
     protected readonly DatabaseInterface $db;
 
@@ -103,7 +103,7 @@ abstract class Actions
     {
         $policy = $this->container->get(Policy::class);
 
-        foreach (['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'default_access'] as $name) {
+        foreach (['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'category_access', 'default_access'] as $name) {
             $before = isset($old[$name]) ? (int) $old[$name] : null;
             $after  = isset($new[$name]) ? (int) $new[$name] : $before;
 
@@ -114,6 +114,37 @@ abstract class Actions
             // Level 0 is "nobody": closing something gives no access away.
             if (($after !== 0 && !$policy->inLevel($user, $after)) || ($before !== null && !$policy->inLevel($user, $before))) {
                 throw new ApiError(403, Text::_('COM_JOOMCCK_ERROR_LEVEL'));
+            }
+        }
+    }
+
+    protected function addOption(\SimpleXMLElement $field, string $value, string $label): void
+    {
+        $option    = $field->addChild('option');
+        $option[0] = $label;
+        $option->addAttribute('value', $value);
+    }
+
+    /**
+     * The orders a list can have: those of every record, and the sortable fields of these types.
+     *
+     * @param int[] $typeIds
+     */
+    protected function addSorts(\SimpleXMLElement $sort, array $typeIds): void
+    {
+        foreach (['newest', 'oldest', 'title'] as $name) {
+            $this->addOption($sort, $name, Text::_('COM_JOOMCCK_SORT_' . strtoupper($name)));
+        }
+
+        $known = [];
+
+        foreach ($typeIds as $typeId) {
+            foreach ($this->structure()->fieldsOf($typeId) as $field) {
+                if ($field->sortable && $field->state === 1 && !isset($known[$field->name])) {
+                    $known[$field->name] = true;
+                    $this->addOption($sort, $field->name . '.asc', Text::sprintf('COM_JOOMCCK_SORT_ASC', $field->label));
+                    $this->addOption($sort, $field->name . '.desc', Text::sprintf('COM_JOOMCCK_SORT_DESC', $field->label));
+                }
             }
         }
     }

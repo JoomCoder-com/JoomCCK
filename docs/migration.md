@@ -26,19 +26,20 @@ Taking it back also removes what was added in version 7 to the Apps and content 
 | Section | App, with the same number. An offline section becomes an unpublished App |
 | Content type | Content type, with the same number |
 | Field | Field, with the same number. See the list below |
-| Record | Record, with the same number, dates, author, hits, version and view level |
+| Category | Category, with the same number, address, picture and settings. Two with the same address next to each other: the second gets a number behind it |
+| Record | Record, with the same number, dates, author, hits, version, view level and categories. The first category is the main one |
 | Archived / hidden record | Archived / unpublished |
 | Date of creation in the future | "Publish from" date |
 | Expiry date | "Publish until" date |
 | "Who can moderate" and "Who can edit" of a type | Joomla permissions of the App |
 | Moderators by name | A note: put them into a user group |
 | Menu items | The same menu items with new links |
-| Old addresses (`items/34-blog`, `item/72-news/253-title`) | Lead to the new address (301) |
+| Old addresses (`items/34-blog`, `category-items/34-blog/news/72-tips`, `item/72-news/253-title`) | Lead to the new address (301). That of a category visitors can't see leads to the App |
 
 When two old settings do not fit into one new setting, **the stricter one wins**. Nobody can see or do more than
-before. Groups that Joomla would allow more than version 6 did are denied in that App, with a note.
+before. A record that version 6 hid together with its category becomes unpublished when that category is gone. Groups that Joomla would allow more than version 6 did are denied in that App, with a note.
 
-Not copied yet: categories, comments, ratings, tags, bookmarks, followers, versions of records, sales, files of
+Not copied yet: comments, ratings, tags, bookmarks, followers, versions of records, sales, files of
 custom templates. Their old tables are not touched, and the steps are added together with each feature.
 
 ## Fields

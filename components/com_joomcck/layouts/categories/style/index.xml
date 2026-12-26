@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form label="COM_JOOMCCK_INDEX_LAYOUT">
+	<field name="scope" type="list" label="COM_JOOMCCK_INDEX_SCOPE" default="below" validate="options"><option value="below">COM_JOOMCCK_INDEX_SCOPE_BELOW</option><option value="all">COM_JOOMCCK_INDEX_SCOPE_ALL</option></field>
+	<field name="columns" type="list" label="COM_JOOMCCK_INDEX_COLUMNS" default="0" filter="integer" validate="options"><option value="0">COM_JOOMCCK_COLUMNS_AUTO</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></field>
+	<field name="levels" type="list" label="COM_JOOMCCK_INDEX_LEVELS" default="1" filter="integer" validate="options"><option value="0">JNONE</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></field>
+	<field name="limit" type="number" label="COM_JOOMCCK_INDEX_LIMIT" description="COM_JOOMCCK_ZERO_ALL" default="5" min="0" max="1000" filter="integer" validate="number" />
+	<field name="sort" type="list" label="COM_JOOMCCK_INDEX_SORT" default="order" validate="options"><option value="order">COM_JOOMCCK_INDEX_SORT_ORDER</option><option value="title">COM_JOOMCCK_INDEX_SORT_TITLE</option></field>
+	<field name="counts" type="list" label="COM_JOOMCCK_INDEX_COUNTS" default="all" validate="options"><option value="none">COM_JOOMCCK_INDEX_COUNTS_NONE</option><option value="own">COM_JOOMCCK_INDEX_COUNTS_OWN</option><option value="all">COM_JOOMCCK_INDEX_COUNTS_ALL</option></field>
+	<field name="text" type="list" label="JGLOBAL_DESCRIPTION" default="short" validate="options"><option value="none">JHIDE</option><option value="short">COM_JOOMCCK_INDEX_TEXT_SHORT</option><option value="full">COM_JOOMCCK_INDEX_TEXT_FULL</option></field>
+	<field name="tag" type="list" label="COM_JOOMCCK_INDEX_TAG" default="h2" validate="options"><option value="h2">h2</option><option value="h3">h3</option><option value="h4">h4</option><option value="p">p</option></field>
+	<field name="image" type="radio" label="COM_JOOMCCK_INDEX_IMAGE" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+	<field name="boxes" type="radio" label="COM_JOOMCCK_INDEX_BOXES" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+	<field name="empty" type="radio" label="COM_JOOMCCK_INDEX_EMPTY" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+	<field name="title" type="radio" label="COM_JOOMCCK_INDEX_TITLE" default="0" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
+</form>

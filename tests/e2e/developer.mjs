@@ -1,5 +1,6 @@
 // The commands for developers: make a field and an App package, use them, and check custom code.
 import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { categoryApp } from '../lib/categories.mjs';
 import { folderOf, joomla, sql } from '../lib/cli.mjs';
 
 export default async function (w) {
@@ -89,6 +90,25 @@ export default async function (w) {
       if (id) await joomla(site, ['extension:remove', id], 'yes\n');
       rmSync(`${root}/plugins/${group}/${name}`, { recursive: true, force: true });
     }
+  }
+  // Joomla's language filter changes every address of the site, so this is here and not with the other categories.
+  const { ids, cat, added, save, record, listUrl } = await categoryApp(w, 'Tongues');
+  // French is not installed here, so the form does not offer it.
+  await sql(site, `update jc7_joomcck_categories set language='fr-FR' where id=${cat.flats}`);
+  await submit(ids, await w.person('member1'), record('Maison', cat.flats));
+  const shows = async () => {
+    const { text } = await guest.go(listUrl);
+    return ['>News<', '>Houses<', '>Flats<', `Maison ${stamp}`].map((word) => text.includes(word)).join();
+  };
+  const before = await shows();
+  await sql(site, "update jc7_extensions set enabled=1 where element='languagefilter' and folder='system'");
+  try {
+    const english = await save(cat.houses, { language: 'en-GB' });
+    const after = await shows();
+    check('on a site with more languages, categories of another one are not listed', added.status === 200 && english.status === 200 && before === 'true,true,true,true' && after === 'true,true,false,true', `${before} ${after} ${english.raw}`);
+    check('the language of a category is saved', await sql(site, `select language from jc7_joomcck_categories where id=${cat.houses}`) === 'en-GB');
+  } finally {
+    await sql(site, "update jc7_extensions set enabled=0 where element='languagefilter' and folder='system'");
   }
   const left = await sql(site, `select element from jc7_extensions where element like '%${stamp}%'`);
   check('the test plugins are removed again', left === '', left);

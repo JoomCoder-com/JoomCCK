@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Site\Controller;
 
+use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Site\Helper\RouteHelper;
 use Joomla\CMS\MVC\Controller\BaseController;
 
@@ -42,6 +43,21 @@ class DisplayController extends BaseController
         $component = $this->app->bootComponent('com_joomcck');
         $view      = $input->getCmd('view', 'records');
 
+        if (\in_array($view, ['records', 'category'], true)) {
+            $category = $component->structure()->category($input->getInt('cat_id', 0) ?: ($view === 'category' ? $input->getInt('id', 0) : 0));
+            $app      = $component->structure()->app($category->appId ?? ($input->getInt('app_id', 0) ?: $appId));
+            $user     = $this->app->getIdentity();
+
+            // The address of a category holds its name, so one that is closed leads to the App.
+            return match (true) {
+                $app === null => null,
+                $category !== null
+                    && $component->policy()->can($user, Ability::ViewApp, $app)
+                    && $component->policy()->viewableCategories($user, $app)->get($category->id) !== null => RouteHelper::category($category, $app),
+                default => RouteHelper::records($app),
+            };
+        }
+
         if ($input->getInt('id', 0) > 0) {
             // Only for people who may see it: the address holds the title.
             $record = $component->finder()->find($input->getInt('id', 0), $this->app->getIdentity());
@@ -59,9 +75,8 @@ class DisplayController extends BaseController
 
         return match (true) {
             $app === null       => null,
-            $view === 'form'    => RouteHelper::form($app, $input->getInt('type_id', 0)),
-            $view === 'records' => RouteHelper::records($app),
-            default             => null,
+            $view === 'form' => RouteHelper::form($app, $input->getInt('type_id', 0)),
+            default          => null,
         };
     }
 }

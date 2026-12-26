@@ -16,7 +16,7 @@ use Joomla\Registry\Registry;
 /** Reads the tables of JoomCCK 6. Nothing here, or anywhere else in version 7, writes to them. */
 final class Version6
 {
-    private const NEEDED = ['sections', 'types', 'fields', 'record'];
+    private const NEEDED = ['sections', 'types', 'fields', 'record', 'categories', 'record_category'];
 
     public function __construct(private readonly DatabaseInterface $db)
     {
@@ -64,6 +64,41 @@ final class Version6
         )->loadResult() : 0;
     }
 
+    /** @return object[] The categories in the order of their tree, without the root that version 6 needed */
+    public function categories(): array
+    {
+        return $this->exists() ? $this->db->setQuery(
+            $this->db->createQuery()
+                ->select('*')
+                ->from($this->db->quoteName('#__js_res_categories'))
+                ->where($this->db->quoteName('section_id') . ' > 0')
+                ->order($this->db->quoteName(['lft', 'id']))
+        )->loadObjectList() ?: [] : [];
+    }
+
+    /**
+     * @param int[] $recordIds
+     *
+     * @return array<int, object[]> Record id => its links to categories, the first one is the main category
+     */
+    public function categoriesOf(array $recordIds): array
+    {
+        $links = $this->db->setQuery(
+            $this->db->createQuery()
+                ->select($this->db->quoteName(['record_id', 'catid', 'published', 'access']))
+                ->from($this->db->quoteName('#__js_res_record_category'))
+                ->where($this->db->quoteName('record_id') . ' IN (' . implode(',', array_map('intval', $recordIds) ?: [0]) . ')')
+                ->order($this->db->quoteName('id'))
+        )->loadObjectList() ?: [];
+        $found = [];
+
+        foreach ($links as $link) {
+            $found[(int) $link->record_id][] = $link;
+        }
+
+        return $found;
+    }
+
     public function has(string $table): bool
     {
         return \in_array($this->db->getPrefix() . 'js_res_' . $table, $this->db->getTableList(), true);
@@ -75,6 +110,12 @@ final class Version6
         $file = JPATH_ADMINISTRATOR . '/components/com_joomcck/version6/configs/default_' . $kind . '_' . $key . '.json';
 
         return preg_match('/^[\w.-]+$/', $key) && is_file($file) ? self::params(file_get_contents($file)) : new Registry();
+    }
+
+    /** A language tag, or "*" for all of them. */
+    public static function language(mixed $tag): string
+    {
+        return preg_match('/^[a-z]{2,3}-[A-Z]{2}$/', (string) $tag) ? (string) $tag : '*';
     }
 
     /** Settings are JSON; what cannot be read counts as empty. */

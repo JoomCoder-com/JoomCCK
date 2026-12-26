@@ -9,6 +9,8 @@
 namespace JoomCoder\Component\Joomcck\Site\View\Records;
 
 use JoomCoder\Component\Joomcck\Administrator\Record\Criteria;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
+use JoomCoder\Component\Joomcck\Site\Helper\Breadcrumbs;
 use JoomCoder\Component\Joomcck\Site\Helper\Ui;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
@@ -27,9 +29,11 @@ class HtmlView extends BaseHtmlView
         $cms      = Factory::getApplication();
         $model    = $this->getModel();
         $app      = $model->getApp();
+        $category = $model->getCategory();
         $criteria = $model->getCriteria();
-        $result   = $model->getResult();
-        $this->ui = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity());
+        $listed   = $model->hasList();
+        $result   = $listed ? $model->getResult() : ['items' => [], 'total' => 0];
+        $this->ui = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity(), $category);
 
         $pagination = new Pagination($result['total'], $criteria->start, $criteria->limit);
 
@@ -40,6 +44,8 @@ class HtmlView extends BaseHtmlView
         $this->data = [
             'ui'         => $this->ui,
             'app'        => $app,
+            'category'   => $category,
+            'listed'     => $listed,
             'records'    => $result['items'],
             'total'      => $result['total'],
             'criteria'   => $criteria,
@@ -48,11 +54,37 @@ class HtmlView extends BaseHtmlView
 
         $document = $this->getDocument();
         $menu     = $cms->getMenu()->getActive();
-        $document->setTitle($menu && $menu->getParams()->get('page_title') ? $menu->getParams()->get('page_title') : $app->title);
+        $own      = $menu?->component === 'com_joomcck' && ($menu->query['view'] ?? '') === $this->getName()
+            && (int) ($menu->query[$category ? 'id' : 'app_id'] ?? 0) === ($category ?? $app)->id;
+        $document->setTitle($own && $menu->getParams()->get('page_title') ? $menu->getParams()->get('page_title') : ($category ?? $app)->title);
+
+        if ($category !== null) {
+            $this->describe($category);
+        }
+
+        Breadcrumbs::add($this->ui, $category);
+
         $document->getWebAssetManager()->getRegistry()->addExtensionRegistryFile('com_joomcck');
         $document->getWebAssetManager()->useStyle('com_joomcck.site')->useScript('com_joomcck.site');
 
         parent::display($tpl);
+    }
+
+    private function describe(Category $category): void
+    {
+        $document = $this->getDocument();
+        $text     = Factory::getApplication()->bootComponent('com_joomcck')->structure()->categoryTexts([$category->id])[$category->id];
+        $document->addHeadLink($this->ui->listUrl(), 'canonical');
+
+        if (trim((string) $text->metadesc) !== '') {
+            $document->setDescription($text->metadesc);
+        }
+
+        foreach (['keywords', 'author', 'robots'] as $name) {
+            if (trim((string) $category->setting('meta_' . $name)) !== '') {
+                $document->setMetaData($name, (string) $category->setting('meta_' . $name));
+            }
+        }
     }
 
     /**
@@ -63,6 +95,11 @@ class HtmlView extends BaseHtmlView
     {
         $app    = $this->ui->app;
         $params = ['option' => 'com_joomcck', 'view' => 'records', 'app_id' => $app->id . ':' . $app->alias];
+
+        if ($category = $this->ui->category) {
+            $params = ['view' => 'category', 'id' => $category->id . ':' . $category->alias] + $params;
+        }
+
         $sorts  = ['newest', 'oldest', 'title'];
 
         foreach ($this->ui->sortable() as $field) {
@@ -73,7 +110,7 @@ class HtmlView extends BaseHtmlView
             $params['q'] = rawurlencode($criteria->search);
         }
 
-        if (\in_array($criteria->sort, $sorts, true) && $criteria->sort !== $app->params->get('sort', 'newest')) {
+        if (\in_array($criteria->sort, $sorts, true) && $criteria->sort !== ($category?->setting('sort') ?: $app->params->get('sort', 'newest'))) {
             $params['sort'] = $criteria->sort;
         }
 

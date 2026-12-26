@@ -34,11 +34,11 @@ async function open(viewport, colorScheme = 'light') {
   return page;
 }
 
-/** Accessibility rules of WCAG 2.1 A and AA, on our part of the page only. A picture, when a folder is given. */
+/** Accessibility rules of WCAG 2.1 A and AA, on our part of the page only: the fancy lists are Joomla's own. A picture, when a folder is given. */
 async function look(page, name, part) {
   await page.addScriptTag({ path: axe });
   const found = await page.evaluate(async (selector) => {
-    const { violations } = await window.axe.run(selector, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] });
+    const { violations } = await window.axe.run({ include: [selector], exclude: ['.choices'] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] });
     return violations.map((item) => `${item.id}: ${item.nodes.slice(0, 2).map((node) => node.html.slice(0, 120)).join(' | ')}`);
   }, part);
   check(`${name}: accessible`, found.length === 0, found.join('\n         '));
@@ -47,13 +47,13 @@ async function look(page, name, part) {
   if (pictures) await page.screenshot({ path: `${pictures}/${name}.png`, timeout: 8000 }).catch(() => console.log('no picture:', name));
 }
 
+/** Logs in on our own page: Joomla's dashboard asks its update servers and keeps the session busy meanwhile. */
 async function login(page) {
-  await page.goto(`${base}/administrator/index.php`);
+  await page.goto(admin);
   await page.fill('#mod-login-username', 'admin');
   await page.fill('#mod-login-password', PASSWORD);
   await page.click('#btn-login-submit');
-  await page.waitForSelector('a[href*="task=logout"]', { state: 'attached' });
-  await page.waitForLoadState('networkidle');
+  await page.locator(APP).getByRole('link', { name: 'New App' }).first().waitFor();
 }
 
 const save = (page) => page.click('button[type=submit].jcck-btn-primary');
@@ -62,8 +62,6 @@ const APP = '.jcck-app';
 async function manage() {
   const page = await open({ width: 1360, height: 1000 });
   await login(page);
-  await page.goto(admin);
-  await page.locator(APP).getByRole('link', { name: 'New App' }).first().waitFor();
   await look(page, 'apps', APP);
 
   // ---- An empty App, a type, fields
@@ -115,6 +113,102 @@ async function manage() {
   check('and the file makes a new App', page.url().match(/apps\/(\d+)$/)[1] !== eventsId, page.url());
 
   return { page, eventsId };
+}
+
+/** The categories of an App: made, moved and set up in the app, then used on the website. */
+async function categories() {
+  const page = await open({ width: 1280, height: 1000 });
+  await login(page);
+  await page.goto(`${admin}#/apps/0`);
+  await page.getByRole('textbox', { name: 'Title' }).fill(`Guide ${stamp}`);
+  await save(page);
+  await page.waitForURL(/#\/types\/\d+/);
+  await page.goto(`${admin}#/apps`);
+  await page.locator(`${APP} li`, { hasText: `Guide ${stamp}` }).getByRole('link', { name: 'Categories' }).click();
+  await page.waitForSelector('text=This App has no categories yet');
+  const appId = page.url().match(/apps\/(\d+)/)[1];
+  await page.getByRole('button', { name: 'Add categories' }).click();
+  await page.keyboard.type('Food & drink\n- Cafés\n- Restaurants\nMuseums\nParks');
+  await look(page, 'categories-add', APP);
+  await page.locator('form').getByRole('button', { name: 'Add categories' }).click();
+  const rows = () => page.locator('.jcck-rows-list > li').evaluateAll((items) => items.map((item) => '-'.repeat(Math.round((parseFloat(item.style.paddingInlineStart) - 1) / 1.75)) + item.querySelector('a').textContent).join());
+  const becomes = (wanted) => page.waitForFunction((text) => [...document.querySelectorAll('.jcck-rows-list > li')].map((item) => '-'.repeat(Math.round((parseFloat(item.style.paddingInlineStart) - 1) / 1.75)) + item.querySelector('a').textContent).join() === text, wanted).then(() => true, () => false);
+  check('categories are added as a tree', await becomes('Food & drink,-Cafés,-Restaurants,Museums,Parks'), await rows());
+  await page.getByRole('button', { name: 'Move Parks up' }).click();
+  check('a button moves one up', await becomes('Food & drink,-Cafés,-Restaurants,Parks,Museums'), await rows());
+  await page.getByRole('button', { name: 'Move Parks below the one before' }).click();
+  check('or into the one before', await becomes('Food & drink,-Cafés,-Restaurants,-Parks,Museums'), await rows());
+  await page.getByRole('button', { name: 'Move Cafés one level up' }).click();
+  check('or out of it', await becomes('Food & drink,-Restaurants,-Parks,Cafés,Museums'), await rows());
+  const row = (name) => page.locator('.jcck-rows-list > li', { hasText: name });
+  await row('Museums').dragTo(row('Restaurants'), { targetPosition: { x: 300, y: 3 } });
+  check('it can be dragged between others', await becomes('Food & drink,-Museums,-Restaurants,-Parks,Cafés'), await rows());
+  await row('Cafés').dragTo(row('Museums'), { targetPosition: { x: 300, y: 20 } });
+  check('and into one', await becomes('Food & drink,-Museums,--Cafés,-Restaurants,-Parks'), await rows());
+  await row('Food').dragTo(row('Cafés'), { targetPosition: { x: 300, y: 20 } });
+  check('but not into what is below it', await rows() === 'Food & drink,-Museums,--Cafés,-Restaurants,-Parks', await rows());
+  await look(page, 'categories', APP);
+  await page.getByRole('searchbox').fill('caf');
+  check('a search shows where the match is', await rows() === 'Food & drink,-Museums,--Cafés', await rows());
+  await page.getByRole('searchbox').fill('');
+  await row('Parks').getByRole('button', { name: 'Trash' }).click();
+  await row('Parks').getByRole('button', { name: 'Delete for good' }).click();
+  check('an empty one can be deleted', await becomes('Food & drink,-Museums,--Cafés,-Restaurants'), await rows());
+
+  // ---- Its settings, with the picture chosen in Joomla's own dialog
+  await page.getByRole('link', { name: 'Museums' }).click();
+  await page.getByRole('textbox', { name: 'Description', exact: true }).fill('<p>Art, history and <em>more</em>.</p>');
+  await page.locator('joomla-field-media .button-select').click();
+  const dialog = page.frameLocator('dialog iframe, .modal.show iframe').first();
+  await dialog.locator('.media-browser-item', { hasText: 'joomla_black.png' }).first().click();
+  await look(page, 'category-form', APP);
+  await page.locator('dialog, .modal.show').getByRole('button', { name: /select/i }).first().click();
+  await page.waitForFunction(() => document.querySelector('joomla-field-media input')?.value.startsWith('images/joomla_black.png'));
+  await save(page);
+  await page.waitForSelector('text=Saved');
+  await page.reload();
+  await page.waitForSelector('joomla-field-media');
+  check('the picture is chosen in the media manager and saved', (await page.locator('joomla-field-media input').first().inputValue()).startsWith('images/joomla_black.png'));
+  await look(page, 'category-form-saved', APP);
+
+  // ---- On the website
+  const front = await open({ width: 1280, height: 900 });
+  const list = `${base}/index.php?option=com_joomcck&view=records&app_id=${appId}`;
+  await front.goto(`${base}/index.php?option=com_users&view=login`);
+  await front.locator('.com-users-login #username').fill('admin');
+  await front.locator('.com-users-login #password').fill(PASSWORD);
+  await front.locator('.com-users-login button[type=submit]').click();
+  await front.waitForSelector('text=Hi Admin');
+  await front.goto(list);
+  await look(front, 'site-categories', '.com-joomcck');
+  await front.getByRole('link', { name: 'Food & drink' }).click();
+  await front.waitForSelector('h1:has-text("Food & drink")');
+  await front.locator('.jcck-header a').first().click();
+  await front.waitForSelector('.jcck-form');
+  check('a record starts in the open category', (await front.locator('.jcck-form .choices__inner, .jcck-form select[name*=categories]').first().innerText()).includes('Food & drink'));
+  await look(front, 'site-form-category', '.com-joomcck');
+  await front.getByLabel('Title').first().fill('City museum');
+  await front.locator('.jcck-form .choices').first().click();
+  await front.locator('.choices__list--dropdown .choices__item', { hasText: 'Museums' }).first().click();
+  await front.getByRole('button', { name: 'Save' }).click();
+  await front.waitForSelector('.jcck-record');
+  await look(front, 'site-record-category', '.com-joomcck');
+  await front.locator('.jcck-record-categories a').click();
+  await front.waitForSelector('h1:has-text("Museums")');
+  await look(front, 'site-category', '.com-joomcck');
+  const phone = await open({ width: 390, height: 800 });
+  await phone.goto(list);
+  await look(phone, 'phone-categories', '.com-joomcck');
+  await phone.goto(front.url());
+  await look(phone, 'phone-category', '.com-joomcck');
+  await page.goto(`${admin}#/apps/${appId}/categories`);
+  await page.waitForSelector(`${APP} ul li`);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await look(page, 'phone-manage-categories', APP);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
+  await page.waitForTimeout(250);
+  await look(page, 'dark-categories', APP);
 }
 
 async function visit(eventsId) {
@@ -172,7 +266,6 @@ async function upgrade() {
   await joomla(site, ['joomcck:upgrade', '--undo'], 'yes\n');
   await sqlFile(site, version6(1, 30));
   await login(page);
-  await page.goto(admin);
   await page.waitForSelector('text=This site has data of JoomCCK 6');
   await look(page, 'upgrade-found', APP);
   await page.locator(`${APP} .jcck-panel`).getByRole('link', { name: 'Upgrade' }).click();
@@ -194,7 +287,7 @@ async function upgrade() {
   await page.locator(`${APP} summary`).click();
   await page.getByRole('button', { name: 'Remove the copied data' }).click();
   await page.waitForSelector('button:has-text("Start the upgrade")');
-  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators');
+  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category');
 }
 
 async function dark(page) {
@@ -210,7 +303,7 @@ async function dark(page) {
 
 try {
   const { page, eventsId } = await manage();
-  await Promise.all([visit(eventsId), dark(page)]);
+  await Promise.all([visit(eventsId), dark(page), categories()]);
   await upgrade();
 } catch (error) {
   check('the test ran to its end', false, error.stack.split('\n').slice(0, 6).join('\n         '));
