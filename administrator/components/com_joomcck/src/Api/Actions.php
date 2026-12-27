@@ -111,9 +111,12 @@ abstract class Actions
         }
 
         $closes = false;
+        $policy = $this->container->get(Policy::class);
 
+        // What everybody can see afterwards needs nothing: pages that are open or cached keep their pictures.
         foreach (['state', 'access', 'access_view'] as $name) {
-            $closes = $closes || ((int) $table->id > 0 && isset($data[$name]) && (int) $data[$name] !== (int) $table->$name);
+            $closes = $closes || ((int) $table->id > 0 && isset($data[$name]) && (int) $data[$name] !== (int) $table->$name
+                && !($name === 'state' ? (int) $data[$name] === 1 : $policy->inLevel(new User(), (int) $data[$name])));
         }
 
         if (!$table->bind($data) || !$table->check() || !$table->store()) {
