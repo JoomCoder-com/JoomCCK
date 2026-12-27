@@ -11,6 +11,7 @@ namespace JoomCoder\Plugin\Joomcck\Url\Extension;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
@@ -20,11 +21,6 @@ use Joomla\Registry\Registry;
 /** One or several web addresses, each with a text if wanted. Stored as {"url": "...", "label": "..."}. */
 final class Url extends FieldType implements ReadsVersion6
 {
-    private const ROW = '<form>'
-        . '<field name="url" type="url" label="PLG_JOOMCCK_URL_ADDRESS" hint="https://" maxlength="2000" />'
-        . '<field name="label" type="text" label="PLG_JOOMCCK_URL_LABEL" maxlength="190" />'
-        . '</form>';
-
     public function icon(): string
     {
         return 'link';
@@ -40,21 +36,19 @@ final class Url extends FieldType implements ReadsVersion6
         return $this->max($field) > 1;
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
         if ($this->isSimple($field)) {
-            return ['type' => 'url', 'hint' => 'https://', 'maxlength' => '2000'];
+            return Input::link();
         }
 
-        return [
-            'type'       => 'subform',
-            'formsource' => $this->hasLabels($field) ? self::ROW : preg_replace('/<field name="label"[^>]*>/', '', self::ROW),
-            'layout'     => 'joomla.form.field.subform.repeatable-table',
-            'multiple'   => 'true',
-            'min'        => '1',
-            'max'        => (string) $this->max($field),
-            'buttons'    => $this->isMultiple($field) ? 'add,remove,move' : 'none',
-        ];
+        $inputs = [Input::link('url')->label(Text::_('PLG_JOOMCCK_URL_ADDRESS'))->required()];
+
+        if ($this->hasLabels($field)) {
+            $inputs[] = Input::text('label')->label(Text::_('PLG_JOOMCCK_URL_LABEL'))->max(190);
+        }
+
+        return Input::rows('', ...$inputs)->rule('max_items', $this->max($field), Text::plural('PLG_JOOMCCK_URL_N_TOO_MANY', $this->max($field)));
     }
 
     public function normalise(mixed $raw, FieldDefinition $field): array
@@ -71,27 +65,6 @@ final class Url extends FieldType implements ReadsVersion6
         }
 
         return $values;
-    }
-
-    /** Only web addresses: javascript: and data: links run code when someone clicks them. */
-    public function validate(array $values, FieldDefinition $field): ?string
-    {
-        if (\count($values) > $this->max($field)) {
-            return Text::plural('PLG_JOOMCCK_URL_N_TOO_MANY', $this->max($field));
-        }
-
-        foreach ($values as $value) {
-            $url = (string) ($this->unpack($value)['url'] ?? '');
-
-            if (
-                filter_var($url, FILTER_VALIDATE_URL) === false
-                || !\in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)
-            ) {
-                return Text::_('PLG_JOOMCCK_URL_INVALID');
-            }
-        }
-
-        return null;
     }
 
     public function toForm(array $values, FieldDefinition $field): mixed

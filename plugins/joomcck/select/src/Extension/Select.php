@@ -10,8 +10,8 @@ namespace JoomCoder\Plugin\Joomcck\Select\Extension;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
@@ -28,9 +28,12 @@ final class Select extends FieldType implements ReadsVersion6
         return (int) $field->params->get('multiple', 0) === 1;
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return ['type' => 'list'] + ($this->isMultiple($field) ? ['multiple' => 'true'] : []);
+        return Input::choice()
+            ->options($this->options($field))
+            ->multiple($this->isMultiple($field))
+            ->look((string) $field->params->get('look', 'auto'));
     }
 
     /** One choice per line: "value | Label", or only a label. */
@@ -52,13 +55,6 @@ final class Select extends FieldType implements ReadsVersion6
     public function normalise(mixed $raw, FieldDefinition $field): array
     {
         return array_values(array_unique(parent::normalise($raw, $field)));
-    }
-
-    public function validate(array $values, FieldDefinition $field): ?string
-    {
-        $known = array_map('strval', array_keys($this->options($field)));
-
-        return array_diff($values, $known) === [] ? null : Text::_('PLG_JOOMCCK_SELECT_UNKNOWN');
     }
 
     public function display(array $values, FieldDefinition $field): array

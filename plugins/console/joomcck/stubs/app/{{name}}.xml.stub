@@ -14,4 +14,7 @@
 		<folder plugin="{{name}}">services</folder>
 		<folder>src</folder>
 	</files>
+	<media folder="media" destination="plg_joomcckapps_{{name}}">
+		<folder>fields</folder>
+	</media>
 </extension>

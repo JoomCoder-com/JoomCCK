@@ -14,6 +14,9 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
+use JoomCoder\Component\Joomcck\Administrator\Form\Answers;
+use JoomCoder\Component\Joomcck\Administrator\Form\Form;
+use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
@@ -46,7 +49,11 @@ final class RecordSaver
     ) {
     }
 
-    /** @param array<string, mixed> $input The posted form, not yet filtered. */
+    /**
+     * @param array<string, mixed> $input What was sent, as it came: title, categories, tags, fields and so on
+     *
+     * @throws InvalidRecord With everything that is wrong, by the path of the input
+     */
     public function save(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user): int
     {
         if ($record !== null && $record->typeId !== $type->id) {
@@ -55,32 +62,34 @@ final class RecordSaver
 
         $this->policy->demand($user, $record ? Ability::EditRecord : Ability::CreateRecord, $app, $type, $record);
 
-        $form = $this->forms->build($app, $type, $record, $user);
-        $data = $form->filter($this->forms->rowsOnly($form, $input));
+        $form   = $this->forms->build($app, $type, $record, $user);
+        $data   = $form->read($input);
+        $chosen = $this->orRefuse($data, fn () => $this->categories->check($app, $type, $record, $data->get('categories'), $user));
+        $tags   = $form->input('tags') ? $this->orRefuse($data, fn () => $this->tagChoice->check($app, $type, $data->get('tags'), $record->tags ?? [], $user)) : null;
+        $values = $this->checkedValues($app, $type, $record, $form, $data, $user);
 
-        if (!$form->validate($data)) {
-            throw new InvalidRecord(array_map(
-                static fn ($error) => $error instanceof \Throwable ? $error->getMessage() : (string) $error,
-                $form->getErrors()
-            ));
+        // Last, because an answer often counts only once.
+        if ($data->errors() === [] && $form->input('captcha') && !SpamCheck::passes((string) (\is_scalar($input['captcha'] ?? null) ? $input['captcha'] : ''))) {
+            $data->refuse('captcha', Text::_('COM_JOOMCCK_ERROR_CAPTCHA'));
         }
 
-        $chosen   = $this->categories->check($app, $type, $record, $data['categories'] ?? null, $user);
-        $tags     = $form->getField('tags') ? $this->tagChoice->check($app, $type, $data['tags'] ?? [], $record->tags ?? [], $user) : null;
-        $values   = $this->checkedValues($app, $type, $record, (array) ($data['fields'] ?? []), $user);
-        $mayState = $this->policy->can($user, Ability::ChangeState, $app);
+        if ($data->errors() !== []) {
+            throw new InvalidRecord($data->errors());
+        }
+
+        $mayState = $form->input('state') !== null;
         $now      = Factory::getDate()->toSql();
         $row      = [
-            'title'       => trim((string) $data['title']),
+            'title'       => $data->get('title'),
             'modified'    => $now,
             'modified_by' => (int) $user->id,
         ];
         $row['alias'] = $this->alias($row['title']);
 
         if ($mayState) {
-            $row['state']    = (int) ($data['state'] ?? $record?->state ?? 0);
-            $row['featured'] = (int) ($data['featured'] ?? $record?->featured ?? 0);
-            $row['access']   = (int) ($data['access'] ?? $record?->access ?? $type->params->get('default_access', 1));
+            $row['state']    = (int) $data->get('state');
+            $row['featured'] = (int) $data->get('featured');
+            $row['access']   = (int) $data->get('access');
 
             // You can only give a view level you have yourself.
             if ($row['access'] !== $record?->access && !$this->policy->inLevel($user, $row['access'])) {
@@ -101,7 +110,7 @@ final class RecordSaver
             // The lock has to be the first query: from the first one on, MySQL shows this transaction the
             // data as it was then, and making a table object already runs a query.
             if ($record !== null) {
-                $row['version'] = $this->lockVersion($record->id, (int) ($data['version'] ?? 0)) + 1;
+                $row['version'] = $this->lockVersion($record->id, (int) $data->get('version')) + 1;
             }
 
             $table = $this->mvc->createTable('Record', 'Administrator');
@@ -197,42 +206,59 @@ final class RecordSaver
     }
 
     /** @return array<int, array{FieldDefinition, string[]}> Only fields this person may edit; the rest stays as it is. */
-    private function checkedValues(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user): array
+    private function checkedValues(AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, Answers $data, User $user): array
     {
         $checked = [];
-        $errors  = [];
 
         foreach ($this->forms->editableFields($type, $user, $record === null) as $field) {
+            $path   = 'fields.' . $field->name;
             $plugin = $this->registry->get($field->fieldType);
-            $values = $plugin->normalise($input[$field->name] ?? null, $field);
+            $values = $plugin->normalise($data->get($path), $field);
 
             if ($plugin instanceof FileField) {
                 [$values, $wrong] = $this->files->check($plugin, $field, $values, $record, $app, $user);
 
                 if ($wrong !== []) {
-                    array_push($errors, ...array_map(static fn (string $text) => $field->label . ': ' . $text, $wrong));
-                    continue;
+                    $data->refuse($path, ...$wrong);
                 }
             }
 
-            if ($field->required && $values === []) {
-                $errors[] = Text::sprintf('COM_JOOMCCK_ERROR_REQUIRED', $field->label);
+            if ($data->isRefused($path)) {
                 continue;
             }
 
-            if ($values !== [] && ($error = $plugin->validate($values, $field)) !== null) {
-                $errors[] = $field->label . ': ' . $error;
-                continue;
+            // The rules saw what was typed. What is left of it can still be nothing, or not fit.
+            $input = $form->input($path);
+            $error = match (true) {
+                $values !== []                                         => $plugin->validate($values, $field),
+                $input->isRequired($data) && !$data->isSkipped($path) => $input->requiredText(),
+                default                                                => null,
+            };
+
+            if ($error !== null) {
+                $data->refuse($path, $error);
             }
 
             $checked[] = [$field, $values];
         }
 
-        if ($errors !== []) {
-            throw new InvalidRecord($errors);
-        }
-
         return $checked;
+    }
+
+    /** Runs a check, and keeps what it says with everything else that is wrong. */
+    private function orRefuse(Answers $data, callable $check): ?array
+    {
+        try {
+            return $check();
+        } catch (InvalidRecord $error) {
+            foreach ($error->errors as $path => $texts) {
+                if (!$data->isRefused($path)) {
+                    $data->refuse($path, ...$texts);
+                }
+            }
+
+            return null;
+        }
     }
 
     /** A category can pass its view level on to the records that are added to it. */
@@ -284,7 +310,7 @@ final class RecordSaver
         $version = (int) $this->db->setQuery($query . ' FOR UPDATE')->loadResult();
 
         if ($seen > 0 && $seen !== $version) {
-            throw new InvalidRecord([Text::_('COM_JOOMCCK_ERROR_CHANGED')]);
+            throw new InvalidRecord(['version' => Text::_('COM_JOOMCCK_ERROR_CHANGED')]);
         }
 
         return $version;

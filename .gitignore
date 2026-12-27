@@ -33,6 +33,7 @@
 /media/com_joomcck/*
 !/media/com_joomcck/app/
 !/media/com_joomcck/joomla.asset.json
+!/media/com_joomcck/themes/
 
 !/modules/
 /modules/*

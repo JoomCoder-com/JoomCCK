@@ -1,0 +1,148 @@
+import { computed, inject, onScopeDispose, reactive, ref, type InjectionKey } from 'vue';
+import { met } from './conditions';
+import { isEmpty, wrongIn } from './rules';
+import type { BlockSchema, Condition, Errors, FormSettings, InputSchema } from './types';
+
+/** Asked before the form is sent. It can write the last value, add something to send, or say why it has to wait. */
+export type BeforeSend = (extra: URLSearchParams) => string | void | Promise<string | void>;
+
+const isNumber = (key: string): boolean => /^\d+$/.test(key);
+
+export function createForm(settings: FormSettings, element: HTMLFormElement) {
+  const { inputs, blocks } = settings.form;
+  const values = reactive<Record<string, unknown>>(settings.form.values);
+  const errors = reactive<Errors>({});
+  const message = ref('');
+  const isBusy = ref(false);
+  /** Was it sent and not taken? Until then a mistake is only shown at its question. */
+  const isRefused = ref(false);
+  const waiting = ref(0);
+  const before = new Map<string, BeforeSend>();
+  const conditions: Record<string, Condition[]> = {};
+
+  const collect = (list: BlockSchema[], around: Condition[]): void => {
+    for (const block of list) {
+      const all = block.when ? [...around, block.when] : around;
+      const own = block.path ? inputs[block.path]?.when : undefined;
+      if (block.path) conditions[block.path] = own ? [...all, own] : all;
+      collect(block.blocks ?? [], all);
+    }
+  };
+  collect(blocks, []);
+
+  function get(path: string): unknown {
+    return path.split('.').reduce<unknown>((place, key) => (place as Record<string, unknown> | null | undefined)?.[key], values);
+  }
+
+  function set(path: string, value: unknown): void {
+    const keys = path.split('.');
+    const last = keys.pop()!;
+    let place = values as Record<string, unknown>;
+
+    keys.forEach((key, i) => {
+      if (place[key] === null || typeof place[key] !== 'object') place[key] = isNumber(keys[i + 1] ?? last) ? [] : {};
+      place = place[key] as Record<string, unknown>;
+    });
+    place[last] = value;
+  }
+
+  /** A question can depend on one that is itself not shown: that one counts as not answered. */
+  const shown = computed(() => {
+    const known: Record<string, boolean> = {};
+    const isShown = (path: string): boolean => {
+      if (!(path in known)) {
+        // Two questions that wait for each other: the first one is shown.
+        known[path] = true;
+        known[path] = (conditions[path] ?? []).every((condition) => met(condition, (other) => (other in inputs && isShown(other) ? get(other) : null)));
+      }
+      return known[path];
+    };
+    for (const path of Object.keys(inputs)) isShown(path);
+    return known;
+  });
+
+  const valueOf = (path: string): unknown => (shown.value[path] === false ? null : get(path));
+
+  function isMet(condition: Condition | undefined): boolean {
+    return !condition || met(condition, valueOf);
+  }
+
+  function isRequired(input: InputSchema): boolean {
+    return input.required === true || (Array.isArray(input.required) && isMet(input.required));
+  }
+
+  /** Text of a key, with %s, %d or %1$s replaced. */
+  function text(key: string, ...parts: (string | number)[]): string {
+    let i = 0;
+    return (settings.texts[key] ?? key).replace(/%(?:(\d+)\$)?[sd]/g, (_all, place?: string) => String(parts[place ? Number(place) - 1 : i++] ?? ''));
+  }
+
+  function clear(path: string): void {
+    for (const key of Object.keys(errors)) if (key === path || key.startsWith(`${path}.`)) delete errors[key];
+  }
+
+  /** Checks one answer the way the server will. Returns whether it is fine. */
+  function check(path: string, input: InputSchema): boolean {
+    const value = get(path);
+    clear(path);
+
+    if (isEmpty(value)) {
+      if (isRequired(input)) errors[path] = [text('fill', input.label ?? '')];
+      return !(path in errors);
+    }
+
+    const wrong = wrongIn(input, value);
+    if (wrong !== null) errors[path] = [wrong];
+
+    if (input.is === 'rows') {
+      (value as unknown[]).forEach((_row, i) => {
+        for (const [name, part] of Object.entries(input.inputs ?? {})) check(`${path}.${i}.${name}`, part);
+      });
+    }
+
+    return !Object.keys(errors).some((key) => key === path || key.startsWith(`${path}.`));
+  }
+
+  /** Rows nobody filled in are not sent: the server numbers the rest, and its messages have to fit. */
+  function dropEmptyRows(): void {
+    for (const [path, input] of Object.entries(inputs)) {
+      const rows = get(path);
+      if (input.is === 'rows' && Array.isArray(rows) && rows.some(isEmpty)) set(path, rows.filter((row) => !isEmpty(row)));
+    }
+  }
+
+  function checkAll(): boolean {
+    for (const key of Object.keys(errors)) delete errors[key];
+    for (const [path, input] of Object.entries(inputs)) if (shown.value[path]) check(path, input);
+    return Object.keys(errors).length === 0;
+  }
+
+  return {
+    settings, element, inputs, blocks, values, errors, message, isBusy, isRefused, waiting, shown,
+    get, set, isMet, isRequired, text, clear, check, checkAll, dropEmptyRows,
+    id: (path: string): string => `jcck-${path.replaceAll('.', '-')}`,
+    beforeSend: (path: string, ask: BeforeSend): void => {
+      before.set(path, ask);
+      onScopeDispose(() => { if (before.get(path) === ask) before.delete(path); });
+    },
+    /** Runs what the inputs still have to do. Returns the messages of those that are not ready. */
+    async prepare(extra: URLSearchParams): Promise<Errors> {
+      const found: Errors = {};
+      for (const [path, ask] of before) {
+        const wrong = shown.value[path] === false ? undefined : await ask(extra);
+        if (wrong) found[path] = [wrong];
+      }
+      return found;
+    },
+  };
+}
+
+export type FormState = ReturnType<typeof createForm>;
+
+export const FORM: InjectionKey<FormState> = Symbol('jcck-form');
+
+export function useForm(): FormState {
+  const form = inject(FORM);
+  if (!form) throw new Error('JoomCCK: this component is not inside a form.');
+  return form;
+}

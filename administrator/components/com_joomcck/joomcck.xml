@@ -23,6 +23,7 @@
 		<filename>joomla.asset.json</filename>
 		<folder>css</folder>
 		<folder>js</folder>
+		<folder>themes</folder>
 	</media>
 	<administration>
 		<menu img="class:cubes">COM_JOOMCCK</menu>

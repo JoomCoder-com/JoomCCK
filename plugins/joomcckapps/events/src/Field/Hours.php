@@ -9,6 +9,7 @@
 namespace JoomCoder\Plugin\JoomcckApps\Events\Field;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 
@@ -22,9 +23,9 @@ final class Hours extends FieldType
         return 'clock';
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return ['type' => 'text', 'maxlength' => '20', 'hint' => '18:30 - 21:00'];
+        return Input::text()->max(20)->placeholder('18:30 - 21:00');
     }
 
     /** People write 9.30, 9:30 or 09:30, with any dash. It is stored one way, so it also sorts correctly. */

@@ -43,9 +43,10 @@ export default async function (w) {
 
   // ---- Choosing in the form
   const blank = await member.go(link(`view=form&app_id=${ids.appId}&type_id=${ids.typeId}&category_id=${cat.flats}`));
-  const options = [...(blank.text.match(/<select[^>]*name="jform\[categories\][\s\S]*?<\/select>/)?.[0] ?? '').matchAll(/<option value="(\d*)"([^>]*)>([^<]*)/g)].map((m) => ({ id: Number(m[1]), marks: m[2], text: decode(m[3]).trim() }));
-  check('the form offers the open ones', options.some((option) => option.id === cat.deep && option.text === '- - Deep') && !options.some((option) => option.id === cat.secret), JSON.stringify(options));
-  check('the one it was opened from is chosen', options.find((option) => option.id === cat.flats)?.marks.includes('selected') && options.filter((option) => option.marks.includes('selected')).length === 1);
+  const offered = w.formIn(blank)?.form;
+  const options = offered?.inputs.categories?.options ?? [];
+  check('the form offers the open ones', options.some((option) => option.value === String(cat.deep) && option.text === 'Deep' && option.level === 2) && !options.some((option) => option.value === String(cat.secret)), JSON.stringify(options));
+  check('the one it was opened from is chosen', offered?.values.categories.join() === String(cat.flats), JSON.stringify(offered?.values.categories));
   clean('form', blank);
   const listed = async (who, url = listUrl) => (await who.go(url)).text;
   const tries = {
@@ -54,7 +55,7 @@ export default async function (w) {
   };
   for (const [name, values] of Object.entries(tries)) {
     const answer = await submit(ids, member, values);
-    check(`a record ${name} is refused`, answer.text.includes('jform[title]') && !has(await listed(admin), 'Bad'), answer.url);
+    check(`a record ${name} is refused`, answer.status === 422 && 'categories' in answer.errors && !has(await listed(admin), 'Bad'), JSON.stringify(answer.errors));
   }
   const tip = await submit(ids, member, record('First', [cat.tips, cat.flats]));
   check('control: with two it is saved, and shows both', tip.text.includes('jcck-record-categories') && tip.text.includes('Flats') && tip.text.includes('Tips &amp; tricks'), tip.url);

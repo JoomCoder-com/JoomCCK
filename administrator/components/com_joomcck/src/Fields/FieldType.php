@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Fields;
 
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
@@ -63,11 +64,10 @@ abstract class FieldType
     }
 
     /**
-     * The attributes of the Joomla form field used to enter the value; "type" is required.
-     *
-     * @return array<string, string>
+     * What people fill in, with the rules for it: Input::text()->max(100). The label, the help and whether it is
+     * required come from the settings of the field.
      */
-    abstract public function input(FieldDefinition $field): array;
+    abstract public function input(FieldDefinition $field): Input;
 
     /** @return array<string, string> value => label, for fields with a fixed choice. */
     public function options(FieldDefinition $field): array
@@ -98,7 +98,8 @@ abstract class FieldType
     }
 
     /**
-     * An error for the person filling in the form, or null when the values are fine.
+     * An error for the person filling in the form, or null when the values are fine. The rules of input() were
+     * checked before: this is for what a rule can't say, such as whether something still exists.
      *
      * @param string[] $values
      */
@@ -108,7 +109,7 @@ abstract class FieldType
     }
 
     /**
-     * The stored values, as the form field expects them.
+     * The stored values, as the input expects them.
      *
      * @param string[] $values
      */

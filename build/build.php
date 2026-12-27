@@ -22,7 +22,7 @@ $dist = $root . '/dist';
 @mkdir($dist);
 chdir($root);
 
-foreach (['js/com_joomcck.app.js', 'js/com_joomcck.site.js', 'js/manifest.json', 'css/app.css', 'css/site.css'] as $file) {
+foreach (['js/com_joomcck.app.js', 'js/com_joomcck.site.js', 'js/com_joomcck.forms.js', 'js/com_joomcck.vue.js', 'js/manifest.json', 'css/app.css', 'css/site.css'] as $file) {
     is_file("media/com_joomcck/$file") || exit("Missing media/com_joomcck/$file: build the app first.\n");
 }
 
@@ -70,6 +70,7 @@ $parts = [pack_zip("$dist/com_joomcck.zip", [
     'components/com_joomcck'             => 'site',
     'media/com_joomcck/css'              => 'media/css',
     'media/com_joomcck/js'               => 'media/js',
+    'media/com_joomcck/themes'           => 'media/themes',
     'media/com_joomcck/joomla.asset.json' => 'media/joomla.asset.json',
 ], $version)];
 

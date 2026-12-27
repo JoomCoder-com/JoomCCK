@@ -35,6 +35,8 @@ use Joomla\CMS\Uri\Uri;
  */
 class FileController extends BaseController
 {
+    use AnswersJson;
+
     /** Takes in one part of a file for a field of the record form. */
     public function upload(): void
     {
@@ -281,15 +283,6 @@ class FileController extends BaseController
         echo Text::_($text);
         $this->app->close();
         exit;
-    }
-
-    private function answer(int $status, array $body): void
-    {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        header('Cache-Control: no-store');
-        echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-        $this->app->close();
     }
 
     private function component(): JoomcckComponent

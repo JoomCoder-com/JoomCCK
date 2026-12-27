@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
+use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
 use JoomCoder\Component\Joomcck\Administrator\Record\RatingLine;
@@ -64,6 +65,12 @@ final class Ui
     public function render(string $layout, array $data = []): string
     {
         return $this->component->layouts()->render($layout, $data + ['ui' => $this, 'app' => $this->app], $this->app);
+    }
+
+    /** The first of these layouts that exists. */
+    public function renderFirst(array $layouts, array $data = []): string
+    {
+        return $this->component->layouts()->renderFirst($layouts, $data + ['ui' => $this, 'app' => $this->app], $this->app);
     }
 
     public function has(string $layout): bool
@@ -258,6 +265,17 @@ final class Ui
             static fn (string $label, int|string $key) => ['label' => $label, 'stars' => (float) ($own[$key] ?? 0)],
             array_values($lines),
             array_keys($lines)
+        );
+    }
+
+    /** Finished HTML: five stars, filled in up to this value. */
+    public function stars(float $value, string $label): string
+    {
+        return sprintf(
+            '<meter class="jcck-stars" min="0" max="5" value="%1$s" style="--jcck-value: %1$s" aria-label="%2$s" aria-valuetext="%3$s">%3$s</meter>',
+            round($value, 2),
+            htmlspecialchars($label, ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars(Text::sprintf('COM_JOOMCCK_STARS', $this->starsText($value)), ENT_QUOTES, 'UTF-8')
         );
     }
 
@@ -513,7 +531,7 @@ final class Ui
                 'field'   => $field,
                 'kind'    => $kind,
                 'options' => $plugin->options($field),
-                'input'   => $plugin->input($field),
+                'type'    => $plugin->storage() === Storage::Number ? 'number' : 'date',
                 'value'   => $value,
             ],
             $this->app

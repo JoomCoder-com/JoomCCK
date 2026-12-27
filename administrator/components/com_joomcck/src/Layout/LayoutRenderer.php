@@ -109,6 +109,17 @@ final class LayoutRenderer
         return $styles;
     }
 
+    /** @return string[] Where own scripts of forms can lie; those of an App package are below the media folder */
+    public function scriptFolders(?AppDefinition $app): array
+    {
+        $package = $app ? $this->packages->get($app->package) : null;
+
+        return array_values(array_filter(
+            [...$this->templateFolders($app), ...($package ? [JPATH_ROOT . '/media/plg_joomcckapps_' . $package->name() . '/layouts'] : [])],
+            'is_dir'
+        ));
+    }
+
     private function layout(string $id, ?AppDefinition $app): FileLayout
     {
         if (!$this->isValid($id)) {
@@ -135,22 +146,7 @@ final class LayoutRenderer
     /** @return string[] */
     private function folders(?AppDefinition $app, string $id): array
     {
-        $folders = [];
-        $alias   = $this->folderName($app);
-        $cms     = Factory::getApplication();
-
-        if ($cms->isClient('site')) {
-            $template = $cms->getTemplate(true);
-            $names    = array_filter([$template->template, $template->parent ?? '']);
-
-            foreach ($alias !== '' ? $names : [] as $name) {
-                $folders[] = JPATH_THEMES . '/' . $name . '/html/com_joomcck/apps/' . $alias;
-            }
-
-            foreach ($names as $name) {
-                $folders[] = JPATH_THEMES . '/' . $name . '/html/com_joomcck/layouts';
-            }
-        }
+        $folders = $this->templateFolders($app);
 
         if ($app && ($package = $this->packages->get($app->package)) !== null) {
             $folders[] = $package->layoutFolder();
@@ -163,5 +159,24 @@ final class LayoutRenderer
         }
 
         return array_values(array_filter($folders, 'is_dir'));
+    }
+
+    /** @return string[] The folder of the App in the template of this page, and the one for all Apps */
+    private function templateFolders(?AppDefinition $app): array
+    {
+        $cms   = Factory::getApplication();
+        $alias = $this->folderName($app);
+
+        if (!$cms->isClient('site')) {
+            return [];
+        }
+
+        $template = $cms->getTemplate(true);
+        $names    = array_filter([$template->template, $template->parent ?? '']);
+
+        return [
+            ...array_map(static fn (string $name) => JPATH_THEMES . '/' . $name . '/html/com_joomcck/apps/' . $alias, $alias !== '' ? $names : []),
+            ...array_map(static fn (string $name) => JPATH_THEMES . '/' . $name . '/html/com_joomcck/layouts', $names),
+        ];
     }
 }

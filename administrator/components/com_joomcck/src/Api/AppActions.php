@@ -14,6 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
@@ -149,6 +150,10 @@ final class AppActions extends Actions
         $this->addStyles($form, $app, 'list', 'list_layout', 'styles');
         $this->addStyles($form, $app, 'categories', 'category_layout', 'category_styles');
         $this->addSorts($form->getFieldXml('sort', 'params'), $typeIds);
+
+        foreach ($this->container->get(ThemeRegistry::class)->titles() as $name => $title) {
+            $this->addOption($form->getFieldXml('theme', 'params'), $name, $title);
+        }
 
         return $form;
     }

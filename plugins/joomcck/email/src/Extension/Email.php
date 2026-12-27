@@ -10,9 +10,8 @@ namespace JoomCoder\Plugin\Joomcck\Email\Extension;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use Joomla\CMS\Language\Text;
-use Joomla\CMS\Mail\MailHelper;
 use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
@@ -24,14 +23,9 @@ final class Email extends FieldType implements ReadsVersion6
         return 'envelope';
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return ['type' => 'email', 'validate' => 'email'];
-    }
-
-    public function validate(array $values, FieldDefinition $field): ?string
-    {
-        return MailHelper::isEmailAddress($values[0]) ? null : Text::_('PLG_JOOMCCK_EMAIL_INVALID');
+        return Input::email()->max(255);
     }
 
     public function version6Types(): array

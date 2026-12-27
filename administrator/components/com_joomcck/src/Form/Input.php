@@ -1,0 +1,456 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+namespace JoomCoder\Component\Joomcck\Administrator\Form;
+
+use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Filter\InputFilter;
+use Joomla\CMS\Language\Text;
+
+\defined('_JEXEC') or die;
+
+/**
+ * One question of a form: how it looks, what may be answered, and how an answer is cleaned. For example:
+ *
+ *     Input::text('title')->label('Title')->required()->max(100)->showWhen('kind', 'long')
+ *
+ * The part drawn in the browser is a Vue component with the name in $is. Own ones have a script, see module().
+ */
+final class Input implements \JsonSerializable
+{
+    private string $label = '';
+
+    private string $help = '';
+
+    private string $placeholder = '';
+
+    private bool|Condition $required = false;
+
+    private ?Condition $shown = null;
+
+    /** @var Rule[] */
+    private array $rules = [];
+
+    /** @var array<int, array{value: string, text: string}>|null */
+    private ?array $options = null;
+
+    /** Can other values than the options be sent? */
+    private bool $isOpen = false;
+
+    private bool $isMultiple = false;
+
+    private string $filter = 'text';
+
+    private string $module = '';
+
+    /** @var array<string, mixed> What only this kind of input knows */
+    private array $props = [];
+
+    /** @var Input[] The inputs of one row */
+    private array $inputs = [];
+
+    /** @param string $path Its place in the answers, for example "fields.city" */
+    private function __construct(public readonly string $is, private string $path)
+    {
+    }
+
+    // ---- The kinds
+
+    /** Any component, also one of your own. Its answer is a text, a list or named parts; markup is taken out. */
+    public static function make(string $component, string $path = ''): self
+    {
+        return (new self($component, $path))->filter('data');
+    }
+
+    public static function text(string $path = ''): self
+    {
+        return new self('text', $path);
+    }
+
+    public static function textarea(string $path = '', int $rows = 5): self
+    {
+        return (new self('textarea', $path))->with('rows', $rows);
+    }
+
+    public static function email(string $path = ''): self
+    {
+        return (new self('email', $path))->rule('email');
+    }
+
+    /** A web address. */
+    public static function link(string $path = ''): self
+    {
+        return (new self('link', $path))->placeholder('https://')->max(2000)->rule('link');
+    }
+
+    /** A number, with this many decimals at most. */
+    public static function number(string $path = '', int $decimals = 0): self
+    {
+        return (new self('number', $path))->with('decimals', $decimals)->rule('number')->rule('decimals', $decimals);
+    }
+
+    public static function date(string $path = '', bool $withTime = false): self
+    {
+        return (new self('date', $path))->with('time', $withTime)->rule($withTime ? 'moment' : 'date');
+    }
+
+    /** One of several options, or some of them with multiple(). */
+    public static function choice(string $path = ''): self
+    {
+        return new self('choice', $path);
+    }
+
+    /** Yes or no; the answer is "1", "0", or '' when nobody chose. */
+    public static function yesNo(string $path = '', string $yes = '', string $no = ''): self
+    {
+        return (new self('choice', $path))->look('buttons')->options(['1' => $yes ?: Text::_('JYES'), '0' => $no ?: Text::_('JNO')]);
+    }
+
+    /** Joomla's editor. */
+    public static function editor(string $path = ''): self
+    {
+        return (new self('editor', $path))->filter('html');
+    }
+
+    /** Words, chosen or typed. */
+    public static function words(string $path = ''): self
+    {
+        return (new self('words', $path))->multiple()->filter('plain');
+    }
+
+    /** The same inputs several times, as rows people can add, sort and remove. */
+    public static function rows(string $path = '', self ...$inputs): self
+    {
+        $rows         = (new self('rows', $path))->filter('rows');
+        $rows->inputs = $inputs;
+
+        return $rows;
+    }
+
+    /** Files people send from their device. */
+    public static function files(string $path = ''): self
+    {
+        return (new self('files', $path))->filter('files');
+    }
+
+    /** Something the form sends along and nobody sees. */
+    public static function hidden(string $path = ''): self
+    {
+        return new self('hidden', $path);
+    }
+
+    // ---- What people read
+
+    public function label(string $label): self
+    {
+        $this->label = $label;
+
+        return $this;
+    }
+
+    public function help(string $help): self
+    {
+        $this->help = $help;
+
+        return $this;
+    }
+
+    /** An example in the empty input. It goes away when people type, so what they need to know belongs in help(). */
+    public function placeholder(string $placeholder): self
+    {
+        $this->placeholder = $placeholder;
+
+        return $this;
+    }
+
+    // ---- When
+
+    public function required(bool|Condition $required = true): self
+    {
+        $this->required = $required;
+
+        return $this;
+    }
+
+    /** Only shown, and only saved, when another answer is one of these. */
+    public function showWhen(string|Condition $path, string|int|float|bool ...$values): self
+    {
+        $this->shown = $path instanceof Condition ? $path : ($values === [] ? Condition::filled($path) : Condition::is($path, ...$values));
+
+        return $this;
+    }
+
+    // ---- What is allowed
+
+    /** A rule of your own, or the name of one of CoreRule with its option. */
+    public function rule(string|Rule $rule, mixed $option = null, string $text = ''): self
+    {
+        $this->rules[] = $rule instanceof Rule ? $rule : new CoreRule($rule, $option, $text);
+
+        return $this;
+    }
+
+    /** The largest number, the most characters, or for several values the most of them. */
+    public function max(int|float $max): self
+    {
+        return $this->rule('max' . $this->limitOf(), $max);
+    }
+
+    public function min(int|float $min): self
+    {
+        return $this->rule('min' . $this->limitOf(), $min);
+    }
+
+    /**
+     * What can be chosen: value => text, or rows with "value", "text" and more: "level" for a tree, "closed" for one
+     * that shows and can't be chosen.
+     *
+     * @param bool $isOpen Other values are checked somewhere else
+     */
+    public function options(array $options, bool $isOpen = false): self
+    {
+        $this->isOpen  = $isOpen;
+        $this->options = [];
+
+        foreach ($options as $value => $option) {
+            $this->options[] = \is_array($option)
+                ? ['value' => (string) $option['value'], 'text' => (string) $option['text']] + $option
+                : ['value' => (string) $value, 'text' => (string) $option];
+        }
+
+        return $this;
+    }
+
+    public function multiple(bool $isMultiple = true): self
+    {
+        $this->isMultiple = $isMultiple;
+
+        return $this;
+    }
+
+    // ---- How
+
+    /** Another look of the same input, for example "buttons" or "search" for a choice. */
+    public function look(string $look): self
+    {
+        return $this->with('look', $look);
+    }
+
+    /** More for the component; it finds them in input.props. */
+    public function with(string $name, mixed $value): self
+    {
+        $this->props[$name] = $value;
+
+        return $this;
+    }
+
+    /** The script of an own component, below the media folder: "plg_joomcck_stars/stars.js". */
+    public function module(string $file): self
+    {
+        $this->module = $file;
+
+        return $this;
+    }
+
+    /**
+     * How answers are cleaned: "text" takes markup out, "html" keeps what is safe for everybody, "group-html" follows
+     * the text filters of Joomla's user groups, "data" is for lists and named parts, "files" for uploads. "plain" is
+     * as typed: only for a field that checks the text itself, and escapes it wherever it is shown, as always.
+     */
+    public function filter(string $filter): self
+    {
+        $this->filter = $filter;
+
+        return $this;
+    }
+
+    /** The same input at another place. */
+    public function at(string $path): self
+    {
+        $input       = clone $this;
+        $input->path = $path;
+
+        return $input;
+    }
+
+    // ---- For the form
+
+    public function path(): string
+    {
+        return $this->path;
+    }
+
+    public function condition(): ?Condition
+    {
+        return $this->shown;
+    }
+
+    /** Something set by with(). */
+    public function prop(string $name, mixed $default = null): mixed
+    {
+        return $this->props[$name] ?? $default;
+    }
+
+    public function isMultiple(): bool
+    {
+        return $this->isMultiple || $this->is === 'rows' || $this->filter === 'files';
+    }
+
+    public function moduleFile(): string
+    {
+        return $this->module;
+    }
+
+    /** What was sent, in the shape and with the content this input can have. */
+    public function clean(mixed $raw): mixed
+    {
+        if ($this->filter === 'rows') {
+            $rows = array_map(fn (array $row) => $this->cleanRow($row), array_values(array_filter(\is_array($raw) ? $raw : [], 'is_array')));
+
+            // A row nobody filled in is no row.
+            return array_values(array_filter($rows, static fn (array $row) => array_filter($row, static fn (mixed $value) => !self::isEmpty($value)) !== []));
+        }
+
+        if ($this->filter === 'files') {
+            return array_map(
+                fn (array $row) => array_map($this->cleanOne(...), array_filter(array_intersect_key($row, array_flip(['file', 'title', 'text', 'url'])), 'is_scalar')),
+                array_values(array_filter(\is_array($raw) ? $raw : [], 'is_array'))
+            );
+        }
+
+        if ($this->filter === 'data' && \is_array($raw)) {
+            return self::cleanData($raw, 4);
+        }
+
+        if ($this->isMultiple) {
+            return array_values(array_filter(array_map($this->cleanOne(...), array_filter((array) $raw, 'is_scalar')), 'strlen'));
+        }
+
+        return $this->cleanOne(\is_scalar($raw) ? $raw : '');
+    }
+
+    private function cleanOne(string|int|float|bool $text): string
+    {
+        return match ($this->filter) {
+            'html'           => InputFilter::getInstance([], [], 1, 1)->clean((string) $text, 'html'),
+            'group-html'     => ComponentHelper::filterText((string) $text),
+            'plain', 'files' => trim(mb_scrub((string) $text, 'UTF-8')),
+            default          => self::cleanText($text),
+        };
+    }
+
+    /** Checks an answer that clean() returned, and tells $answers what is wrong. */
+    public function check(mixed $value, string $path, Answers $answers): void
+    {
+        if (self::isEmpty($value)) {
+            if ($this->isRequired($answers)) {
+                $answers->refuse($path, $this->requiredText());
+            }
+
+            return;
+        }
+
+        if ($this->options !== null && !$this->isOpen) {
+            $known = array_column(array_filter($this->options, static fn (array $option) => !($option['closed'] ?? false)), 'value');
+
+            if (array_diff(array_map('strval', (array) $value), $known) !== []) {
+                $answers->refuse($path, Text::_('COM_JOOMCCK_RULE_OPTIONS'));
+
+                return;
+            }
+        }
+
+        foreach ($this->rules as $rule) {
+            if (($wrong = $rule->check($value, $answers)) !== null) {
+                $answers->refuse($path, $wrong);
+                break;
+            }
+        }
+
+        foreach ($this->is === 'rows' ? $value : [] as $i => $row) {
+            foreach ($this->inputs as $input) {
+                $input->check($row[$input->path()] ?? null, $path . '.' . $i . '.' . $input->path(), $answers);
+            }
+        }
+    }
+
+    /** For a value that turned out to be empty after all, such as an editor with an empty paragraph. */
+    public function requiredText(): string
+    {
+        return Text::sprintf('COM_JOOMCCK_ERROR_REQUIRED', $this->label);
+    }
+
+    public function isRequired(Answers $answers): bool
+    {
+        return \is_bool($this->required) ? $this->required : $this->required->met($answers->get(...));
+    }
+
+    public static function isEmpty(mixed $value): bool
+    {
+        return $value === null || $value === '' || $value === [];
+    }
+
+    /** What the browser needs to draw and check it. */
+    public function jsonSerialize(): array
+    {
+        return array_filter([
+            'is'          => $this->is,
+            'label'       => $this->label,
+            'help'        => $this->help,
+            'placeholder' => $this->placeholder,
+            'required'    => $this->required,
+            'when'        => $this->shown,
+            'rules'       => array_values(array_filter(array_map(static fn (Rule $rule) => $rule->forBrowser(), $this->rules))),
+            'options'     => $this->options,
+            'multiple'    => $this->isMultiple(),
+            'props'       => $this->props,
+            'inputs'      => array_combine(array_map(static fn (self $input) => $input->path(), $this->inputs), $this->inputs),
+        ], static fn (mixed $value) => $value !== '' && $value !== false && $value !== null && $value !== []);
+    }
+
+    /** What min() and max() are about. */
+    private function limitOf(): string
+    {
+        return match (true) {
+            $this->is === 'number' => '',
+            $this->isMultiple()    => '_items',
+            default                => '_length',
+        };
+    }
+
+    private function cleanRow(array $row): array
+    {
+        $clean = [];
+
+        foreach ($this->inputs as $input) {
+            $clean[$input->path()] = $input->clean($row[$input->path()] ?? null);
+        }
+
+        return $clean;
+    }
+
+    private static function cleanText(string|int|float|bool $text): string
+    {
+        return trim((string) InputFilter::getInstance()->clean((string) $text, 'string'));
+    }
+
+    private static function cleanData(array $data, int $depth): array
+    {
+        $clean = [];
+
+        foreach ($data as $key => $value) {
+            if (\is_array($value) && $depth > 1) {
+                $clean[$key] = self::cleanData($value, $depth - 1);
+            } elseif (\is_scalar($value)) {
+                $clean[$key] = self::cleanText($value);
+            }
+        }
+
+        return $clean;
+    }
+}

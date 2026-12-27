@@ -11,6 +11,7 @@ namespace JoomCoder\Plugin\Joomcck\Date\Extension;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
@@ -33,13 +34,9 @@ final class Date extends FieldType implements ReadsVersion6
         return Storage::Date;
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return [
-            'type'           => 'nativedate',
-            'addfieldprefix' => 'JoomCoder\\Component\\Joomcck\\Administrator\\Field',
-            'showtime'       => $this->hasTime($field) ? 'true' : 'false',
-        ];
+        return Input::date(withTime: $this->hasTime($field));
     }
 
     public function normalise(mixed $raw, FieldDefinition $field): array
@@ -49,7 +46,7 @@ final class Date extends FieldType implements ReadsVersion6
             $text   = $this->hasTime($field) ? substr($value, 0, 16) : $value;
             $date   = \DateTimeImmutable::createFromFormat('!' . $format, $text, $this->zone($field));
 
-            // createFromFormat() turns 31 February into 3 March; that is a typing mistake, not a date.
+            // The night the clocks go forward has an hour that does not exist.
             return $date && $date->format($format) === $text
                 ? $date->setTimezone(new \DateTimeZone('UTC'))->format(self::STORED)
                 : 'invalid';

@@ -1,5 +1,5 @@
 // The commands for developers: make a field and an App package, use them, and check custom code.
-import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { categoryApp } from '../lib/categories.mjs';
 import { folderOf, joomla, sql } from '../lib/cli.mjs';
 
@@ -32,7 +32,10 @@ export default async function (w) {
       check(`the settings of "${label}" are saved`, saved.status === 200, saved.raw);
     }
     const admin = await w.person('admin');
-    const values = (mine) => ({ 'jform[title]': `One ${stamp}`, 'jform[fields][about]': 'Text', 'jform[fields][mine]': mine, 'jform[fields][open]': '<b>9', 'jform[state]': '1', 'jform[access]': '1' });
+    const values = (mine) => ({ title: `One ${stamp}`, 'fields.about': 'Text', 'fields.mine': mine, 'fields.open': '<b>9', state: '1', access: '1' });
+    const { scripts } = w.formIn(await admin.go(`index.php?option=com_joomcck&view=form&app_id=${ids.appId}&type_id=${ids.typeId}`));
+    const drawn = await Promise.all(['fields.mine', 'fields.open'].map((path) => guest.go(new URL(scripts[path] ?? '/none', w.base).href)));
+    check('both have a script that draws them', drawn.every((answer) => answer.status === 200 && answer.text.includes('export default')), JSON.stringify(scripts));
     const long = await submit(ids, admin, values('123456'));
     check('its own check runs', long.text.includes('Use 5 characters or fewer.'), long.url);
     const record = await submit(ids, admin, values('12345'));
@@ -111,5 +114,6 @@ export default async function (w) {
     await sql(site, "update jc7_extensions set enabled=0 where element='languagefilter' and folder='system'");
   }
   const left = await sql(site, `select element from jc7_extensions where element like '%${stamp}%'`);
-  check('the test plugins are removed again', left === '', left);
+  const media = readdirSync(`${root}/media`).filter((name) => name.includes(stamp));
+  check('the test plugins are removed again', left === '' && media.length === 0, `${left} ${media}`);
 }

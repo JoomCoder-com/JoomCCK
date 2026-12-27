@@ -23,7 +23,7 @@ $one  = is_scalar($value) ? (string) $value : (is_array($value) && is_scalar(res
         <fieldset>
             <legend><?php echo $this->escape($field->label); ?></legend>
             <?php foreach (['min' => 'COM_JOOMCCK_FROM', 'max' => 'COM_JOOMCCK_TO'] as $end => $label) : ?>
-                <input class="form-control" type="<?php echo $displayData['input']['type'] === 'number' ? 'number' : 'date'; ?>" step="any"
+                <input class="form-control" type="<?php echo $this->escape($displayData['type']); ?>" step="any"
                     name="<?php echo $this->escape($name . '[' . $end . ']'); ?>"
                     value="<?php echo $this->escape(is_array($value) && is_scalar($value[$end] ?? null) ? (string) $value[$end] : ''); ?>"
                     placeholder="<?php echo $this->escape(Text::_($label)); ?>"

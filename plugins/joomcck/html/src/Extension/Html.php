@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\Language\Text;
@@ -32,16 +33,16 @@ final class Html extends FieldType implements ReadsVersion6
         return Storage::Data;
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return [
-            'type'    => 'editor',
-            'height'  => (string) $field->params->get('height', 300),
-            'buttons' => (int) $field->params->get('buttons', 0) === 1 ? 'true' : 'false',
-            'hide'    => 'pagebreak,readmore',
+        $limit = (int) $field->params->get('maxlength', 100000) ?: 100000;
+
+        return Input::editor()
+            ->with('height', (int) $field->params->get('height', 300))
+            ->with('buttons', (int) $field->params->get('buttons', 0) === 1)
             // "joomla" follows the text filters of the user groups, which may allow scripts for trusted people.
-            'filter'  => $field->params->get('allowed', 'safe') === 'joomla' ? 'JComponentHelper::filterText' : 'safehtml',
-        ];
+            ->filter($field->params->get('allowed', 'safe') === 'joomla' ? 'group-html' : 'html')
+            ->rule('max_length', $limit, Text::sprintf('PLG_JOOMCCK_HTML_TOO_LONG', $limit));
     }
 
     /** An editor sends "<p></p>" for nothing. */
@@ -51,13 +52,6 @@ final class Html extends FieldType implements ReadsVersion6
             parent::normalise($raw, $field),
             fn (string $value) => $this->plainText($value) !== '' || preg_match('/<(img|video|audio|iframe|table|hr|svg|object|embed)\b/i', $value)
         ));
-    }
-
-    public function validate(array $values, FieldDefinition $field): ?string
-    {
-        $limit = (int) $field->params->get('maxlength', 100000) ?: 100000;
-
-        return mb_strlen($values[0]) > $limit ? Text::sprintf('PLG_JOOMCCK_HTML_TOO_LONG', $limit) : null;
     }
 
     public function plainText(string $value): string

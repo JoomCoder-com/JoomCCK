@@ -78,12 +78,15 @@ final class Scaffold
 
         $namespace = (string) simplexml_load_file(JPATH_ROOT . '/' . $folder . '/' . $app . '.xml')->namespace;
         $type      = $app . '_' . $this->fileName();
-        $replace   = ['{{namespace}}' => $namespace . '\\Field', '{{NAME}}' => strtoupper($type), '{{type}}' => $type];
+        $script    = 'fields/' . $this->fileName() . '.js';
+        $media     = 'plg_joomcckapps_' . $app;
+        $replace   = ['{{namespace}}' => $namespace . '\\Field', '{{NAME}}' => strtoupper($type), '{{type}}' => $type, '{{script}}' => $media . '/' . $script];
         $stubs     = $this->stubs('field', $replace);
         $files     = [
             'src/Field/' . $this->className() . '.php'       => $stubs['src/Extension/' . $this->className() . '.php'],
             'forms/fields/' . $this->fileName() . '.xml'     => $stubs['forms/settings.xml'],
             'layouts/fields/' . $type . '/output.php'        => $stubs['layouts/fields/' . $type . '/output.php'],
+            'media/' . $script                               => $stubs['media/input.js'],
         ];
 
         foreach (array_keys($files) as $path) {
@@ -95,6 +98,8 @@ final class Scaffold
         foreach ($files as $path => $content) {
             $this->put($folder . '/' . $path, $content);
         }
+
+        $this->publish($media, $folder . '/media');
 
         $language = JPATH_ROOT . '/' . $folder . '/language/en-GB/plg_joomcckapps_' . $app . '.ini';
         file_put_contents($language, $stubs['language/en-GB/plg_joomcck_' . $this->name . '.ini'], FILE_APPEND);
@@ -124,12 +129,26 @@ final class Scaffold
 
                 $row = (object) ['extension_id' => (int) $found->extension_id, 'enabled' => 1];
                 $db->updateObject('#__extensions', $row, 'extension_id');
+                $this->publish('plg_' . $group . '_' . $this->name, 'plugins/' . $group . '/' . $this->name . '/media');
 
                 return;
             }
         }
 
         throw new \RuntimeException('The files are written, but Joomla did not find the new plugin.');
+    }
+
+    /** Scripts go to the media folder. Joomla does this when a package is installed, but not after Discover. */
+    private function publish(string $media, string $source): void
+    {
+        if (!is_dir(JPATH_ROOT . '/' . $source)) {
+            return;
+        }
+
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(JPATH_ROOT . '/' . $source, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $path = 'media/' . $media . strtr(substr($file->getPathname(), \strlen(JPATH_ROOT . '/' . $source)), '\\', '/');
+            is_file(JPATH_ROOT . '/' . $path) || $this->put($path, (string) file_get_contents($file->getPathname()));
+        }
     }
 
     /**
@@ -149,6 +168,7 @@ final class Scaffold
             '{{vendor}}'    => $this->vendor,
             '{{plugin}}'    => $this->vendor . '\\Plugin\\' . $group . '\\' . $this->className(),
             '{{namespace}}' => $this->vendor . '\\Plugin\\' . $group . '\\' . $this->className() . '\\Extension',
+            '{{script}}'    => 'plg_joomcck_' . $this->name . '/input.js',
             '{{month}}'     => date('Y-m'),
         ];
         $folder = \dirname(__DIR__) . '/stubs/' . $kind;

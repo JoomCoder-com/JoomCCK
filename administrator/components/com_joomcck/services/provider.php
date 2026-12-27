@@ -18,6 +18,7 @@ use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
 use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
@@ -28,13 +29,13 @@ use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
+use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 use Joomla\CMS\Component\Router\RouterFactoryInterface;
 use Joomla\CMS\Dispatcher\ComponentDispatcherFactoryInterface;
 use Joomla\CMS\Extension\ComponentInterface;
 use Joomla\CMS\Extension\Service\Provider\ComponentDispatcherFactory;
 use Joomla\CMS\Extension\Service\Provider\MVCFactory;
 use Joomla\CMS\Extension\Service\Provider\RouterFactory;
-use Joomla\CMS\Form\FormFactoryInterface;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
@@ -66,6 +67,11 @@ return new class () implements ServiceProviderInterface {
             LayoutRenderer::class,
             static fn (Container $c) => new LayoutRenderer($c->get(FieldRegistry::class), $c->get(PackageRegistry::class))
         );
+        $container->share(ThemeRegistry::class, static fn (Container $c) => new ThemeRegistry($c->get(PackageRegistry::class)));
+        $container->share(
+            ScriptOverrides::class,
+            static fn (Container $c) => new ScriptOverrides($c->get(LayoutRenderer::class), $c->get(ThemeRegistry::class))
+        );
         $container->share(
             RecordFinder::class,
             static fn (Container $c) => new RecordFinder(
@@ -96,7 +102,6 @@ return new class () implements ServiceProviderInterface {
         $container->share(
             RecordFormBuilder::class,
             static fn (Container $c) => new RecordFormBuilder(
-                $c->get(FormFactoryInterface::class),
                 $c->get(StructureRepository::class),
                 $c->get(FieldRegistry::class),
                 $c->get(Policy::class),

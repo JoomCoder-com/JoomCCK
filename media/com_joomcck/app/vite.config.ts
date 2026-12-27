@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
 
 const here = import.meta.dirname;
-const ENTRIES = ['js/com_joomcck.app.js', 'js/com_joomcck.site.js'];
+const ENTRIES = ['app', 'site', 'forms', 'vue'].map((name) => `js/com_joomcck.${name}.js`);
 
 /** Fails the build when a chunk imports the entry: see src/main.ts for what that would do. */
 function noEntryBackImports(): Plugin {
@@ -30,9 +30,14 @@ export default defineConfig({
     // The update cleanup reads this list; see removeStaleChunks() in script.php.
     manifest: 'js/manifest.json',
     rollupOptions: {
+      // The last two export what nothing here imports.
+      preserveEntrySignatures: 'exports-only',
       input: {
         'com_joomcck.app': resolve(here, 'src/main.ts'),
         'com_joomcck.site': resolve(here, 'src/site.ts'),
+        // Only to import from, by the names "@joomcck/forms" and "@joomcck/vue".
+        'com_joomcck.forms': resolve(here, 'src/forms/entry.ts'),
+        'com_joomcck.vue': resolve(here, 'src/forms/vue.ts'),
         app: resolve(here, 'src/app.css'),
         site: resolve(here, 'src/site.css'),
       },

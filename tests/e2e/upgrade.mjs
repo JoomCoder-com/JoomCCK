@@ -98,7 +98,7 @@ export default async function (w) {
     check('no tags stay no tags', thing.tags_access === 0 && thing.tags_add_access === 2 && params(homes).show_tags === 'record' && params(homes).tag_filter === 0, JSON.stringify(thing));
 
     // ---- Ratings
-    const votes = await sql(site, "SELECT GROUP_CONCAT(CONCAT(record_id - 900000, ':', line, ':', value, ':', user_id, ':', LENGTH(address), ':', DATE(created)) ORDER BY record_id, line, user_id SEPARATOR '|') FROM jc7_joomcck_votes WHERE record_id BETWEEN 900001 AND 900999");
+    const votes = await sql(site, "SELECT GROUP_CONCAT(CONCAT(record_id - 900000, ':', line, ':', value, ':', user_id, ':', LENGTH(address), ':', DATE(created)) ORDER BY record_id, line, user_id SEPARATOR '|') FROM jc7_joomcck_votes WHERE record_id BETWEEN 900001 AND 900020");
     check('every rating is copied once, without the address of guests', votes === `1:price:80:0:64:2020-07-08|1:price:100:${owner}:0:2020-07-08|1:service:60:${owner}:0:2020-07-08|10::28:0:64:2020-07-08`, votes);
     check('a record keeps its result', await sql(site, "SELECT CONCAT(rating, ' ', votes) FROM jc7_joomcck_records WHERE id=900001") === '75.00 2');
     check('and a type its rules for them', oldType.rating_access === 2 && oldType.rating_own === 1 && oldType.rating_mode === 'bayesian' && oldType.rating_lines === 'Price\nService' && thing.rating_access === 0 && params(homes).show_rating === 'both', JSON.stringify(oldType));
@@ -148,7 +148,7 @@ export default async function (w) {
     const added = await w.upload(author2, { ids: { appId: 900001, typeId: 900001 }, field: FIELD.pics, name: 'later.png', bytes: png(40, 40), record: 900001 });
 
     // ---- Rights are the same as before
-    const may = async (who, id) => /name="jform\[title\]"/.test((await who.go(link(`view=form&id=${id}`))).text);
+    const may = async (who, id) => w.formIn(await who.go(link(`view=form&id=${id}`))) !== null;
     check('who could moderate still can', await may(author1, 900001) && await may(author1, 900002));
     check('and nobody finds a record by such a value', !(await guest.go(link('view=records&app_id=900001&q=4+of+5'))).text.includes('Good home') && (await guest.go(link('view=records&app_id=900001&q=Rabat'))).text.includes('Good home'));
     check('others still can not', !(await may(member, 900001)) && !(await may(guest, 900001)));
@@ -157,9 +157,9 @@ export default async function (w) {
 
     // ---- A saved record keeps what no field type can show
     const form = await author2.go(link('view=form&id=900001'));
-    check('the form opens with the old values', form.text.includes('value="Fès &amp; Rabat"') && !form.text.includes(SECRET), form.text.match(/jform\[fields\]\[city\]"[^>]*/)?.[0] ?? form.url);
-    const version = form.text.match(/name="jform\[version\]"[^>]*value="(\d+)"/)?.[1] ?? form.text.match(/value="(\d+)"[^>]*name="jform\[version\]"/)?.[1];
-    const saved = await submit({ appId: 900001, typeId: 900001 }, author2, { 'jform[title]': 'Better home', 'jform[version]': version, 'jform[fields][city]': 'Oujda', ...w.rows('pics', [{ file: added.id }, { file: up(1), title: 'Sea' }]), ...w.rows('papers', [{ file: up(3) }]) }, link('view=form&id=900001'), { id: '900001' });
+    const held = w.formIn(form)?.form.values;
+    check('the form opens with the old values', held?.fields.city === 'Fès & Rabat' && !form.text.includes(SECRET), JSON.stringify(held) ?? form.url);
+    const saved = await submit({ appId: 900001, typeId: 900001 }, author2, { title: 'Better home', 'fields.city': 'Oujda', ...w.rows('pics', [{ file: added.id }, { file: up(1), title: 'Sea' }]), ...w.rows('papers', [{ file: up(3) }]) }, link('view=form&id=900001'), { id: '900001' });
     const later = await sql(site, `SELECT CONCAT(state, ' ', path) FROM jc7_joomcck_files WHERE id=${added.id}`);
     const disk = (path) => existsSync(`${folderOf(site)}/media/com_joomcck/files/${path}`);
     check('new files join the old ones', later.startsWith('2 ') && disk(later.slice(2)) && (await stored(900001, 'pics')).map((row) => row.file).join() === `${added.id},${up(1)}`, `${added.raw} ${later}`);

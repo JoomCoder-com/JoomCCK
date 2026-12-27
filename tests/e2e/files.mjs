@@ -35,7 +35,8 @@ export default async function (w) {
 
   const form = await author.go(formUrl);
   clean('form with uploads', form);
-  check('the form has five upload areas', (form.text.match(/data-jcck-files=/g) ?? []).length === 5 && (form.text.match(/type="file"/g) ?? []).length === 5, form.status);
+  const areas = Object.values(w.formIn(form)?.form.inputs ?? {}).filter((input) => input.is === 'files');
+  check('the form has five upload areas', areas.length === 5 && areas.every((input) => input.props.url && input.props.part > 0), form.status);
 
   // ---- Uploading
   const send = (name, file, bytes, more = {}) => upload(author, { ids, field: fields[name], name: file, bytes, ...more });
@@ -53,7 +54,7 @@ export default async function (w) {
 
   // ---- Showing
   const values = {
-    'jform[title]': `House ${stamp}`,
+    title: `House ${stamp}`,
     ...rows('cover', [{ file: cover.id, title: 'The "front"' }]),
     ...rows('shots', [{ file: two.id, title: 'Phone' }, { file: one.id, title: 'One', text: 'Line <i>1</i>' }, { file: three.id }]),
     ...rows('songs', [{ file: song.id }, { file: second.id }]),
@@ -121,10 +122,12 @@ export default async function (w) {
   // ---- Changing
   const editUrl = `${formUrl}&id=${item.id}`;
   const edit = await author.go(editUrl);
-  check('the edit form shows the files again', [cover, one, two, three, song, movie, paper].every((file) => edit.text.includes(`data-jcck-file="${file.id}"`)) && edit.text.includes('https://www.youtube.com/watch?v=dQw4w9WgXcQ') && edit.text.includes('My façade &amp; co.png'), edit.text.match(/jcck-files-rows[\s\S]{0,600}/)?.[0]);
-  const withoutTitle = await submit(ids, author, { ...values, 'jform[title]': '' }, editUrl, { id: String(item.id) });
-  check('after a mistake the form still holds the files', withoutTitle.text.includes(`data-jcck-file="${two.id}"`) && withoutTitle.text.includes('value="Phone"'), withoutTitle.url);
-  const changed = await submit(ids, author, { ...values, ...Object.fromEntries(Object.keys(values).filter((name) => name.includes('[shots]')).map((name) => [name, ''])), ...rows('shots', [{ file: one.id, title: 'Now first' }, { file: two.id }]) }, editUrl, { id: String(item.id) });
+  const held = w.formIn(edit)?.form;
+  const known = Object.values(held?.inputs ?? {}).flatMap((input) => Object.entries(input.props?.files ?? {}));
+  check('the edit form shows the files again', [cover, one, two, three, song, movie, paper].every((file) => known.some(([id]) => Number(id) === file.id)) && held.values.fields.films[0].url === 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' && known.some(([, file]) => file.name === 'My façade & co.png' && file.image !== ''), JSON.stringify(held?.values));
+  const withoutTitle = await submit(ids, author, { ...values, title: '' }, editUrl);
+  check('a mistake changes nothing', withoutTitle.errors?.title && (await author.go(recordUrl)).text.includes(`House ${stamp}`), JSON.stringify(withoutTitle.errors));
+  const changed = await submit(ids, author, { ...values, ...rows('shots', [{ file: one.id, title: 'Now first' }, { file: two.id }]) }, editUrl, { id: String(item.id) });
   const order = changed.text.match(/<ul class="jcck-gallery[\s\S]*?<\/ul>/)?.[0] ?? '';
   check('files can be sorted, renamed and removed', order.indexOf('Now first') > 0 && order.indexOf(`id=${three.id}&`) === -1 && (order.match(/<li/g) ?? []).length === 2, order.slice(0, 600));
   const gone = await author.go(`index.php?option=com_joomcck&task=file.open&id=${three.id}&format=raw`);
@@ -134,17 +137,18 @@ export default async function (w) {
   await field('image', 'Banner', { source: 'media', titles: '1', record_width: '200' });
   await field('image', 'Logo', { source: 'folder', directory: '', subfolders: '0', standard: 'images/joomla_black.png' });
   const more = await author.go(formUrl);
-  check('a picture can be chosen from a folder', more.text.includes('value="images/powered_by.png"') && !more.text.includes('value="images/banners'), more.text.match(/jform_fields_logo[\s\S]{0,400}/)?.[0]);
-  const site1 = await submit(ids, author, { 'jform[title]': `Website ${stamp}`, 'jform[fields][banner][imagefile]': 'images/joomla_black.png#joomlaImage://local-images/joomla_black.png?width=225&height=50', 'jform[fields][banner][alt_text]': 'Joomla', 'jform[fields][logo]': 'images/powered_by.png' });
+  const logo = w.formIn(more)?.form.inputs['fields.logo'];
+  check('a picture can be chosen from a folder', logo?.options.some((option) => option.value === 'images/powered_by.png') && !logo.options.some((option) => option.value.startsWith('images/banners')), JSON.stringify(logo));
+  const site1 = await submit(ids, author, { title: `Website ${stamp}`, 'fields.banner': { imagefile: 'images/joomla_black.png#joomlaImage://local-images/joomla_black.png?width=225&height=50', alt_text: 'Joomla' }, 'fields.logo': 'images/powered_by.png' });
   // A run before this one made the copy already when the page links it.
   const figure = site1.text.match(/jcck-field-banner[\s\S]*?<\/figure>/)?.[0] ?? '';
   const banner = links(figure, 'size=record')[0] ?? links(figure, '/pictures/')[0];
   const shown = banner ? await guest.go(new URL(banner, w.base).href) : {};
   check('a picture of the media manager gets copies too', shown.status === 200 && shown.url.includes('/pictures/') && sizeOf(shown.bytes)[0] === 200, `${shown.status} ${shown.url} ${site1.url}`);
-  const without = await submit(ids, author, { 'jform[title]': `Without ${stamp}` });
+  const without = await submit(ids, author, { title: `Without ${stamp}` });
   check('a record without a picture shows the standard one', without.text.includes('jcck-field-logo') && !without.text.includes('jcck-field-banner'), without.url);
-  const outside = await submit(ids, author, { 'jform[title]': `Outside ${stamp}`, 'jform[fields][logo]': 'images/banners/../../configuration.php' });
-  check('nothing outside of the folder can be chosen', outside.text.includes('jform[title]'), outside.url);
+  const outside = await submit(ids, author, { title: `Outside ${stamp}`, 'fields.logo': 'images/banners/../../configuration.php' });
+  check('nothing outside of the folder can be chosen', outside.errors?.['fields.logo'], JSON.stringify(outside));
 
   // ---- The folders
   const folder = `${root}/media/com_joomcck/files`;

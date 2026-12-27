@@ -13,7 +13,7 @@ export default async function (w) {
   const saved = await settings();
   check('the settings of ratings are saved', saved.status === 200, saved.raw);
   const idOf = (page) => Number(page.url.match(/record\/(\d+)|[?&]id=(\d+)/)?.slice(1).find(Boolean) ?? 0);
-  const add = async (who, title, more = {}) => idOf(await submit(ids, who, { 'jform[title]': title, ...more }));
+  const add = async (who, title, more = {}) => idOf(await submit(ids, who, { title: title, ...more }));
   const [one, two] = [await add(author1, 'One'), await add(author1, 'Two')];
   const page = (who, id) => who.go(link(`view=record&id=${id}`));
   const result = (html) => `${html.match(/<div class="jcck-rating">[\s\S]*?<strong>([\d.]+)</)?.[1] ?? '-'} ${html.match(/<small>([^<]*rating[^<]*)</)?.[1] ?? ''}`;
@@ -50,8 +50,8 @@ export default async function (w) {
   check('nor by people without the level', byGuest.status === 403 && !(await offered(guest, one)));
   await rate(manager, one, 5, { token: false });
   check('nor without the token', result((await page(guest, one)).text) === '3.3 2 ratings');
-  const closed = await add(admin, 'Closed', { 'jform[state]': '1', 'jform[access]': '6' });
-  const shut = await add(admin, 'Off', { 'jform[state]': '0', 'jform[access]': '1' });
+  const closed = await add(admin, 'Closed', { state: '1', access: '6' });
+  const shut = await add(admin, 'Off', { state: '0', access: '1' });
   // Not their own any more.
   await sql(site, `UPDATE jc7_joomcck_records SET created_by=0 WHERE id=${closed}`);
   check('nor for a record one can not see, or one that is not published', (await rate(member, closed, 5)).status === 404 && (await rate(admin, shut, 5)).status === 403 && (await rate(admin, closed, 5)).status === 200, `${closed} ${shut}`);

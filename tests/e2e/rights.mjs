@@ -1,6 +1,6 @@
 // Who may add, change and remove records: settings of the content type for authors, access levels for fields.
 export default async function (w) {
-  const { check, guest, call, submit, stamp, has } = w;
+  const { check, guest, call, submit, press, formIn, stamp, has } = w;
   const [author, other, member, admin] = await Promise.all(['author1', 'author2', 'member1', 'admin'].map((name) => w.person(name)));
   const made = await w.makeApp(`Rights ${stamp}`);
   const ids = { appId: made.data.id, typeId: made.data.types[0] };
@@ -15,27 +15,27 @@ export default async function (w) {
   await rules({});
 
   // ---- Adding
-  const values = (title, more = {}) => ({ 'jform[title]': `${title} ${stamp}`, 'jform[fields][once]': 'first', ...more });
-  const mine = await submit(ids, member, values('Mine', { 'jform[fields][later]': 'too early' }));
+  const values = (title, more = {}) => ({ title: `${title} ${stamp}`, 'fields.once': 'first', ...more });
+  const mine = await submit(ids, member, values('Mine', { 'fields.later': 'too early' }));
   check('a registered member of the level adds a record', has(mine.text, 'Mine') && mine.text.includes('jcck-record'), mine.url);
-  check('a field closed for new records is not saved', !mine.text.includes('too early') && !(await member.go(formUrl)).text.includes('jform[fields][later]'));
+  check('a field closed for new records is not saved', !mine.text.includes('too early') && !('fields.later' in formIn(await member.go(formUrl)).form.inputs));
   const id = (await call('records.list', { appId: ids.appId, search: 'Mine' })).data.items[0].id;
   const editUrl = `${formUrl}&id=${id}`;
 
   // ---- Changing the own record
-  const form = await member.go(editUrl);
-  check('a field closed for changes is not in the form', form.text.includes('jform[title]') && !form.text.includes('jform[fields][once]'));
-  const changed = await submit(ids, member, values('Mine too', { 'jform[fields][once]': 'second' }), editUrl, { id: String(id) });
+  const { inputs } = formIn(await member.go(editUrl)).form;
+  check('a field closed for changes is not in the form', 'title' in inputs && !('fields.once' in inputs), Object.keys(inputs).join());
+  const changed = await submit(ids, member, values('Mine too', { 'fields.once': 'second' }), editUrl, { id: String(id) });
   check('and a posted value is ignored', has(changed.text, 'Mine too') && changed.text.includes('first') && !changed.text.includes('second'), changed.url);
   check('another member level sees no edit form', (await other.go(editUrl)).status === 403);
   await rules({ edit_own: '0' });
   check('authors can be kept from changing their records', (await member.go(editUrl)).status === 403);
   const blocked = await submit(ids, member, values('Sneaked in'), formUrl, { id: String(id) });
   check('also when the form is posted', blocked.status === 403 && !has((await guest.go(listUrl)).text, 'Sneaked in'), blocked.status);
-  check('control: the people who look after records still can', (await admin.go(editUrl)).text.includes('jform[title]'));
+  check('control: the people who look after records still can', formIn(await admin.go(editUrl)) !== null);
 
   // ---- Removing the own record
-  const trash = (who) => who.go(page(id)).then(async ({ text }) => submit(ids, who, {}, page(id), { task: 'record.trash', id: String(id) }).then((answer) => ({ ...answer, offered: text.includes('record.trash') })));
+  const trash = (who) => press(who, page(id), 'record.trash', { id: String(id) });
   const refused = await trash(member);
   check('authors can not remove their records by default', refused.status === 403 && !refused.offered && (await guest.go(page(id))).status === 200, refused.status);
   await rules({ delete_own: '1' });
@@ -56,9 +56,9 @@ export default async function (w) {
 
   // ---- Who may add
   await rules({ submit_access: '3' });
-  check('people outside the level get no form', (await member.go(formUrl)).status === 403 && (await author.go(formUrl)).text.includes('jform[title]'));
+  check('people outside the level get no form', (await member.go(formUrl)).status === 403 && formIn(await author.go(formUrl)) !== null);
   const closed = await rules({ submit_access: '0' });
   check('"Nobody" closes it for everybody', closed.status === 200 && (await author.go(formUrl)).status === 403, closed.raw);
   await rules({ submit_access: '1' });
-  check('"Public" opens it for guests', (await guest.go(formUrl)).text.includes('jform[title]'));
+  check('"Public" opens it for guests', formIn(await guest.go(formUrl)) !== null);
 }

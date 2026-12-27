@@ -49,21 +49,49 @@ export async function world(site, results, part) {
 
   const formOf = (appId, typeId) => `index.php?option=com_joomcck&view=form&app_id=${appId}&type_id=${typeId}`;
 
-  /** Fills in the form of an App like a person: opens it, then posts it with its token. */
-  async function submit({ appId, typeId }, who, values, url = formOf(appId, typeId), extra = {}) {
-    const html = (await who.go(url)).text;
-    const hidden = Object.fromEntries([...html.matchAll(/<input type="hidden" name="(task|app_id|type_id|id)" value="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-    const body = new URLSearchParams({ ...hidden, task: 'record.save', app_id: String(appId), type_id: String(typeId), ...extra });
-    body.append(Browser.token(html), '1');
-    for (const [name, value] of Object.entries(values)) for (const item of [value].flat()) body.append(name, item);
+  /** What the page says about its form: { form: { inputs, values, blocks }, send, texts, ... }, or null without one. */
+  const formIn = (page) => {
+    const data = page.text.match(/<script type="application\/json" data-jcck-data>([\s\S]*?)<\/script>/);
+    return data ? JSON.parse(data[1]) : null;
+  };
 
-    return who.go('index.php?option=com_joomcck', { method: 'POST', body });
+  /**
+   * Fills in the form of an App like a person: opens it, changes these answers, and sends all of them.
+   * Returns the next page, or { status, errors, version, text } when the form is refused.
+   *
+   * @param {object} values By path: { title: 'One', 'fields.city': 'Rabat' }
+   * @param {object} extra  Sent beside the answers, to try what the page does not offer
+   */
+  async function submit({ appId, typeId }, who, values, url = formOf(appId, typeId), extra = {}) {
+    const page = await who.go(url);
+    const known = formIn(page);
+    const data = structuredClone(known?.form.values ?? {});
+    for (const [path, value] of Object.entries(values)) {
+      const [first, name] = path.split(/\.(.*)/s);
+      if (name === undefined) data[first] = value;
+      else data[first] = { ...data[first], [name]: value };
+    }
+
+    const token = known?.send.token ?? Browser.token(page.text) ?? '';
+    const body = new URLSearchParams({ app_id: String(appId), type_id: String(typeId), ...known?.send.with, ...extra, data: JSON.stringify(data) });
+    const sent = await who.go('index.php?option=com_joomcck&task=record.save&format=json', { method: 'POST', headers: { 'X-CSRF-Token': token }, body });
+    let answer = {};
+    try { answer = JSON.parse(sent.text); } catch { /* an error page */ }
+
+    if (answer.data) return who.go(new URL(answer.data.url, base).href);
+    return { ...sent, ...answer, errors: answer.errors ?? { '': [sent.text] }, text: Object.values(answer.errors ?? {}).flat().join(' ') || sent.text };
+  }
+
+  /** Presses a button of a page, such as "Move to trash": opens the page and posts this task with its token. */
+  async function press(who, url, task, fields) {
+    const page = await who.go(url);
+    const answer = await who.post('index.php?option=com_joomcck', { task, ...fields, [Browser.token(page.text)]: '1' });
+    return { ...answer, offered: page.text.includes(task) };
   }
 
   const home = (title, more = {}) => ({
-    'jform[title]': title, 'jform[fields][city]': 'Rabat', 'jform[fields][about]': 'Line one\nLine two & 100% fair + more', 'jform[fields][price]': '1250.5',
-    'jform[fields][garden]': '1', 'jform[fields][free_from]': '2027-02-28', 'jform[fields][kind][]': ['flat', 'house'],
-    'jform[fields][contact]': 'owner@example.com', 'jform[fields][website]': 'https://www.example.com/', ...more,
+    title, 'fields.city': 'Rabat', 'fields.about': 'Line one\nLine two & 100% fair + more', 'fields.price': '1250.5', 'fields.garden': '1',
+    'fields.free_from': '2027-02-28', 'fields.kind': ['flat', 'house'], 'fields.contact': 'owner@example.com', 'fields.website': 'https://www.example.com/', ...more,
   });
 
   /**
@@ -89,8 +117,8 @@ export async function world(site, results, part) {
     return answer;
   }
 
-  /** The inputs of a file field for these rows: { file: 12, title: '...' } or { url: '...' }. */
-  const rows = (name, items) => Object.fromEntries(items.flatMap((item, i) => Object.entries(item).map(([key, value]) => [`jform[fields][${name}][r${i}][${key}]`, String(value)])));
+  /** The answer of a file field: { file: 12, title: '...' } or { url: '...' } for each row. */
+  const rows = (name, items) => ({ [`fields.${name}`]: items });
 
-  return { upload, rows, site, base, stamp, check, clean, guest, person, boss, call, makeApp, field, homes, submit, home, has, visitor: () => new Browser(base) };
+  return { upload, rows, formIn, press, site, base, stamp, check, clean, guest, person, boss, call, makeApp, field, homes, submit, home, has, visitor: () => new Browser(base) };
 }

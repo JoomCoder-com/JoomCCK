@@ -9,47 +9,56 @@
 namespace JoomCoder\Component\Joomcck\Site\Controller;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
+use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Record\InvalidRecord;
 use JoomCoder\Component\Joomcck\Site\Helper\RouteHelper;
 use JoomCoder\Component\Joomcck\Site\Model\FormModel;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\Session\Session;
 
 \defined('_JEXEC') or die;
 
 class RecordController extends BaseController
 {
+    use AnswersJson;
+
+    /** Takes the form of a record. Whatever goes wrong, the page stays, with all that was typed. */
     public function save(): void
     {
-        $this->checkToken();
-
-        /** @var FormModel $model */
-        $model                 = $this->getModel('Form', 'Site');
-        [$app, $type, $record] = $model->getSubject();
-        $component             = $this->app->bootComponent('com_joomcck');
-        $input                 = $this->input->post->get('jform', [], 'array');
-        $key                   = FormModel::stateKey($app->id, $type->id, $record?->id ?? 0);
-
-        try {
-            $id = $component->saver()->save($app, $type, $record, $input, $this->app->getIdentity());
-        } catch (InvalidRecord $error) {
-            foreach ($error->messages as $message) {
-                $this->app->enqueueMessage($message, 'error');
-            }
-
-            $this->app->setUserState($key, $input);
-            $this->setRedirect(RouteHelper::form($app, $type->id, $record?->id ?? 0));
-
-            return;
+        if (!$this->checkToken('post', false)) {
+            // Often only the session is over: with the new token the form tries once more.
+            $this->answer(403, ['errors' => ['' => [Text::_('JINVALID_TOKEN_NOTICE')]], 'token' => Session::getFormToken()]);
         }
 
-        $this->app->setUserState($key, null);
+        /** @var FormModel $model */
+        $model  = $this->getModel('Form', 'Site');
+        $post   = $this->input->post;
+        $record = null;
+
+        try {
+            [$app, $type, $record] = $model->getSubject();
+
+            $component = $this->app->bootComponent('com_joomcck');
+            $input     = (array) json_decode($post->get('data', '', 'raw'), true, 16);
+            $id        = $component->saver()->save($app, $type, $record, ['captcha' => $post->get('captcha', '', 'raw')] + $input, $this->app->getIdentity());
+        } catch (InvalidRecord $error) {
+            // They see the message about a newer version now, so the next save counts.
+            $this->answer(422, ['errors' => $error->errors] + (isset($error->errors['version']) ? ['version' => (string) $record?->version] : []));
+        } catch (AccessDenied) {
+            $this->answer(403, ['errors' => ['' => [Text::_($this->app->getIdentity()->guest ? 'COM_JOOMCCK_ERROR_SESSION' : 'JERROR_ALERTNOAUTHOR')]]]);
+        } catch (\Throwable $error) {
+            Log::add('record.save: ' . $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine(), Log::ERROR, 'com_joomcck');
+            $this->answer($error->getCode() === 404 ? 404 : 500, ['errors' => ['' => [Text::_($error->getCode() === 404 ? 'COM_JOOMCCK_ERROR_NOT_FOUND' : 'COM_JOOMCCK_ERROR_SERVER')]]]);
+        }
+
         $saved = $component->finder()->find($id, $this->app->getIdentity());
 
-        $this->setRedirect(
-            $saved ? RouteHelper::record($saved, $app) : RouteHelper::records($app),
-            Text::_($saved?->state === 1 ? 'COM_JOOMCCK_SAVED' : 'COM_JOOMCCK_SAVED_REVIEW')
-        );
+        // Joomla shows the message on the next page.
+        $this->app->enqueueMessage(Text::_($saved?->state === 1 ? 'COM_JOOMCCK_SAVED' : 'COM_JOOMCCK_SAVED_REVIEW'));
+        $this->app->getSession()->set('application.queue', $this->app->getMessageQueue());
+        $this->answer(200, ['data' => ['id' => $id, 'url' => $saved ? RouteHelper::record($saved, $app) : RouteHelper::records($app)]]);
     }
 
     /** Adds tags on the page of a record, or takes one away. */

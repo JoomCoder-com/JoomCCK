@@ -74,7 +74,7 @@ final class TagChoice
 
             if ($wrong !== []) {
                 // The same words for a tag they may not know about as for one that does not exist.
-                throw new InvalidRecord([Text::sprintf('COM_JOOMCCK_ERROR_TAGS_NEW', implode(', ', array_intersect_key($titles, $wrong)))]);
+                throw new InvalidRecord(['tags' => Text::sprintf('COM_JOOMCCK_ERROR_TAGS_NEW', implode(', ', array_intersect_key($titles, $wrong)))]);
             }
         }
 
@@ -89,7 +89,7 @@ final class TagChoice
         $most = $this->most($type);
 
         if ($most > 0 && $wanted > max($most, $has)) {
-            throw new InvalidRecord([Text::plural('COM_JOOMCCK_ERROR_TAGS_MAX', $most)]);
+            throw new InvalidRecord(['tags' => Text::plural('COM_JOOMCCK_ERROR_TAGS_MAX', $most)]);
         }
     }
 

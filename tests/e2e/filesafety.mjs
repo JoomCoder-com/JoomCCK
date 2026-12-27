@@ -29,8 +29,8 @@ export default async function (w) {
   const send = (who, name, file, bytes, more = {}) => upload(who, { ids: more.ids ?? ids, field: field[name], name: file, bytes, ...more });
   const open = (who, id, more = '') => who.go(`index.php?option=com_joomcck&task=file.open&id=${id}&format=raw${more}`);
   const picture = (who, id, size) => who.go(`index.php?option=com_joomcck&task=file.picture&id=${id}&size=${size}&format=raw`);
-  const titled = (title, more) => ({ 'jform[title]': `${title} ${stamp}`, ...more });
-  const refused = (page) => page.text.includes('jform[title]');
+  const titled = (title, more) => ({ title: `${title} ${stamp}`, ...more });
+  const refused = (page) => page.status === 422 && page.errors !== undefined;
 
   // ---- Who can send
   const good = await send(author, 'docs', 'plan.pdf', pdf());
@@ -101,7 +101,7 @@ export default async function (w) {
   check('a picture shows in its sizes only', (await picture(guest, pic.id, 'record')).status === 200 && (await picture(guest, pic.id, 'huge')).status === 404 && (await open(guest, pic.id)).status === 403);
   const zip = (who) => who.go(`index.php?option=com_joomcck&task=file.zip&record=${id}&field=${field.docs}&format=raw`);
   check('the same for the ZIP file', (await zip(guest)).status === 403 && (await zip(member)).status === 200);
-  const secret = await submit(ids, admin, titled('Secret', { ...rows('hidden', [{ file: boss[0].id }]), 'jform[state]': '1', 'jform[access]': '1' }));
+  const secret = await submit(ids, admin, titled('Secret', { ...rows('hidden', [{ file: boss[0].id }]), state: '1', access: '1' }));
   check('control: a hidden field works for someone with access', secret.text.includes(`id=${boss[0].id}`) && (await open(admin, boss[0].id)).status === 200, secret.url);
   check('a file of a hidden field does not exist for others', (await open(guest, boss[0].id)).status === 404 && (await open(author, boss[0].id)).status === 404);
   const direct = await sql(site, `select path from jc7_joomcck_files where id=${good.id}`);
@@ -133,10 +133,10 @@ export default async function (w) {
 
   // ---- Removing and links
   const editUrl = `index.php?option=com_joomcck&view=form&app_id=${ids.appId}&type_id=${ids.typeId}&id=${id}`;
-  const less = { ...rows('docs', [{ file: good.id }]), ...rows('pic', [{ file: pic.id }]) };
+  const less = { ...rows('docs', [{ file: good.id }]), ...rows('kept', []), ...rows('pic', [{ file: pic.id }]) };
   const drop = await submit(ids, author, titled('Own', less), editUrl, { id: String(id) });
   check('an author does not remove a file that has to stay', refused(drop) && drop.text.includes('remove files from this record') && (await open(author, kept.id)).status === 200, drop.url);
-  const dropped = await submit(ids, admin, titled('Own', { ...less, 'jform[state]': '1', 'jform[access]': '1' }), editUrl, { id: String(id) });
+  const dropped = await submit(ids, admin, titled('Own', { ...less, state: '1', access: '1' }), editUrl, { id: String(id) });
   check('control: the people who look after the App do', dropped.text.includes('Saved.') && (await open(admin, kept.id)).status === 404, dropped.url);
   const linkTo = (name, link) => submit(ids, author, titled('Link', rows(name, [{ url: link }])));
   for (const link of ['javascript:alert(1)', 'https://evil.example/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com.evil.example/embed/dQw4w9WgXcQ', 'https://player.example.org@evil.example/', '<iframe src="https://evil.example/"></iframe>', 'data:text/html,<script>alert(1)</script>']) {

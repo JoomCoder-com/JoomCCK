@@ -11,6 +11,7 @@ namespace JoomCoder\Plugin\Joomcck\Boolean\Extension;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
@@ -29,9 +30,9 @@ final class Boolean extends FieldType implements ReadsVersion6
         return Storage::Number;
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return ['type' => 'radio', 'layout' => 'joomla.form.field.radio.buttons', 'class' => 'btn-group'];
+        return Input::yesNo('', ...array_values($this->options($field)));
     }
 
     public function options(FieldDefinition $field): array
@@ -40,11 +41,6 @@ final class Boolean extends FieldType implements ReadsVersion6
             '1' => Text::_((string) $field->params->get('label_yes', '') ?: 'JYES'),
             '0' => Text::_((string) $field->params->get('label_no', '') ?: 'JNO'),
         ];
-    }
-
-    public function validate(array $values, FieldDefinition $field): ?string
-    {
-        return \in_array($values[0], ['0', '1'], true) ? null : Text::_('JGLOBAL_VALIDATION_FORM_FAILED');
     }
 
     public function display(array $values, FieldDefinition $field): array

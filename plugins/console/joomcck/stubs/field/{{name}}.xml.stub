@@ -13,4 +13,7 @@
 		<folder plugin="{{name}}">services</folder>
 		<folder>src</folder>
 	</files>
+	<media folder="media" destination="plg_joomcck_{{name}}">
+		<filename>input.js</filename>
+	</media>
 </extension>

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config>
+	<fieldset name="look" label="COM_JOOMCCK_TAB_LOOK" addfieldprefix="JoomCoder\Component\Joomcck\Administrator\Field">
+		<field name="theme" type="theme" label="COM_JOOMCCK_THEME" description="COM_JOOMCCK_THEME_DESC" default="clean" />
+		<field name="color_mode" type="list" label="COM_JOOMCCK_COLOR_MODE" description="COM_JOOMCCK_COLOR_MODE_DESC" default="template" validate="options"><option value="template">COM_JOOMCCK_COLOR_TEMPLATE</option><option value="device">COM_JOOMCCK_COLOR_DEVICE</option><option value="light">COM_JOOMCCK_COLOR_LIGHT</option><option value="dark">COM_JOOMCCK_COLOR_DARK</option></field>
+	</fieldset>
 	<fieldset name="files" label="COM_JOOMCCK_CONFIG_FILES" addruleprefix="JoomCoder\Component\Joomcck\Administrator\Rule">
 		<field name="files_folder" type="text" label="COM_JOOMCCK_CONFIG_FILES_FOLDER" description="COM_JOOMCCK_CONFIG_FILES_FOLDER_DESC" default="" maxlength="400" validate="serverfolder" />
 		<field name="general_upload" type="text" label="COM_JOOMCCK_CONFIG_OLD_FOLDER" description="COM_JOOMCCK_CONFIG_OLD_FOLDER_DESC" default="" hint="media/com_joomcck/uploads" maxlength="400" filter="path" />

@@ -1,0 +1,17 @@
+{
+  "name": "COM_JOOMCCK_THEME_UNDERLINE",
+  "based_on": "clean",
+  "colors": {
+    "field": "transparent",
+    "field-text": "currentColor",
+    "border": "color-mix(in srgb, currentColor 14%, transparent)"
+  },
+  "sizes": {
+    "radius": "0",
+    "spacing": "1.75rem",
+    "field-radius": "0",
+    "field-border-width": "0 0 2px",
+    "field-padding": "0.5rem 0",
+    "label-weight": "500"
+  }
+}

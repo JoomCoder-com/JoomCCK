@@ -17,6 +17,11 @@
 			<field name="featured_first" type="radio" label="COM_JOOMCCK_FEATURED_FIRST" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 			<field name="show_search" type="radio" label="COM_JOOMCCK_SHOW_SEARCH" default="1" filter="integer" validate="options"><option value="0">JNO</option><option value="1">JYES</option></field>
 		</fieldset>
+		<fieldset name="look" label="COM_JOOMCCK_TAB_LOOK">
+			<!-- The themes found on the site are added in AppActions::appForm() -->
+			<field name="theme" type="list" label="COM_JOOMCCK_THEME" description="COM_JOOMCCK_THEME_DESC" default="" validate="options"><option value="">COM_JOOMCCK_LIKE_WEBSITE</option></field>
+			<field name="color_mode" type="list" label="COM_JOOMCCK_COLOR_MODE" description="COM_JOOMCCK_COLOR_MODE_DESC" default="" validate="options"><option value="">COM_JOOMCCK_LIKE_WEBSITE</option><option value="template">COM_JOOMCCK_COLOR_TEMPLATE</option><option value="device">COM_JOOMCCK_COLOR_DEVICE</option><option value="light">COM_JOOMCCK_COLOR_LIGHT</option><option value="dark">COM_JOOMCCK_COLOR_DARK</option></field>
+		</fieldset>
 		<fieldset name="categories" label="COM_JOOMCCK_CATEGORIES">
 			<field name="home_records" type="list" label="COM_JOOMCCK_HOME_RECORDS" description="COM_JOOMCCK_HOME_RECORDS_DESC" default="all" validate="options"><option value="all">COM_JOOMCCK_HOME_ALL</option><option value="root">COM_JOOMCCK_HOME_ROOT</option><option value="none">COM_JOOMCCK_HOME_NONE</option></field>
 			<field name="category_records" type="list" label="COM_JOOMCCK_CATEGORY_SHOWS" default="below" validate="options"><option value="below">COM_JOOMCCK_RECORDS_BELOW</option><option value="own">COM_JOOMCCK_RECORDS_OWN</option></field>

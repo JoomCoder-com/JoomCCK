@@ -26,9 +26,9 @@ export default async function (w) {
   check('control: another App is not offered the style', !JSON.stringify(other.data).includes('agenda'));
 
   // ---- The App on the website
-  const event = (title, day, hours) => ({ 'jform[title]': `${title} ${stamp}`, 'jform[fields][day]': day, 'jform[fields][hours]': hours, 'jform[fields][place]': 'Town hall', 'jform[fields][price]': '5', 'jform[state]': '1', 'jform[access]': '1' });
+  const event = (title, day, hours) => ({ title: `${title} ${stamp}`, 'fields.day': day, 'fields.hours': hours, 'fields.place': 'Town hall', 'fields.price': '5', state: '1', access: '1' });
   const wrong = await submit(app, admin, event('Wrong', '2027-05-01', 'late'));
-  check('the package field checks its value', wrong.text.includes('Write a time like 18:30') && wrong.text.includes('jform[title]'), wrong.url);
+  check('the package field checks its value', wrong.errors?.['fields.hours']?.[0].includes('Write a time like 18:30'), JSON.stringify(wrong.errors));
   const concert = await submit(app, admin, event('Concert', '2027-06-12', '9.30 – 21:00'));
   check('and shows it its own way', /jcck-hours[^>]*>09:30 – 21:00</.test(concert.text), concert.text.match(/jcck-field-hours[\s\S]{0,200}/)?.[0]);
   clean('event', concert);

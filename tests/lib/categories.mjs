@@ -28,11 +28,11 @@ export async function categoryApp(w, title) {
   };
   await save(cat.secret, { access: '6' });
 
-  const record = (name, chosen, more = {}) => ({ 'jform[title]': `${name} ${stamp}`, 'jform[categories][]': [chosen].flat().map(String), ...more });
+  const record = (name, chosen, more = {}) => ({ title: `${name} ${stamp}`, categories: [chosen].flat().map(String), ...more });
   /** Tip and Loft and so on: one record per category, and two that nobody or everybody sees. */
   const fill = async (member, admin) => {
     for (const [name, chosen] of [['Tip', [cat.tips, cat.flats]], ['Deep one', cat.deep], ['Flat', cat.flats], ['Loft', cat.lofts]]) await w.submit(ids, member, record(name, chosen));
-    for (const [name, chosen] of [['Hush', cat.secret], ['Both', [cat.secret, cat.news]]]) await w.submit(ids, admin, record(name, chosen, { 'jform[state]': '1', 'jform[access]': '1' }));
+    for (const [name, chosen] of [['Hush', cat.secret], ['Both', [cat.secret, cat.news]]]) await w.submit(ids, admin, record(name, chosen, { state: '1', access: '1' }));
     const rows = await sql(site, `SELECT id, title FROM jc7_joomcck_records WHERE app_id=${ids.appId}`);
 
     return Object.fromEntries(rows.split('\n').map((row) => row.split('\t')).map(([id, name]) => [name.trim().replace(` ${stamp}`, ''), Number(id)]));

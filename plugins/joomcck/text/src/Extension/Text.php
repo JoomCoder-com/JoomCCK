@@ -10,8 +10,8 @@ namespace JoomCoder\Plugin\Joomcck\Text\Extension;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use Joomla\CMS\Language\Text as Lang;
 use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
@@ -23,30 +23,16 @@ final class Text extends FieldType implements ReadsVersion6
         return 'font';
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return [
-            'type'      => 'text',
-            'maxlength' => (string) $this->maxLength($field),
-            'hint'      => (string) $field->params->get('placeholder', ''),
-        ];
-    }
-
-    public function validate(array $values, FieldDefinition $field): ?string
-    {
-        return mb_strlen($values[0]) > $this->maxLength($field)
-            ? Lang::sprintf('PLG_JOOMCCK_TEXT_TOO_LONG', $this->maxLength($field))
-            : null;
+        return Input::text()
+            ->max((int) $field->params->get('maxlength', 255) ?: 255)
+            ->placeholder((string) $field->params->get('placeholder', ''));
     }
 
     public function filterKind(FieldDefinition $field): string
     {
         return 'text';
-    }
-
-    private function maxLength(FieldDefinition $field): int
-    {
-        return (int) $field->params->get('maxlength', 255) ?: 255;
     }
 
     public function version6Types(): array

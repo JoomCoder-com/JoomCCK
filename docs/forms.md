@@ -1,0 +1,349 @@
+# Forms and themes
+
+JoomCCK 7 has its own forms. PHP says what is asked and what is allowed, Vue draws it in the browser, and both check the
+same rules. The server always has the last word.
+
+This page is for people who build Apps, templates and fields. Nothing here needs a build tool, unless you want one.
+
+- [Change the look with a theme](#change-the-look-with-a-theme)
+- [Give the questions another place](#give-the-questions-another-place)
+- [Replace an input with your own](#replace-an-input-with-your-own)
+- [Replace a part around the inputs](#replace-a-part-around-the-inputs)
+- [Describe a form in PHP](#describe-a-form-in-php)
+- [Make a field type](#make-a-field-type)
+- [Good to know](#good-to-know)
+
+## Change the look with a theme
+
+A theme is a set of colours and sizes for everything JoomCCK shows. Four are included: Clean, Soft, Compact and
+Underline. Choose one for the website in the options of JoomCCK, or for one App in its settings under "Look". There you
+also choose where light and dark come from: the site template, the device of the visitor, or always one of them.
+
+Your own theme is a folder with one file:
+
+```
+templates/<template>/html/com_joomcck/themes/olive/theme.json
+```
+
+```json
+{
+  "name": "Olive",
+  "based_on": "soft",
+  "colors": {
+    "accent": ["#4d5b1f", "#c5d67d"],
+    "accent-text": ["#ffffff", "#171b0a"],
+    "page": ["#f7f5ec", "#14160e"],
+    "surface": ["#fffdf6", "#1e2115"],
+    "field": ["#ffffff", "#282c1c"],
+    "field-border": ["#7d7f68", "#8f937a"]
+  },
+  "sizes": {
+    "radius": "0.75rem",
+    "field-radius": "2rem"
+  }
+}
+```
+
+It appears in the list of themes at once. A colour has two values, for light and for dark; one value counts for both.
+Write only what is different: the rest comes from the theme in `based_on`, and in the end from Clean.
+
+| Colours | For |
+|---|---|
+| `accent`, `accent-text` | Buttons, links and chosen things, and the text on them |
+| `text`, `muted` | Text, and less important text |
+| `page`, `surface` | The background of the page and of boxes. `page` is used when light and dark do not come from the template |
+| `border` | Lines and the edges of boxes |
+| `field`, `field-text`, `field-border` | What people type in |
+| `danger`, `success` | Mistakes, and good news |
+| `focus` | The frame around the element the keyboard is on |
+
+| Sizes | For |
+|---|---|
+| `radius`, `field-radius` | Round corners of boxes, and of inputs and buttons |
+| `gap`, `spacing` | The space between questions, and inside boxes |
+| `field-border-width`, `field-padding`, `field-height`, `field-shadow` | The shape of inputs |
+| `field-columns` | `minmax(0, 1fr)` puts the label above the input, `12rem minmax(0, 1fr)` next to it |
+| `label-weight`, `form-width`, `box-shadow` | Labels, the width of a form, the shadow of boxes |
+
+A theme with a name we use, such as `clean`, replaces ours. With `"follow"`, a theme takes colours from the site template
+while light and dark come from there: see `media/com_joomcck/themes/clean/theme.json`.
+
+When the variables are not enough, add a `theme.css` next to `theme.json`. In it, every variable is there as
+`--jcck-accent`, `--jcck-field-radius` and so on. Please check your colours: text needs a contrast of 4.5 to 1, the edge
+of an input 3 to 1. Our own themes are tested for this in light and dark.
+
+An App package brings themes in its `media` folder, as `themes/<name>/theme.json`.
+
+## Give the questions another place
+
+Copy `components/com_joomcck/layouts/form/fields.php` to your template and write any HTML around these elements:
+
+```php
+<?php \defined('_JEXEC') or die; ?>
+<jcck-errors></jcck-errors>
+<div class="row mb-4">
+    <div class="col-md-8"><jcck-field name="title"></jcck-field></div>
+    <div class="col-md-4"><jcck-field name="fields.price"></jcck-field></div>
+</div>
+<jcck-fields></jcck-fields>
+<jcck-buttons></jcck-buttons>
+```
+
+| Element | What appears there |
+|---|---|
+| `<jcck-field name="...">` | One question. A field of the content type is `fields.` and its name |
+| `<jcck-errors>` | What is wrong, after a try to save |
+| `<jcck-buttons>` | Save and Cancel |
+| `<jcck-fields>` | All questions that have no other place |
+
+What you leave out is added at the end, so nothing gets lost.
+
+| File in `templates/<template>/html/com_joomcck/` | For |
+|---|---|
+| `layouts/form/fields.php` | All forms |
+| `apps/<app alias>/form/fields.php` | The forms of one App |
+| `apps/<app alias>/form/fields/<type alias>.php` | One content type |
+
+## Replace an input with your own
+
+An input is a Vue component in one JavaScript file. This one makes a slider of a number field:
+
+```js
+// templates/<template>/html/com_joomcck/apps/<app alias>/fields/price/input.js
+export default {
+  props: ['path', 'input', 'modelValue', 'attrs'],
+  emits: ['update:modelValue', 'blur'],
+  template: `
+    <input v-bind="attrs" type="range" min="5" max="150" step="5" :value="modelValue || 5"
+      @input="$emit('update:modelValue', $event.target.value)" @blur="$emit('blur')">
+    <output>{{ modelValue }}</output>
+  `,
+};
+```
+
+JoomCCK still draws the label, the help and the mistakes, and checks the rules of the field.
+
+| What you get | |
+|---|---|
+| `modelValue` | The answer: a text, or a list where several answers are possible |
+| `attrs` | For the element people fill in: its id, its name, and what screen readers need |
+| `input` | All about the question: `label`, `options`, `rules`, `props` and more |
+| `path` | Its place in the form, such as `fields.price` |
+| `update:modelValue` | Tell this event about every new answer |
+| `blur` | Tell this event when somebody leaves the input: then its answer is checked |
+
+An input of several elements, such as a row of buttons, sets `->with('group', true)` in PHP. The label then belongs to the
+group, and you give each element its own name for screen readers.
+
+The first of these files counts, first in the folder of the App, then in the one for all Apps:
+
+| File in `apps/<app alias>/` or `layouts/` | Replaces |
+|---|---|
+| `fields/<field name>/input.js` | The input of one field |
+| `fields/<field type>/input.js` | All fields of one type, such as `number` |
+| `form/inputs/<input>.js` | One kind of input wherever it is used: `text`, `email`, `link`, `textarea`, `number`, `date`, `choice`, `words`, `rows`, `files`, `editor`, `media`, `captcha` |
+
+After the template comes the App package, with the same paths in the `layouts` folder of its `media` folder, and then the
+theme, with `inputs/<input>.js` next to `theme.json`.
+
+### Tools you can import
+
+```js
+import { ref, computed } from '@joomcck/vue';
+import { useForm, inputs } from '@joomcck/forms';
+```
+
+`@joomcck/vue` is the Vue of JoomCCK, so there is only one on the page.
+
+| From `@joomcck/forms` | |
+|---|---|
+| `useForm()` | The whole form: `get(path)`, `set(path, value)`, `errors`, `isBusy`, and `beforeSend(path, action)` for work that has to be done before saving |
+| `useField(props)` | One question: `id`, `errors`, `required`, `value`, `attrs`, `leave()`. For own parts |
+| `inputs`, `parts` | Ours, to put something around them instead of writing them again |
+| `ControlSlot` | The input of a question, also when it is an own one |
+
+This one adds a button to our own number input:
+
+```js
+import { inputs } from '@joomcck/forms';
+
+export default {
+  components: { NumberInput: inputs.number },
+  props: ['path', 'input', 'modelValue', 'attrs'],
+  emits: ['update:modelValue', 'blur'],
+  template: `
+    <NumberInput v-bind="$props" @update:model-value="$emit('update:modelValue', $event)" @blur="$emit('blur')" />
+    <button type="button" class="jcck-button" @click="$emit('update:modelValue', '0')">Free</button>
+  `,
+};
+```
+
+### With a build tool
+
+You can also write `.vue` files and build them with Vite, as a library in the format `es`. Keep Vue and our tools out of
+your file, the page already has them:
+
+```js
+build: {
+  lib: { entry: 'src/Price.vue', formats: ['es'], fileName: () => 'input.js' },
+  rollupOptions: { external: ['vue', '@joomcck/forms'], output: { paths: { vue: '@joomcck/vue' } } },
+}
+```
+
+### When a script does not work
+
+The form uses our input instead, and the console of the browser says why. So a mistake in a script never stops people
+from sending a form.
+
+## Replace a part around the inputs
+
+The label, the box and the buttons are components too:
+
+| File in `apps/<app alias>/` or `layouts/` | Draws | Gets |
+|---|---|---|
+| `form/parts/field.js` | Label, help, input and mistakes of one question | `path`, `input` |
+| `form/parts/box.js` | A box with a title | `title`, and the content as `<slot />` |
+| `form/parts/row.js` | Questions next to each other | the content as `<slot />` |
+| `form/parts/text.js` | A text between the questions | `title`, `text` |
+| `form/parts/buttons.js` | Save and Cancel | `cancel`, the address to go back to |
+| `form/parts/summary.js` | The list of mistakes | `general`, the messages that belong to no question |
+
+A theme can have them too, as `parts/<part>.js`. This one puts the help below the input:
+
+```js
+import { useField, ControlSlot } from '@joomcck/forms';
+
+export default {
+  components: { ControlSlot },
+  props: ['path', 'input'],
+  setup: (props) => useField(props),
+  template: `
+    <div class="jcck-input" :data-jcck-path="path" :hidden="!shown" :role="group ? 'group' : null" :aria-labelledby="group ? id + '-label' : null">
+      <component :is="group ? 'span' : 'label'" :id="id + '-label'" class="jcck-label" :for="group ? null : id">
+        {{ input.label }} <small v-if="marked">{{ form.text('required') }}</small>
+      </component>
+      <div class="jcck-answer">
+        <ControlSlot :path="path" :input="input" />
+        <p v-if="errors.length" :id="id + '-error'" class="jcck-error">{{ errors.join(' ') }}</p>
+        <p v-if="input.help" :id="id + '-help'" class="jcck-help">{{ input.help }}</p>
+      </div>
+    </div>
+  `,
+};
+```
+
+Keep the ids that end in `-label`, `-help` and `-error`: screen readers find the texts with them. Keep `data-jcck-path`
+too: the list of mistakes uses it to jump to a question.
+
+## Describe a form in PHP
+
+```php
+use JoomCoder\Component\Joomcck\Administrator\Form\{Block, Condition, Form, Input};
+
+$form = new Form(
+    Input::text('title')->label('Title')->required()->max(100),
+    Input::choice('kind')->label('Kind')->options(['flat' => 'Flat', 'house' => 'House'])->required(),
+    Block::row(
+        Input::number('price', 2)->label('Price')->min(1),
+        Input::date('free_from')->label('Free from'),
+    ),
+    Block::box(
+        'Garden',
+        Input::number('garden_size')->label('Square metres')->required(),
+    )->showWhen('kind', 'house'),
+);
+```
+
+| Input | Answer |
+|---|---|
+| `text`, `textarea`, `email`, `link`, `number`, `date` | A text. Dates are `2027-02-28`, with a time `2027-02-28T10:30` |
+| `choice` | The value of an option, or a list with `->multiple()` |
+| `yesNo` | `1`, `0`, or nothing |
+| `words` | A list of texts, chosen or typed |
+| `rows` | A list of rows, each with the inputs you gave it |
+| `editor` | HTML, cleaned |
+| `files` | Files that were uploaded |
+| `make('stars')` | What your own component answers |
+
+| Method | |
+|---|---|
+| `label()`, `help()`, `placeholder()` | Texts, already translated |
+| `required()` | Also with a condition: `->required(Condition::filled('price'))` |
+| `showWhen()` | Only asked when it is true. A question that is not shown is not checked and not saved |
+| `min()`, `max()` | The smallest and largest number, the length of a text, or how many answers |
+| `options()`, `multiple()` | For `choice` and `words` |
+| `look()` | For `choice`: `list`, `buttons`, `select`, `search`, or `auto` |
+| `rule()` | Another rule, see below |
+| `with()` | Anything your component needs, as `input.props` |
+| `module()` | The script of an own component, below the `media` folder |
+
+Conditions are `Condition::is()`, `isNot()`, `filled()`, `blank()`, `above()` and `below()`, joined with `->and()` and
+`->or()`.
+
+`$form->read($raw)` cleans what was sent and checks it. It returns the answers of the questions this form has, and nothing
+else: `all()` for the values, and `errors()` for what is wrong, by path.
+
+### Rules
+
+These rules are checked in the browser and on the server: `min_length`, `max_length`, `pattern`, `number`, `min`, `max`,
+`decimals`, `email`, `link`, `date`, `moment`, `min_items` and `max_items`. The third argument is your own message:
+
+```php
+Input::text('code')->rule('pattern', '^[A-Z]{2}\d+$', 'Two capital letters, then digits.');
+```
+
+A rule of your own is a small class. It can look at the other answers too:
+
+```php
+final class AfterStart implements Rule
+{
+    public function check(mixed $value, Answers $answers): ?string
+    {
+        return $value > $answers->get('start') ? null : 'The end has to be after the start.';
+    }
+
+    // Null: only the server knows this rule. The message still appears at the question.
+    public function forBrowser(): ?array
+    {
+        return null;
+    }
+}
+
+Input::date('end')->rule(new AfterStart());
+```
+
+## Make a field type
+
+```
+php cli/joomla.php joomcck:make:field stars --vendor=Acme
+php cli/joomla.php joomcck:make:field stars --app=recipes
+```
+
+The first command makes a plugin, the second adds the field to an App package. Both write a class, its settings, a layout
+for the value and `input.js`, and the field is ready to use. If one of our inputs is enough, `input()` returns that one and
+you can delete the script:
+
+```php
+public function input(FieldDefinition $field): Input
+{
+    return Input::number()->min(0)->max(5);
+}
+```
+
+Before you give a field to others, run `php cli/joomla.php joomcck:check <folder>`. It finds output that is not escaped,
+unsafe code and calls of version 6.
+
+## Good to know
+
+- **Forms to add and edit a record need JavaScript.** Without it, visitors see a message that says so. Lists, search,
+  filters, ratings and downloads work without it.
+- **Rules in the browser are a help for people, not a protection.** Everything is checked again on the server, also the
+  options, the rights and who owns the record.
+- **`Input::make()` takes markup out of the answers.** Use `->filter('html')` for text with markup. With
+  `->filter('plain')` nothing is taken out: your field has to check the text and your layout has to escape it.
+- **The editor, the captcha and the media picker are those of Joomla**, so plugins for them go on working.
+- **A website with a strict Content Security Policy** may not allow templates inside scripts. Build your components there,
+  or write a `render` function.
+- **The scripts of an override are public files**, like any other script on a website. Never put a key or a password in
+  them.
+- The settings of Apps, types and fields in the backend still use form files in XML. They move to these forms next.

@@ -35,8 +35,9 @@ $removes = $may ? array_filter($tags, static fn ($tag) => $ui->canRemoveTag($rec
     <?php if ($tags !== []) : ?>
         <ul class="jcck-tag-list" aria-label="<?php echo $this->escape(Text::_('COM_JOOMCCK_TAGS')); ?>">
             <?php foreach ($tags as $tag) : ?>
+                <?php $size = (int) ($sizes[$tag->id] ?? 0); ?>
                 <li>
-                    <a class="jcck-tag<?php echo isset($sizes[$tag->id]) ? ' jcck-tag-' . $sizes[$tag->id] : ''; ?>" href="<?php echo $this->escape($ui->tagUrl($tag)); ?>"<?php echo $rel !== '' ? ' rel="' . $rel . '"' : ''; ?>><?php echo $this->escape($tag->title); ?></a>
+                    <a class="jcck-tag<?php echo $size > 0 ? ' jcck-tag-' . (int) $size : ''; ?>" href="<?php echo $this->escape($ui->tagUrl($tag)); ?>"<?php echo $rel !== '' ? ' rel="' . $this->escape($rel) . '"' : ''; ?>><?php echo $this->escape($tag->title); ?></a>
                     <?php if (in_array($number, ['records', 'both'], true)) : ?>
                         <small class="jcck-tag-number"><?php echo Text::plural('COM_JOOMCCK_TAG_RECORDS', $counts[$tag->id]); ?></small>
                     <?php endif; ?>
@@ -58,12 +59,12 @@ $removes = $may ? array_filter($tags, static fn ($tag) => $ui->canRemoveTag($rec
                 <?php if ($removes) : ?>
                     <ul class="jcck-tag-list">
                         <?php foreach ($removes as $tag) : ?>
-                            <li><button class="jcck-tag jcck-tag-remove" type="submit" name="remove" value="<?php echo $tag->id; ?>" aria-label="<?php echo $this->escape(Text::sprintf('COM_JOOMCCK_TAG_REMOVE', $tag->title)); ?>"><?php echo $this->escape($tag->title); ?> <span aria-hidden="true">&times;</span></button></li>
+                            <li><button class="jcck-tag jcck-tag-remove" type="submit" name="remove" value="<?php echo (int) $tag->id; ?>" aria-label="<?php echo $this->escape(Text::sprintf('COM_JOOMCCK_TAG_REMOVE', $tag->title)); ?>"><?php echo $this->escape($tag->title); ?> <span aria-hidden="true">&times;</span></button></li>
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
                 <input type="hidden" name="task" value="record.tags">
-                <input type="hidden" name="id" value="<?php echo $record->id; ?>">
+                <input type="hidden" name="id" value="<?php echo (int) $record->id; ?>">
                 <?php echo HTMLHelper::_('form.token'); ?>
             </form>
         </details>

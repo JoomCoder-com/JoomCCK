@@ -103,19 +103,19 @@ final class CategoryChoice
         }
 
         if (array_diff($wanted, array_keys($open), $seen) !== []) {
-            throw new InvalidRecord([Text::_('COM_JOOMCCK_ERROR_CATEGORY')]);
+            throw new InvalidRecord(['categories' => Text::_('COM_JOOMCCK_ERROR_CATEGORY')]);
         }
 
         // A category the person cannot see stays, and is enough.
         if ($wanted === [] && $open !== [] && array_diff($stored, $seen) === [] && $this->isRequired($type)) {
-            throw new InvalidRecord([Text::sprintf('COM_JOOMCCK_ERROR_REQUIRED', Text::_('JCATEGORY'))]);
+            throw new InvalidRecord(['categories' => Text::sprintf('COM_JOOMCCK_ERROR_REQUIRED', Text::_('JCATEGORY'))]);
         }
 
         $most = $this->most($type);
 
         // More than allowed is fine only when somebody else, or an older setting, allowed it.
         if ($most > 0 && \count($wanted) > $most && array_diff($wanted, $seen) !== []) {
-            throw new InvalidRecord([Text::plural('COM_JOOMCCK_ERROR_CATEGORIES_MAX', $most)]);
+            throw new InvalidRecord(['categories' => Text::plural('COM_JOOMCCK_ERROR_CATEGORIES_MAX', $most)]);
         }
 
         // A form sends them in the order of the tree: the main category stays the main category.

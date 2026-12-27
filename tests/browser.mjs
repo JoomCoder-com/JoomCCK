@@ -1,10 +1,10 @@
-// Drives the management app and the public pages in a real browser on one site: node tests/browser.mjs [site] [folder for pictures]
+// Drives the management app and the public pages in a real browser on one site: node tests/browser.mjs [site] [folder for pictures] [parts, such as forms,tags]
 // It uses the Playwright of another project, so this one needs no copy: set PLAYWRIGHT_FROM to its package.json.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { PASSWORD } from './lib/browser.mjs';
-import { joomla, sql, sqlFile } from './lib/cli.mjs';
+import { folderOf, joomla, sql, sqlFile } from './lib/cli.mjs';
 import { animation, film, pdf, photo, png, sound } from './lib/files.mjs';
 import { uploads6, version6 } from './lib/version6.mjs';
 import { world } from './lib/world.mjs';
@@ -43,11 +43,11 @@ async function open(viewport, colorScheme = 'light') {
   return page;
 }
 
-/** Accessibility rules of WCAG 2.1 A and AA, on our part of the page only: the fancy lists are Joomla's own. A picture, when a folder is given. */
+/** Accessibility rules of WCAG 2.1 A and AA, on our part of the page only: the fancy lists and the editor are Joomla's own. A picture, when a folder is given. */
 async function look(page, name, part) {
   await page.addScriptTag({ path: axe });
   const found = await page.evaluate(async (selector) => {
-    const { violations } = await window.axe.run({ include: [selector], exclude: ['.choices'] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] });
+    const { violations } = await window.axe.run({ include: [selector], exclude: ['.choices', '.tox'] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] });
     return violations.map((item) => `${item.id}: ${item.nodes.slice(0, 2).map((node) => node.html.slice(0, 120)).join(' | ')}`);
   }, part);
   check(`${name}: accessible`, found.length === 0, found.join('\n         '));
@@ -193,12 +193,12 @@ async function categories() {
   await front.getByRole('link', { name: 'Food & drink' }).click();
   await front.waitForSelector('h1:has-text("Food & drink")');
   await front.locator('.jcck-header a').first().click();
-  await front.waitForSelector('.jcck-form');
-  check('a record starts in the open category', (await front.locator('.jcck-form .choices__inner, .jcck-form select[name*=categories]').first().innerText()).includes('Food & drink'));
+  await front.waitForSelector('.jcck-form .jcck-input');
+  const category = front.getByLabel('Category');
+  check('a record starts in the open category', (await category.locator('option:checked').innerText()).includes('Food & drink'));
   await look(front, 'site-form-category', '.com-joomcck');
   await front.getByLabel('Title').first().fill('City museum');
-  await front.locator('.jcck-form .choices').first().click();
-  await front.locator('.choices__list--dropdown .choices__item', { hasText: 'Museums' }).first().click();
+  await category.selectOption({ label: 'Museums' });
   await front.getByRole('button', { name: 'Save' }).click();
   await front.waitForSelector('.jcck-record');
   await look(front, 'site-record-category', '.com-joomcck');
@@ -233,7 +233,7 @@ async function visit(eventsId) {
     // Once with the button of the list, then with an address that names the App only, as a menu item does.
     await page.goto(title === 'Harbour concert' ? list : list.replace('view=records', 'view=form'));
     if (title === 'Harbour concert') await page.locator('.jcck-header a').first().click();
-    await page.waitForSelector('.jcck-form');
+    await page.waitForSelector('.jcck-form .jcck-input');
     if (title === 'Harbour concert') await look(page, 'site-form', '.com-joomcck');
     await page.getByLabel('Title').fill(title);
     await page.getByLabel('Day').fill(day);
@@ -241,7 +241,7 @@ async function visit(eventsId) {
     await page.getByLabel('Place').fill('Old town');
     await page.getByLabel('Price').fill('12.5');
     await page.getByRole('button', { name: 'Save' }).click();
-    await page.waitForSelector(ok ? '.jcck-record' : '#system-message-container .alert, joomla-alert');
+    await page.waitForSelector(ok ? '.jcck-record' : '.jcck-form-errors a');
     check(`"${title}" at ${hours}: ${ok ? 'saved' : 'refused, and nothing typed is lost'}`, ok || (await page.getByLabel('Title').inputValue() === title && await page.getByLabel('Place').inputValue() === 'Old town'), page.url());
     if (!ok) await look(page, 'site-form-refused', '.com-joomcck');
   }
@@ -295,22 +295,25 @@ async function media() {
   await page.waitForSelector('text=Hi Admin');
   await page.goto(`${base}/index.php?option=com_joomcck&view=form&app_id=${ids.appId}`);
   await page.getByLabel('Title').first().fill('A week at the sea');
-  const area = (label) => page.locator('.control-group', { hasText: label }).locator('.jcck-files').first();
+  const area = (label) => page.locator(`[data-jcck-path="fields.${label.toLowerCase()}"]`);
   const file = (name, buffer, mimeType = 'application/octet-stream') => ({ name, mimeType, buffer });
-  const names = (label) => area(label).locator('[data-jcck-name]').allTextContents();
-  const done = (label, count) => page.waitForFunction(([id, wanted]) => [...document.querySelectorAll(`[id="${id}"]`)].some((input) => [...input.closest('.jcck-files').querySelectorAll('[data-jcck-rows] input[type=hidden]')].filter((hidden) => Number(hidden.value) > 0).length === wanted), [`jform_fields_${label.toLowerCase()}`, count]).then(() => true, () => false);
+  const names = (label) => area(label).locator('.jcck-file-name').allTextContents().then((all) => all.map((name) => name.trim()));
+  const done = (label, count) => page.waitForFunction(([path, wanted]) => {
+    const rows = [...document.querySelectorAll(`[data-jcck-path="${path}"] .jcck-file:not(.jcck-file-failed)`)];
+    return rows.length === wanted && !rows.some((row) => row.querySelector('progress'));
+  }, [`fields.${label.toLowerCase()}`, count]).then(() => true, () => false);
 
   await area('Pictures').locator('input[type=file]').setInputFiles([file('beach.png', png(1200, 800), 'image/png'), file('tower.jpg', photo(), 'image/jpeg'), file('wide.png', png(1600, 500), 'image/png'), file('notes.txt', Buffer.from('x'))]);
   check('several files upload at once', await done('Pictures', 3), (await names('Pictures')).join());
   check('a wrong one says why, and stays out', (await area('Pictures').locator('[role=alert]:visible').textContent()).includes('jpg, jpeg, png'));
   await look(page, 'site-form-files', '.com-joomcck');
-  await area('Pictures').getByRole('button', { name: 'Remove notes.txt' }).click();
-  await area('Pictures').getByRole('button', { name: 'Move wide.png up' }).click();
+  await area('Pictures').getByRole('button', { name: 'Remove: notes.txt' }).click();
+  await area('Pictures').getByRole('button', { name: 'Move up: wide.png' }).click();
   check('the buttons sort and remove', (await names('Pictures')).join() === 'beach.png,wide.png,tower.jpg', (await names('Pictures')).join());
-  check('and keep the focus', await page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Move wide.png up');
+  check('and keep the focus', await page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Move up: wide.png');
   // Like a hand: grab, move over the first row, and let go.
   await area('Pictures').locator('li').nth(0).scrollIntoViewIfNeeded();
-  await area('Pictures').locator('li').nth(2).locator('[data-jcck-preview]').hover();
+  await area('Pictures').locator('li').nth(2).locator('.jcck-file-preview').hover();
   await page.mouse.down();
   const target = await area('Pictures').locator('li').nth(0).boundingBox();
   await page.mouse.move(target.x + 120, target.y + target.height / 2 + 5, { steps: 6 });
@@ -326,13 +329,13 @@ async function media() {
   await page.evaluate(() => {
     const data = new DataTransfer();
     data.items.add(new File(['%PDF-1.4 plan'], 'dropped.pdf', { type: 'application/pdf' }));
-    document.querySelector('#jform_fields_papers').closest('[data-jcck-files]').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+    document.querySelector('#jcck-fields-papers').closest('.jcck-files').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
   });
   check('files can be dropped', await done('Papers', 1), (await names('Papers')).join());
   await area('Videos').getByRole('button', { name: 'Add a link' }).click();
   await page.keyboard.type('https://youtu.be/dQw4w9WgXcQ');
   await area('Videos').locator('input[type=file]').setInputFiles(file('own.mp4', film(), 'video/mp4'));
-  await done('Videos', 1);
+  await done('Videos', 2);
 
   // ---- The form waits for uploads that still run, and one that failed on the way is sent again
   let lost = 0;
@@ -343,7 +346,7 @@ async function media() {
   });
   await area('Sound').locator('input[type=file]').setInputFiles([file('one.mp3', sound('One', 'The Band'), 'audio/mpeg'), file('two.mp3', sound('Two', 'The Band'), 'audio/mpeg')]);
   await page.getByRole('button', { name: 'Save' }).click();
-  check('the form waits for the uploads', (await area('Sound').locator('[data-jcck-status]').textContent()).includes('still uploading'));
+  check('the form waits for the uploads', (await page.locator('jcck-errors [role=status]').textContent()).includes('still uploading'), await page.locator('jcck-errors [role=status]').textContent());
   await page.waitForSelector('.jcck-record');
   check('and is sent when they are done', lost >= 3 && await page.locator('.jcck-tracks li').count() === 2, String(lost));
   // The browser itself tells about the request that was cut off for this test.
@@ -386,9 +389,264 @@ async function media() {
   await page.goto(`${page.url().includes('?') ? list : list}`);
   await page.locator('.jcck-card-title a').click();
   await page.locator('.jcck-actions a').first().click();
-  await page.waitForSelector('.jcck-form');
+  await page.waitForSelector('.jcck-form .jcck-input');
   await page.setViewportSize({ width: 390, height: 800 });
   await look(page, 'phone-form-files', '.com-joomcck');
+}
+
+/** The form of a record: mistakes, keys, Joomla's own parts, own scripts, and every style in light and dark. */
+/** The examples of docs/forms.md have to work as they stand there. */
+async function examples() {
+  const w = await world(site, results, 'bx');
+  const made = (await w.makeApp(`Examples ${stamp}`)).data;
+  const [appId, typeId] = [made.id, made.types[0]];
+  await w.call('types.save', { id: typeId, values: { title: 'Home', state: '1', params: { submit_access: '2', autopublish: '1', default_access: '1' } } });
+  for (const [type, label, params] of [['number', 'Price', { min: '5', max: '150' }], ['number', 'Fee', {}], ['select', 'Kind', { options: 'flat\nhouse', look: 'list' }], ['text', 'Garden', {}]]) {
+    await w.field(typeId, type, label, { required: label === 'Garden' ? '1' : '', description: label === 'Garden' ? 'How large it is.' : '' }, params);
+  }
+  const alias = (await w.call('apps.list')).data.find((row) => row.id === appId).alias;
+  const text = readFileSync(new URL('../docs/forms.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const blocks = [...text.matchAll(/```(\w+)\n([\s\S]*?)```/g)].map(([, language, code]) => ({ language, code }));
+  const block = (language, part) => blocks.find((one) => one.language === language && one.code.includes(part)).code;
+  const base7 = `${folderOf(site)}/templates/cassiopeia/html/com_joomcck`;
+  const theme = `doc${stamp}`;
+  const put = (path, code) => { mkdirSync(dirname(`${base7}/${path}`), { recursive: true }); writeFileSync(`${base7}/${path}`, code); };
+  put(`apps/${alias}/fields/price/input.js`, block('js', 'type="range"'));
+  put(`apps/${alias}/fields/fee/input.js`, block('js', 'inputs.number'));
+  put(`apps/${alias}/form/parts/field.js`, block('js', 'useField(props)'));
+  put(`apps/${alias}/form/fields.php`, block('php', '<jcck-field name="title">'));
+  put(`themes/${theme}/theme.json`, block('json', 'based_on'));
+
+  try {
+    await sql(site, `UPDATE jc7_joomcck_apps SET params = JSON_SET(params, '$.theme', '${theme}', '$.color_mode', 'light') WHERE id = ${appId}`);
+    const page = await open({ width: 1280, height: 1000 });
+    await logIn(page);
+    const url = `${base}/index.php?option=com_joomcck&view=form&app_id=${appId}&type_id=${typeId}`;
+    // The settings of a field have no conditions yet, so this one is added on the way.
+    await page.route(/view=form/, async (route) => {
+      const answer = await route.fetch();
+      await route.fulfill({ response: answer, body: (await answer.text()).replace(/"fields\.garden":\{/, '$&"when":["is","fields.kind",["house"]],') });
+    });
+    await page.goto(url);
+    await page.waitForSelector('[data-jcck-path="fields.fee"] .jcck-button');
+    const field = (path) => page.locator(`[data-jcck-path="${path}"]`);
+    check('the layout of the docs places two questions', await page.locator('.row .col-md-8 [data-jcck-path=title]').count() === 1 && await page.locator('.row .col-md-4 [data-jcck-path="fields.price"]').count() === 1);
+    check('and the others follow, once each', await page.locator('jcck-fields [data-jcck-path="fields.fee"]').count() === 1 && await field('title').count() === 1);
+    check('the theme of the docs is used', await page.evaluate(() => getComputedStyle(document.querySelector('.com-joomcck')).getPropertyValue('--jcck-radius').trim()) === '0.75rem' && (await page.evaluate(() => getComputedStyle(document.querySelector('.jcck-button-primary')).backgroundColor)) === 'rgb(77, 91, 31)');
+    await field('fields.price').locator('input[type=range]').fill('55');
+    check('the slider of the docs answers', await field('fields.price').locator('output').innerText() === '55');
+    await field('fields.fee').getByRole('button', { name: 'Free' }).click();
+    check('ours can be wrapped', await field('fields.fee').locator('input').inputValue() === '0');
+
+    check('a question waits for its condition', !(await field('fields.garden').isVisible()));
+    await field('fields.kind').getByText('house').click();
+    check('and appears with it', await field('fields.garden').isVisible());
+    await page.getByLabel('Title').fill('A home');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.waitForSelector('#jcck-fields-garden-error');
+    const [mistake, help] = await Promise.all(['error', 'help'].map((name) => page.locator(`#jcck-fields-garden-${name}`).boundingBox()));
+    check('the own part puts the help last', mistake.y < help.y, JSON.stringify([mistake, help]));
+    await look(page, 'form-examples', '.com-joomcck');
+    await field('fields.garden').locator('input').fill('Large');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.waitForSelector('.jcck-record');
+    const saved = await page.locator('.jcck-record').innerText();
+    check('and all of it is saved', ['55', 'house', 'Large'].every((part) => saved.includes(part)), saved);
+  } finally {
+    rmSync(`${base7}/apps/${alias}`, { recursive: true, force: true });
+    rmSync(`${base7}/themes/${theme}`, { recursive: true, force: true });
+    for (const name of ['/apps', '/themes', '']) try { rmdirSync(base7 + name); } catch { /* not empty */ }
+  }
+}
+
+async function logIn(page) {
+  await page.goto(`${base}/index.php?option=com_users&view=login`);
+  await page.locator('.com-users-login #username').fill('admin');
+  await page.locator('.com-users-login #password').fill(PASSWORD);
+  await page.locator('.com-users-login button[type=submit]').click();
+  await page.waitForSelector('text=Hi Admin');
+}
+
+async function forms() {
+  const w = await world(site, results, 'bf');
+  // Not with the stamp: the part about tags counts those.
+  const trip = `Trip ${[...stamp].reverse().join('')}`;
+  const made = (await w.makeApp(`Forms ${stamp}`)).data;
+  const [appId, typeId] = [made.id, made.types[0]];
+  await w.call('types.save', { id: typeId, values: { title: 'Visit', state: '1', params: { submit_access: '2', autopublish: '1', default_access: '1', tags_access: '1' } } });
+  const countries = ['Algeria', 'Égypte', 'France', 'Libya', 'Mauritania', 'Morocco', 'Senegal', 'Spain', 'Tunisia'].join('\n');
+  for (const [type, label, extra, params] of [
+    ['text', 'City', { required: '1', description: 'Where it was.' }, { maxlength: '20' }], ['number', 'Price', {}, { min: '1', max: '500', decimals: '2', prefix: '€ ' }], ['date', 'Day'], ['email', 'Contact'],
+    ['select', 'Mood', { required: '1' }, { options: 'good | Good\nbad | Bad' }], ['select', 'Season', {}, { options: 'spring\nsummer', look: 'buttons' }], ['select', 'Month', {}, { options: 'may\njune', look: 'select' }],
+    ['select', 'Countries', {}, { options: countries, multiple: '1', look: 'search' }], ['url', 'Links', {}, { max: '3', labels: '1' }], ['textarea', 'Notes'], ['html', 'Story'], ['image', 'Picture', {}, { source: 'media' }],
+    ['text', 'Own'], ['text', 'Broken'],
+  ]) {
+    const answer = await w.field(typeId, type, label, extra, params);
+    if (answer.status !== 200) throw new Error(`${label}: ${answer.raw}`);
+  }
+
+  // ---- Own scripts, as somebody would write them without a build tool
+  const alias = (await w.call('apps.list')).data.find((row) => row.id === appId).alias;
+  const folder = `${folderOf(site)}/templates/cassiopeia/html/com_joomcck/apps/${alias}`;
+  const script = (name, text) => { mkdirSync(`${folder}/fields/${name}`, { recursive: true }); writeFileSync(`${folder}/fields/${name}/input.js`, text); };
+  script('own', `import { ref } from '@joomcck/vue';
+    import { useForm } from '@joomcck/forms';
+    export default {
+      props: ['path', 'input', 'modelValue', 'attrs'], emits: ['update:modelValue'],
+      setup() { return { presses: ref(0), form: useForm() }; },
+      template: '<button type="button" class="own" :id="attrs.id" @click="presses++; $emit(\\'update:modelValue\\', \\'pressed \\' + presses)">{{ modelValue || form.text("add") }}</button>',
+    };`);
+  script('broken', 'export const nothing = 1;');
+
+  try {
+    const page = await open({ width: 1280, height: 1000 });
+    await logIn(page);
+    const url = `${base}/index.php?option=com_joomcck&view=form&app_id=${appId}&type_id=${typeId}`;
+    const start = async (who = page) => { await who.goto(url); await who.waitForSelector('.jcck-form .tox-edit-area, .jcck-form .own'); await who.waitForSelector('.jcck-form .tox-edit-area'); };
+    const button = page.getByRole('button', { name: 'Save' });
+    const field = (path) => page.locator(`[data-jcck-path="${path}"]`);
+    const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.className);
+    await start();
+    check('an own script draws its field, with a template and our tools', await page.locator('.own').innerText() === 'Add another', await field('fields.own').innerHTML());
+    check('one that does not work leaves ours', await field('fields.broken').locator('input').isVisible() && noise.some((line) => line.includes('fields/broken/input.js')), await field('fields.broken').innerHTML());
+    noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('fields/broken/input.js')));
+    rmSync(`${folder}/fields/broken`, { recursive: true });
+
+    // ---- Mistakes
+    await field('fields.price').locator('input').fill('9.555');
+    await button.click();
+    await page.waitForSelector('.jcck-form-errors a');
+    check('the first mistake gets the focus', await focused() === 'jcck-title', await focused());
+    check('all of them are listed with links', (await page.locator('.jcck-form-errors a').allInnerTexts()).join() === 'Title,City,Price,Mood', (await page.locator('.jcck-form-errors a').allInnerTexts()).join());
+    check('and said to people who do not see it', (await page.locator('jcck-errors [role=status]').textContent()).includes('Not saved'));
+    const city = field('fields.city').locator('input');
+    check('a field names its help and its mistake', await city.getAttribute('aria-describedby') === 'jcck-fields-city-help jcck-fields-city-error' && await city.getAttribute('aria-invalid') === 'true' && (await page.locator('#jcck-fields-city-error').innerText()).includes('City'));
+    await look(page, 'form-mistakes', '.com-joomcck');
+    await page.locator('.jcck-form-errors a', { hasText: 'City' }).click();
+    check('a link of the list leads to the field', await focused() === 'jcck-fields-city', await focused());
+    await page.keyboard.type('Rabat');
+    check('the message goes while the answer is typed', await page.locator('#jcck-fields-city-error').count() === 0 && await city.getAttribute('aria-invalid') === null);
+
+    // ---- A message that appears moves the page: the click still counts
+    await field('fields.price').locator('input').fill('9.50');
+    await field('fields.contact').locator('input').fill('nobody');
+    await field('fields.mood').getByText('Good').click();
+    check('a click counts while a message appears', await field('fields.mood').getByLabel('Good').isChecked() && await page.locator('#jcck-fields-contact-error').isVisible());
+    await field('fields.contact').locator('input').fill('me@example.com');
+
+    // ---- With the keyboard only
+    const box = page.getByRole('combobox', { name: 'Countries' });
+    await box.focus();
+    await page.keyboard.type('egy');
+    check('the list finds words without their accents', await box.getAttribute('aria-expanded') === 'true' && (await field('fields.countries').getByRole('option').allInnerTexts()).join() === 'Égypte', (await field('fields.countries').getByRole('option').allInnerTexts()).join());
+    await page.keyboard.press('ArrowDown');
+    check('the active choice is told', await box.getAttribute('aria-activedescendant') === 'jcck-fields-countries-option-0');
+    await page.keyboard.press('Enter');
+    for (const key of ['ArrowDown', 'ArrowDown', 'Enter', 'Escape']) await page.keyboard.press(key);
+    check('two are chosen, and Escape closes the list', (await field('fields.countries').locator('.jcck-picked li').count()) === 2 && await box.getAttribute('aria-expanded') === 'false');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Space');
+    check('one is taken away again, and the focus stays', (await field('fields.countries').locator('.jcck-picked li').count()) === 1 && await focused() === 'jcck-fields-countries', await focused());
+    await field('fields.season').getByLabel('spring').focus();
+    await page.keyboard.press('ArrowRight');
+    check('the arrows move between buttons', await field('fields.season').getByLabel('summer').isChecked());
+    await field('fields.season').getByRole('button', { name: 'No answer' }).click();
+    check('an answer can be taken back', !(await field('fields.season').getByLabel('summer').isChecked()));
+
+    // ---- Rows
+    const links = field('fields.links');
+    await links.getByLabel('Address').fill('https://one.example');
+    await links.getByRole('button', { name: 'Add another' }).click();
+    check('a new row gets the focus', await focused() === 'jcck-fields-links-1-url', await focused());
+    await page.keyboard.type('two.example');
+    await links.getByRole('button', { name: 'Add another' }).click();
+    check('no more rows than allowed', await links.getByRole('button', { name: 'Add another' }).count() === 0 && await links.locator('.jcck-rows-row').count() === 3);
+    await page.getByLabel('Title').fill('A visit');
+    await button.click();
+    await page.waitForSelector('#jcck-fields-links-1-url-error');
+    check('a mistake in a row is shown there', await focused() === 'jcck-fields-links-1-url', await focused());
+    await links.locator('#jcck-fields-links-1-url').fill('https://two.example');
+    await links.getByRole('button', { name: 'Move up: Entry 2' }).click();
+    check('rows change places', await links.locator('#jcck-fields-links-0-url').inputValue() === 'https://two.example');
+
+    // ---- Joomla's own parts
+    await page.frameLocator('.jcck-editor iframe').locator('body').fill('Written in the editor');
+    await field('fields.picture').locator('joomla-field-media').evaluate((element) => element.setValue('images/joomla_black.png'));
+    await field('fields.picture').getByLabel(/What the picture shows/).fill('The logo');
+    await page.locator('.own').click();
+    await page.getByRole('combobox', { name: 'Tags' }).fill(trip);
+
+    // ---- The session got a new token meanwhile: the form tries again by itself
+    let sent = 0;
+    await page.route(/task=record\.save/, (route) => (sent++ ? route.continue() : route.continue({ headers: { ...route.request().headers(), 'x-csrf-token': '0'.repeat(32) } })));
+    await button.click();
+    await page.waitForSelector('.jcck-record');
+    const text = await page.locator('.jcck-record').innerText();
+    check('everything arrives, also what was typed last', sent === 2 && ['A visit', 'Rabat', '€ 9.50', 'Good', 'Written in the editor', 'pressed 1', `${trip}`].every((part) => text.includes(part)) && await page.locator('.jcck-record img[alt="The logo"]').count() === 1, `${sent} ${text}`);
+    noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('403')));
+
+    // ---- Logged out in another tab: nothing that was typed is lost
+    await start();
+    await page.getByLabel('Title').fill('Kept');
+    await city.fill('Fes');
+    await field('fields.mood').getByText('Bad').click();
+    const cookies = await page.context().cookies();
+    await page.context().clearCookies();
+    await button.click();
+    await page.waitForSelector('.jcck-form-errors p');
+    check('after logging out, the form says so and keeps everything', (await page.locator('.jcck-form-errors').innerText()).length > 20 && await page.getByLabel('Title').inputValue() === 'Kept', await page.locator('.jcck-form-errors').innerText());
+    noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('403')));
+    await page.context().clearCookies();
+    await page.context().addCookies(cookies);
+
+    // ---- Every style, in light and dark
+    for (const [theme, mode] of ['clean', 'soft', 'compact', 'underline'].flatMap((name) => [[name, 'light'], [name, 'dark']])) {
+      await sql(site, `UPDATE jc7_joomcck_apps SET params = JSON_SET(params, '$.theme', '${theme}', '$.color_mode', '${mode}') WHERE id = ${appId}`);
+      await start();
+      await field('fields.contact').locator('input').fill('nobody');
+      await field('fields.mood').getByText('Good').click();
+      await page.waitForSelector('#jcck-fields-contact-error');
+      await look(page, `form-${theme}-${mode}`, '.com-joomcck');
+      const weak = await page.evaluate(contrasts);
+      check(`${theme}, ${mode}: edges and messages stand out`, weak.length === 0, weak.join(', '));
+    }
+    await page.setViewportSize({ width: 360, height: 800 });
+    await look(page, 'phone-form', '.com-joomcck');
+    const small = await page.evaluate(() => [...document.querySelectorAll('.jcck-form :is(.jcck-control, .jcck-button, .jcck-choice)')].filter((element) => element.offsetParent && element.getBoundingClientRect().height < 40).map((element) => element.outerHTML.slice(0, 90)));
+    check('everything is large enough for a finger', small.length === 0, small.join(' | '));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+    for (const name of ['com_joomcck/apps', 'com_joomcck']) try { rmdirSync(`${folderOf(site)}/templates/cassiopeia/html/${name}`); } catch { /* not empty */ }
+  }
+}
+
+/** Runs in the page: which edges and texts of the form have too little contrast with what is around them. */
+function contrasts() {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const root = document.querySelector('.com-joomcck');
+  const mix = (...colors) => {
+    canvas.fillStyle = '#fff';
+    canvas.fillRect(0, 0, 1, 1);
+    for (const color of colors) { canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1); }
+    return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  };
+  const light = (rgb) => rgb.map((part) => part / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)).reduce((sum, part, i) => sum + part * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (one, two) => { const [low, high] = [light(one), light(two)].sort((a, b) => a - b); return (high + 0.05) / (low + 0.05); };
+  const probe = root.appendChild(document.createElement('i'));
+  const value = (name) => { probe.style.color = `var(--jcck-${name})`; return getComputedStyle(probe).color; };
+  const under = [];
+  for (let element = document.querySelector('.jcck-form-box'); element; element = element.parentElement) under.unshift(getComputedStyle(element).backgroundColor);
+  const surface = mix(...under);
+  const control = document.querySelector('.jcck-form-box input.jcck-control');
+  const box = getComputedStyle(control);
+  const found = [
+    ['border of a field', ratio(mix(...under, box.borderBottomColor), surface), 3], ['focus', ratio(mix(...under, value('focus')), surface), 3],
+    ['danger', ratio(mix(...under, value('danger')), surface), 4.5], ['muted', ratio(mix(...under, value('muted')), surface), 4.5],
+    ['text in a field', ratio(mix(...under, box.backgroundColor, box.color), mix(...under, box.backgroundColor)), 4.5],
+    ['text on the accent', ratio(mix(value('accent-text')), mix(value('accent'))), 4.5],
+  ].filter(([, is, wanted]) => is < wanted);
+  probe.remove();
+  return found.map(([name, is, wanted]) => `${name} ${is.toFixed(2)} of ${wanted}`);
 }
 
 /** The upgrade from version 6, from the notice on the first page to taking it back. */
@@ -443,19 +701,20 @@ async function tags() {
 
   const write = async (title, words) => {
     await front.goto(`${base}/index.php?option=com_joomcck&view=form&app_id=${appId}&type_id=${typeId}`);
-    await front.fill('[name="jform[title]"]', title);
-    const box = front.locator('.jcck-tag-input input.choices__input--cloned');
+    await front.getByLabel('Title').fill(title);
+    const box = front.getByRole('combobox', { name: 'Tags' });
     for (const word of words) { await box.fill(word); await front.waitForTimeout(400); await box.press('Enter'); }
     return box;
   };
   const box = await write('Bread', [`Baking ${stamp}`, `Slow ${stamp}`]);
-  check('typed tags are chosen', await front.locator('.jcck-tag-input .choices__item--selectable[data-item]').count() === 2, await front.locator('.jcck-tag-input').innerText());
+  check('and the list does not hide the rest of the form', await box.getAttribute('aria-expanded') === 'false');
+  check('typed tags are chosen', await front.locator('.jcck-picked li').count() === 2, await front.locator('.jcck-picked').innerText());
   await look(front, 'tags-form', '.com-joomcck');
   await front.locator('form button[type=submit].jcck-button-primary').click();
   await front.waitForSelector('.jcck-tag');
   await write('Cake', []);
   await box.fill('bak');
-  const offer = front.locator('.jcck-tag-input .choices__list--dropdown .choices__item', { hasText: `Baking ${stamp}` }).first();
+  const offer = front.getByRole('option', { name: `Baking ${stamp}`, exact: true });
   await offer.waitFor();
   await offer.click();
   await front.locator('form button[type=submit].jcck-button-primary').click();
@@ -554,9 +813,16 @@ async function dark(page) {
 }
 
 try {
-  const { page, eventsId } = await manage();
-  await Promise.all([visit(eventsId), dark(page), categories(), media(), tags()]);
-  await upgrade();
+  const parts = { categories, media, tags, forms, examples };
+  const only = (process.argv[4] ?? '').split(',').filter(Boolean);
+
+  if (only.length) {
+    await Promise.all(only.map((name) => parts[name]()));
+  } else {
+    const { page, eventsId } = await manage();
+    await Promise.all([visit(eventsId), dark(page), ...Object.values(parts).map((part) => part())]);
+    await upgrade();
+  }
 } catch (error) {
   check('the test ran to its end', false, error.stack.split('\n').slice(0, 6).join('\n         '));
   // What every open page shows, to see where it stopped.
@@ -565,7 +831,9 @@ try {
   }
 }
 
-check('no errors in the console', noise.length === 0, [...new Set(noise)].join('\n         '));
+// The browser writes down every refused form as well.
+const odd = [...new Set(noise)].filter((line) => !/status of 422 .* @ .*(view=form|\/form)/.test(line));
+check('no errors in the console', odd.length === 0, odd.join('\n         '));
 await browser.close();
 const bad = results.filter((result) => !result.ok);
 console.log(`${site} browser: ${results.length - bad.length} passed, ${bad.length} failed`);

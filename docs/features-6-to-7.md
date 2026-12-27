@@ -62,7 +62,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Area | Features of 6 | Keep | Merge | Drop | New in 7 |
 |---|--:|--:|--:|--:|--:|
 | Apps (sections in 6) | 14 | 10 | 4 | 0 | 10 |
-| Content types | 6 | 6 | 0 | 0 | 4 |
+| Content types | 6 | 6 | 0 | 0 | 5 |
 | Field types | 16 | 11 | 5 | 0 | 1 |
 | Categories | 6 | 6 | 0 | 0 | 0 |
 | Records and submission | 21 | 19 | 2 | 0 | 7 |
@@ -84,7 +84,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Plugins and integrations | 10 | 6 | 2 | 2 | 2 |
 | Search engines and addresses | 6 | 6 | 0 | 0 | 2 |
 | Admin | 11 | 6 | 2 | 3 | 0 |
-| **Total** | **183** | **141** | **26** | **16** | **35** |
+| **Total** | **183** | **141** | **26** | **16** | **36** |
 
 ## 3. Please decide
 
@@ -158,7 +158,8 @@ In these cases the proposal is debatable, or somebody loses something.
 | F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | planned | One builder for forms, filters, the card and the page of a record. |
 | F22 | Calculated fields | New | Paid | planned | |
 | F191 | Several forms for one type | New | Free | planned | For new or existing records, an App, a user group, or an own link. |
-| F192 | Themes for everything JoomCCK shows, light and dark | New | Free | planned | Four are included. An own theme is a folder that can be based on another one. |
+| F192 | Themes for everything JoomCCK shows, light and dark | New | Free | part | Four are included, for the whole site or one App. An own theme is a folder that can be based on another one, see `forms.md`. The editor with a preview is planned. |
+| F219 | Own input for one field, one kind of field, or all of them, as one script | New | Free | done | In the site template, a theme or an App package, without a build tool. See `forms.md`. |
 
 ### Field types
 
@@ -167,7 +168,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F23 | Text, text area, number (digits), yes or no (boolean) | Keep | Free | done | The basic settings work today, see part 5. |
 | F24 | Email, web address (url), date and time | Keep | Free | part | The basic fields work today, also several links. The contact form and several dates are planned. |
 | F25 | Select, multiple select | Merge | Free | done | One select field with the switch "Allow several". |
-| F26 | Radio, check boxes | Merge | Free | planned | The same select field with another look. You can change the look later without moving data. |
+| F26 | Radio, check boxes | Merge | Free | done | The same select field with another look: a menu, a list, buttons, or a box to search in. You can change the look later without moving data. |
 | F27 | List with own values (listautocomplete) | Keep | Free | planned | Same as in 6. |
 | F28 | HTML (text with formatting) | Keep | Free | part | Works today. The "read more" settings are planned. |
 | F29 | Phone number, password, status | Keep | Free | planned | Same as in 6. |

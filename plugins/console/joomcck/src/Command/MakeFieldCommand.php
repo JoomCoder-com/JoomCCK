@@ -54,6 +54,7 @@ final class MakeFieldCommand extends AbstractCommand
         $io->success('The field is ready to use: ' . $folder);
         $io->listing([
             'Its class says how a value is entered, checked, stored and shown.',
+            'Its script draws what people fill in. On this site it is used from the media folder; the package has its own copy in media/.',
             'Its settings are a Joomla form XML below forms/, its layouts are below layouts/fields/.',
             'Check your code: php cli/joomla.php joomcck:check ' . $folder,
         ]);

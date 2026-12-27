@@ -11,8 +11,8 @@ namespace JoomCoder\Plugin\Joomcck\Textarea\Extension;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
@@ -29,16 +29,11 @@ final class Textarea extends FieldType implements ReadsVersion6
         return Storage::Text;
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return ['type' => 'textarea', 'rows' => (string) $field->params->get('rows', 5)];
-    }
-
-    public function validate(array $values, FieldDefinition $field): ?string
-    {
-        $limit = (int) $field->params->get('maxlength', 10000) ?: 10000;
-
-        return mb_strlen($values[0]) > $limit ? Text::sprintf('PLG_JOOMCCK_TEXTAREA_TOO_LONG', $limit) : null;
+        return Input::textarea('', (int) $field->params->get('rows', 5))
+            ->max((int) $field->params->get('maxlength', 10000) ?: 10000)
+            ->filter($field->params->get('format', 'plain') === 'html' ? 'html' : 'text');
     }
 
     public function filterKind(FieldDefinition $field): string

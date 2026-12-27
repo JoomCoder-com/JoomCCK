@@ -1,0 +1,20 @@
+{
+  "name": "COM_JOOMCCK_THEME_SOFT",
+  "based_on": "clean",
+  "colors": {
+    "page": ["#f6f7fb", "#10141f"],
+    "surface": ["#ffffff", "#1a2130"],
+    "field": ["#eef1f7", "#262f42"],
+    "field-border": ["#7b8499", "#8390a5"],
+    "border": "color-mix(in srgb, currentColor 10%, transparent)"
+  },
+  "sizes": {
+    "radius": "1.25rem",
+    "spacing": "1.5rem",
+    "gap": "1.5rem",
+    "field-radius": "0.875rem",
+    "field-padding": "0.75rem 1rem",
+    "field-height": "3.125rem",
+    "box-shadow": "0 1px 2px light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 30%)), 0 8px 24px light-dark(rgb(16 24 40 / 8%), rgb(0 0 0 / 35%))"
+  }
+}

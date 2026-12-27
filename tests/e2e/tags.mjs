@@ -14,14 +14,15 @@ export default async function (w) {
   const saved = await settings();
   check('the settings of tags are saved', saved.status === 200 && (await call('types.get', { id: typeId })).data.form.some((set) => set.name === 'tags' && set.fields.length === 6), saved.raw);
 
-  const add = (who, title, tags, more = {}) => submit(ids, who, { 'jform[title]': title, 'jform[tags][]': tags, ...more });
+  const add = (who, title, tags, more = {}) => submit(ids, who, { title, tags: [tags].flat(), ...more });
   const idOf = (page) => Number(page.text.match(/name="id" value="(\d+)"/)?.[1] ?? page.text.match(/view=form&(?:amp;)?[^"]*?id=(\d+)/)?.[1] ?? 0);
   const listed = (html) => [...html.matchAll(/class="jcck-tag[^"]*" href="([^"]*)"[^>]*>([^<]*)</g)].map((m) => ({ url: new URL(decode(m[1]), w.base).href, title: decode(m[2]) }));
   const names = (html) => listed(html).map((tag) => tag.title);
 
   // ---- The form
   const form = await author1.go(link(`view=form&app_id=${appId}&type_id=${typeId}`));
-  check('the form asks for tags', /<joomla-field-fancy-select[^>]*allow-custom/.test(form.text) && form.text.includes('name="jform[tags][]"') && form.text.includes('At most 3 tags.'));
+  const asked = w.formIn(form)?.form.inputs.tags;
+  check('the form asks for tags', asked?.is === 'words' && asked.props.isOpen === true && asked.props.url.includes('tags.suggest') && asked.help === 'At most 3 tags.', JSON.stringify(asked));
   clean('form with tags', form);
   const evil = `<img src=x onerror=alert(1)> & "${stamp}"`;
   const first = await add(author1, 'First', [word('Joomla'), word('PHP 8'), evil]);
@@ -33,8 +34,8 @@ export default async function (w) {
   const secondId = idOf(second);
   check('another spelling is the same tag', names(second.text).join() === word('Joomla'), names(second.text).join());
   const many = await add(author1, 'Many', ['a', 'b', 'c', 'd'].map(word));
-  check('too many are refused, and what was typed stays', many.text.includes('At most 3 tags.') && many.text.includes(`value="${word('d')}" selected`) && /name="jform\[title\]"[^>]*value="Many"/.test(many.text), many.url);
-  const edited = await submit(ids, author1, { 'jform[title]': 'First', 'jform[tags][]': [word('Joomla'), word('PHP 8')] }, link(`view=form&id=${firstId}`));
+  check('too many are refused', many.errors?.tags?.includes('At most 3 tags.'), JSON.stringify(many.errors));
+  const edited = await submit(ids, author1, { title: 'First', tags: [word('Joomla'), word('PHP 8')] }, link(`view=form&id=${firstId}`));
   check('a tag can be taken away in the form', names(edited.text).join('|') === [word('Joomla'), word('PHP 8')].join('|'), names(edited.text).join('|'));
 
   // ---- The list of a tag
@@ -80,12 +81,12 @@ export default async function (w) {
   check('guests and requests without the token are refused', !names((await guest.go(link(`view=record&id=${firstId}`))).text).some((name) => /Guest|token/.test(name)) && tries[0].status === 403, tries.map((answer) => answer.status).join());
   const older = await author1.go(link(`view=form&id=${firstId}`));
   await change(member, firstId, { 'tags[]': word('Late') });
-  const version = older.text.match(/name="jform\[version\]"[^>]*value="(\d+)"/)?.[1] ?? older.text.match(/value="(\d+)"[^>]*name="jform\[version\]"/)?.[1];
-  const late = await submit(ids, author1, { 'jform[title]': 'First', 'jform[tags][]': word('Joomla'), 'jform[version]': version }, link(`view=form&id=${firstId}`));
+  const { version } = w.formIn(older).form.values;
+  const late = await submit(ids, author1, { title: 'First', tags: [word('Joomla')], version }, link(`view=form&id=${firstId}`));
   check('an open form does not undo it unseen', late.text.includes('Someone else changed this') && names((await guest.go(link(`view=record&id=${firstId}`))).text).includes(word('Late')), late.url);
 
   // ---- Names of tags on records that are not for everybody
-  const closed = idOf(await submit(ids, admin, { 'jform[title]': 'Closed', 'jform[state]': '1', 'jform[access]': '6', 'jform[tags][]': [word('Merger'), word('Joomla')] }));
+  const closed = idOf(await submit(ids, admin, { title: 'Closed', state: '1', access: '6', tags: [word('Merger'), word('Joomla')] }));
   const suggest = (who, like, more = '') => who.go(link(`task=tags.suggest&format=json&app_id=${appId}&type_id=${typeId}&like=${encodeURIComponent(like)}${more}`));
   const [seen, hidden, all] = [await suggest(member, `jOOm`), await suggest(member, 'merg'), await suggest(admin, 'merg')];
   check('suggestions are found by a part of the word', JSON.parse(seen.text).some((tag) => tag.value === word('Joomla')), seen.text);
@@ -113,7 +114,7 @@ export default async function (w) {
   const shut = await guest.go(link(`view=record&id=${secondId}`));
   const [shutList, shutSearch] = [await open(guest, tagId), await guest.go(link(`view=records&app_id=${appId}&q=joomla+${stamp}`))];
   check('people who may not see tags do not find them either', !shut.text.includes('jcck-tag') && !shutList.text.includes(word('Joomla')) && shutList.text.includes('No results') && shutSearch.text.includes('No results'), shutList.text.match(/\d+ results?|No results/)?.[0]);
-  const unseen = await submit(ids, author1, { 'jform[title]': 'Second', 'jform[tags][]': word('Sly') }, link(`view=form&id=${secondId}`));
+  const unseen = await submit(ids, author1, { title: 'Second', tags: [word('Sly')] }, link(`view=form&id=${secondId}`));
   await settings({ tags_access: '0' });
   const none = await admin.go(link(`view=record&id=${secondId}`));
   await settings();

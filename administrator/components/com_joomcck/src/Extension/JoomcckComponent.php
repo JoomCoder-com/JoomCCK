@@ -17,6 +17,7 @@ use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
@@ -27,6 +28,7 @@ use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
+use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 use Joomla\CMS\Component\Router\RouterServiceInterface;
 use Joomla\CMS\Component\Router\RouterServiceTrait;
 use Joomla\CMS\Extension\MVCComponent;
@@ -128,6 +130,17 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function layouts(): LayoutRenderer
     {
         return $this->services->get(LayoutRenderer::class);
+    }
+
+    /** Own scripts for the parts of a form. */
+    public function scripts(): ScriptOverrides
+    {
+        return $this->services->get(ScriptOverrides::class);
+    }
+
+    public function themes(): ThemeRegistry
+    {
+        return $this->services->get(ThemeRegistry::class);
     }
 
     /** An App as data, the way app.json holds it: types, fields and settings, no records. */

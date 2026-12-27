@@ -14,6 +14,8 @@ const run = (file, args, options, input = '') => new Promise((done) => {
 });
 
 export const joomla = (site, args, input) => run(PHP, ['cli/joomla.php', ...args, '--no-ansi'], { cwd: folderOf(site) }, input);
+/** Runs a script of tests/fixtures with the classes of this site. */
+export const php = (site, script, input) => run(PHP, [resolve(import.meta.dirname, '../fixtures', script), folderOf(site)], {}, input);
 export const sql = async (site, query) => (await run(MYSQL, ['-uroot', '--default-character-set=utf8mb4', '-N', '-e', query, site.replace('-', '_')], {})).raw.trim();
 /** For long SQL with #__ as the prefix. */
 export const sqlFile = (site, text) => run(MYSQL, ['-uroot', '--default-character-set=utf8mb4', '-N', site.replace('-', '_')], {}, text.replaceAll('#__', 'jc7_'));

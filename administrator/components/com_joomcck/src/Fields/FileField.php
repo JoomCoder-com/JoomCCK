@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Fields;
 
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\PictureSize;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
@@ -126,9 +127,16 @@ abstract class FileField extends FieldType
         return [JPATH_ADMINISTRATOR . '/components/com_joomcck/forms/files.xml', ...parent::settingsFiles()];
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
-        return ['type' => 'files'];
+        return Input::files()
+            ->with('most', $this->most($field))
+            ->with('endings', $this->endings($field))
+            ->with('bytes', $this->mostBytes($field))
+            ->with('largest', FileTypes::sizeText($this->mostBytes($field)))
+            ->with('titles', (int) $field->params->get('titles', 0) === 1)
+            ->with('texts', (int) $field->params->get('texts', 0) === 1)
+            ->with('moves', $this->isMultiple($field) && $field->params->get('sort', 'manual') === 'manual');
     }
 
     public function normalise(mixed $raw, FieldDefinition $field): array

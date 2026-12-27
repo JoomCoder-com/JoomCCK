@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Site\View\Form;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
+use JoomCoder\Component\Joomcck\Site\Helper\FormPage;
 use JoomCoder\Component\Joomcck\Site\Helper\Ui;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
@@ -44,20 +45,22 @@ class HtmlView extends BaseHtmlView
             return;
         }
 
-        $this->ui   = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity());
+        $component  = $cms->bootComponent('com_joomcck');
+        $user       = $cms->getIdentity();
+        $this->ui   = new Ui($component, $app, $user);
         $this->data = [
             'ui'     => $this->ui,
             'app'    => $app,
             'type'   => $type,
             'record' => $record,
-            'form'   => $this->getModel()->getForm(),
+            'page'   => FormPage::ofRecord($component, $user, $app, $type, $record, $this->getModel()->getForm(), $this->ui->url($record)),
         ];
 
         $document = $this->getDocument();
         $document->setTitle(Text::sprintf($record ? 'COM_JOOMCCK_EDIT_X' : 'COM_JOOMCCK_ADD_X', $record?->title ?? $type->title));
         $document->setMetaData('robots', 'noindex');
-        $document->getWebAssetManager()->getRegistry()->addExtensionRegistryFile('com_joomcck');
-        $document->getWebAssetManager()->useStyle('com_joomcck.site')->useScript('com_joomcck.site')->useScript('form.validate')->useScript('keepalive');
+        $component->themes()->apply($document, $app);
+        $document->getWebAssetManager()->useScript('keepalive');
 
         parent::display($tpl);
     }

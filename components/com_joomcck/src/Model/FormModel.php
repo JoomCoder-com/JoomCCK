@@ -9,11 +9,11 @@
 namespace JoomCoder\Component\Joomcck\Site\Model;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
+use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 
@@ -67,32 +67,15 @@ class FormModel extends BaseDatabaseModel
 
     public function getForm(): Form
     {
-        $cms                  = Factory::getApplication();
+        $cms                   = Factory::getApplication();
         [$app, $type, $record] = $this->getSubject();
-        $form                 = $cms->bootComponent('com_joomcck')->recordForms()->build(
+
+        return $cms->bootComponent('com_joomcck')->recordForms()->build(
             $app,
             $type,
             $record,
             $cms->getIdentity(),
             $cms->getInput()->getInt('category_id', 0)
         );
-
-        // What the person typed before a mistake sent them back.
-        $key   = self::stateKey($app->id, $type->id, $record?->id ?? 0);
-        $typed = $cms->getUserState($key);
-
-        if (\is_array($typed)) {
-            $form->bind($typed);
-            // They have now seen the message about a newer version, so the next save counts.
-            $form->setValue('version', null, $record?->version);
-            $cms->setUserState($key, null);
-        }
-
-        return $form;
-    }
-
-    public static function stateKey(int $appId, int $typeId, int $recordId): string
-    {
-        return 'com_joomcck.form.' . $appId . '_' . $typeId . '_' . $recordId;
     }
 }

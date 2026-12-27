@@ -5,8 +5,8 @@ namespace {{namespace}};
 \defined('_JEXEC') or die;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use Joomla\CMS\Language\Text;
 
 /**
  * A field type. JoomCCK does the rest around it: permissions, SQL, saving, search and escaping.
@@ -20,18 +20,13 @@ final class {{Class}} extends FieldType
         return 'pen';
     }
 
-    /** The Joomla form field people fill in: any type, with its attributes. */
-    public function input(FieldDefinition $field): array
+    /**
+     * What people fill in, and what is allowed. The browser and the server check the same rules. The script draws it.
+     * For an input JoomCCK has, no script is needed: Input::text(), Input::number(), Input::choice() ...
+     */
+    public function input(FieldDefinition $field): Input
     {
-        return ['type' => 'text', 'maxlength' => (string) $field->params->get('maxlength', 100)];
-    }
-
-    /** Return a message when a value is wrong, or null. It is only asked when there is a value. */
-    public function validate(array $values, FieldDefinition $field): ?string
-    {
-        $max = (int) $field->params->get('maxlength', 100);
-
-        return mb_strlen($values[0]) > $max ? Text::sprintf('PLG_JOOMCCK_{{NAME}}_TOO_LONG', $max) : null;
+        return Input::make('{{name}}')->module('{{script}}')->max((int) $field->params->get('maxlength', 100));
     }
 
     /** The values as plain text for people. The layout escapes it. */

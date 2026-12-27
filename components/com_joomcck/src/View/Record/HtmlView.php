@@ -44,8 +44,8 @@ class HtmlView extends BaseHtmlView
         }
 
         Breadcrumbs::add($this->ui, $this->ui->categoriesOf($record)[0] ?? null, $record->title);
-        $document->getWebAssetManager()->getRegistry()->addExtensionRegistryFile('com_joomcck');
-        $document->getWebAssetManager()->useStyle('com_joomcck.site')->useScript('com_joomcck.site');
+        $cms->bootComponent('com_joomcck')->themes()->apply($document, $app);
+        $document->getWebAssetManager()->useScript('com_joomcck.site');
 
         parent::display($tpl);
     }

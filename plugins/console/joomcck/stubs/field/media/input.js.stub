@@ -1,0 +1,11 @@
+// What people fill in, as a Vue component. JoomCCK draws the label, the help and the mistakes around it.
+// Put v-bind="attrs" on the element that gets the answer, and tell about each change with update:modelValue.
+// More tools: import { ref } from '@joomcck/vue' and import { useForm } from '@joomcck/forms'. See docs/forms.md.
+export default {
+  props: ['path', 'input', 'modelValue', 'attrs'],
+  emits: ['update:modelValue', 'blur'],
+  template: `
+    <input v-bind="attrs" class="jcck-control" type="text" :value="modelValue"
+      @input="$emit('update:modelValue', $event.target.value)" @blur="$emit('blur')">
+  `,
+};

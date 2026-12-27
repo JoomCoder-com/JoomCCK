@@ -14,6 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\MediaPicture;
 use JoomCoder\Component\Joomcck\Administrator\Files\PictureSize;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
@@ -73,18 +74,19 @@ final class Image extends FileField implements ReadsVersion6
         return isset($row['width']) ? $row : null;
     }
 
-    public function input(FieldDefinition $field): array
+    public function input(FieldDefinition $field): Input
     {
         return match ($this->source($field)) {
-            'media'  => ['type' => 'accessiblemedia', 'directory' => trim((string) $field->params->get('directory', ''), '/')],
-            'folder' => ['type' => 'list', 'layout' => 'joomla.form.field.list-fancy-select'],
+            'media'  => Input::make('media')->with('folder', trim((string) $field->params->get('directory', ''), '/')),
+            // A picture that was removed from the folder is still chosen: validate() says so.
+            'folder' => Input::choice()->look('search')->options($this->options($field), true),
             default  => parent::input($field),
         };
     }
 
     public function options(FieldDefinition $field): array
     {
-        return $this->source($field) === 'folder' ? ['' => Text::_('JSELECT')] + MediaPicture::inFolder(
+        return $this->source($field) === 'folder' ? MediaPicture::inFolder(
             (string) $field->params->get('directory', ''),
             (int) $field->params->get('subfolders', 0) === 1
         ) : [];

@@ -52,17 +52,17 @@ export default async function (w) {
   // ---- Who may choose
   await type({ category_access: '0' });
   const fixed = link(`view=form&app_id=${ids.appId}&type_id=${ids.typeId}&category_id=${cat.lofts}`);
-  const hidden = (await member.go(fixed)).text;
-  check('without the right to choose there is no choice', !/<select[^>]*jform\[categories\]/.test(hidden) && new RegExp(`name="jform\\[categories\\]"[^>]*value="${cat.lofts}"`).test(hidden), hidden.match(/<input[^>]*jform\[categories\][^>]*/)?.[0]);
-  await submit(ids, member, { 'jform[title]': `Fixed ${stamp}`, 'jform[categories]': String(cat.lofts) }, fixed);
-  await submit(ids, member, { 'jform[title]': `Forced ${stamp}`, 'jform[categories]': String(cat.secret) }, fixed);
+  const hidden = w.formIn(await member.go(fixed))?.form;
+  check('without the right to choose there is no choice', hidden?.inputs.categories?.is === 'hidden' && !hidden.inputs.categories.options && hidden.values.categories === String(cat.lofts), JSON.stringify([hidden?.inputs.categories, hidden?.values]));
+  await submit(ids, member, { title: `Fixed ${stamp}` }, fixed);
+  await submit(ids, member, { title: `Forced ${stamp}`, categories: [String(cat.secret)] }, fixed);
   check('the record gets the category it was started from, never a closed one', has(await listed(guest, pageOf(cat.lofts)), 'Fixed') && !(await call('records.list', { appId: ids.appId, search: 'Forced' })).data.items.length);
   check('the start page offers no form that cannot be sent', !(await listed(member)).includes('jcck-button-primary" href') && (await listed(member, pageOf(cat.lofts))).includes(`category_id=${cat.lofts}`));
   await type({ category_access: '1', categories_limit: 'only', categories_list: [String(cat.houses)], categories_below: '1' });
-  check('a type can be limited to some', (await submit(ids, member, record('Limited', cat.tips))).text.includes('jform[title]') && has((await submit(ids, member, record('Limited', cat.flats))).text, 'Limited'));
+  check('a type can be limited to some', (await submit(ids, member, record('Limited', cat.tips))).errors && has((await submit(ids, member, record('Limited', cat.flats))).text, 'Limited'));
   await type();
   await save(cat.flats, { 'params.submission': '0' });
-  check('a category can be closed for new records', (await submit(ids, member, record('Late', cat.flats))).text.includes('jform[title]') && !(await listed(member, pageOf(cat.flats))).includes(`category_id=${cat.flats}`));
+  check('a category can be closed for new records', (await submit(ids, member, record('Late', cat.flats))).errors && !(await listed(member, pageOf(cat.flats))).includes(`category_id=${cat.flats}`));
   await save(cat.flats, { 'params.submission': '1', access: '3', 'params.inherit_access': '1' });
   await submit(ids, author, record('Staff', cat.flats));
   check('records can take over its access', await sql(site, `SELECT access FROM jc7_joomcck_records WHERE title='Staff ${stamp}'`) === '3');
