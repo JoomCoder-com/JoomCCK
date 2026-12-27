@@ -53,6 +53,82 @@ final class Condition implements \JsonSerializable
         return new self(['below', $path, [(string) $limit]]);
     }
 
+    /**
+     * A condition that came as data, or null when it is none.
+     *
+     * @param mixed    $rule  As jsonSerialize() writes it
+     * @param string[] $paths The questions it can be about
+     */
+    public static function from(mixed $rule, array $paths, int $depth = 4): ?self
+    {
+        if (!\is_array($rule) || !array_is_list($rule) || $depth === 0) {
+            return null;
+        }
+
+        $operator = $rule[0] ?? null;
+
+        if ($operator === 'all' || $operator === 'any') {
+            $parts = array_map(static fn (mixed $part) => self::from($part, $paths, $depth - 1), \array_slice($rule, 1));
+
+            return $parts === [] || \count($parts) > 20 || \in_array(null, $parts, true) ? null : new self([$operator, ...$parts]);
+        }
+
+        [, $path, $values] = $rule + [null, null, []];
+
+        if (!\is_string($path) || !\in_array($path, $paths, true) || !\is_array($values) || \count($values) > 100 || $values !== array_filter($values, 'is_scalar')) {
+            return null;
+        }
+
+        return match ($operator) {
+            'is'              => $values === [] ? null : self::is($path, ...array_values($values)),
+            'not'             => $values === [] ? null : self::isNot($path, ...array_values($values)),
+            'filled', 'blank' => new self([$operator, $path, []]),
+            'above', 'below'  => is_numeric($values[0] ?? null) ? new self([$operator, $path, [(string) $values[0]]]) : null,
+            default           => null,
+        };
+    }
+
+    /** The same rule, as it is stored, after a question got another path. */
+    public static function renamed(array $rule, string $from, string $to): array
+    {
+        if (\in_array($rule[0] ?? '', ['all', 'any'], true)) {
+            return array_map(static fn (mixed $part) => \is_array($part) ? self::renamed($part, $from, $to) : $part, $rule);
+        }
+
+        return ($rule[1] ?? null) === $from ? [$rule[0], $to] + $rule : $rule;
+    }
+
+    /**
+     * What is left of it when some answers are certain, because nobody is asked for them here.
+     *
+     * @param callable(string): bool  $isAsked
+     * @param callable(string): mixed $valueOf The certain answers
+     */
+    public function settled(callable $isAsked, callable $valueOf): self|bool
+    {
+        [$operator] = $this->rule;
+
+        if ($operator !== 'all' && $operator !== 'any') {
+            return $isAsked($this->rule[1]) ? $this : $this->met($valueOf);
+        }
+
+        $open = [];
+
+        foreach (\array_slice($this->rule, 1) as $part) {
+            $left = $part->settled($isAsked, $valueOf);
+
+            if ($left === ($operator === 'any')) {
+                return $left;
+            }
+
+            if ($left instanceof self) {
+                $open[] = $left;
+            }
+        }
+
+        return $open === [] ? $operator === 'all' : new self([$operator, ...$open]);
+    }
+
     /** The same about answers one step deeper: "size" becomes "params.size". */
     public function under(string $prefix): self
     {

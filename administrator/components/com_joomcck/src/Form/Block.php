@@ -10,29 +10,74 @@ namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
 \defined('_JEXEC') or die;
 
-/** Holds inputs and other blocks together and gives them their place: a box, a row, a text between them. */
+/** Holds inputs and other blocks together and gives them their place: a box, a row, tabs, a text between them. */
 final class Block implements \JsonSerializable
 {
     private ?Condition $shown = null;
 
+    private string $key = '';
+
+    private readonly bool $holds;
+
+    /** @var array<int, Block|Input> */
+    public readonly array $children;
+
     /**
-     * @param string                $is       The part of the theme that draws it
-     * @param array<string, mixed>  $props
-     * @param array<int, Block|Input> $children
+     * @param string                       $is       The part of the theme that draws it
+     * @param array<string, mixed>         $props
+     * @param array<int, Block|Input>|null $children Null for a block that holds nothing, such as a text
      */
-    public function __construct(private readonly string $is, private readonly array $props = [], public readonly array $children = [])
+    public function __construct(private readonly string $is, private array $props = [], ?array $children = null)
     {
+        $this->holds    = $children !== null;
+        $this->children = array_values($children ?? []);
     }
 
     public static function box(string $title, self|Input ...$children): self
     {
-        return new self('box', ['title' => $title], array_values($children));
+        return new self('box', ['title' => $title], $children);
     }
 
-    /** Next to each other where there is room, below each other on a phone. */
+    /**
+     * Next to each other where there is room, below each other on a phone. They are equally wide, or as wide as
+     * with('widths', '2-1') says.
+     */
     public static function row(self|Input ...$children): self
     {
-        return new self('row', [], array_values($children));
+        return new self('row', [], $children);
+    }
+
+    /** Several parts below each other, as one place in a row. */
+    public static function column(self|Input ...$children): self
+    {
+        return new self('column', [], $children);
+    }
+
+    /** Pages of which one is shown; people go where they like. */
+    public static function tabs(self ...$pages): self
+    {
+        return new self('tabs', [], $pages);
+    }
+
+    /**
+     * Pages one after the other, each checked before the next one comes. With with('free', true) people go where they
+     * like. A form has one of these, and not inside another block.
+     */
+    public static function steps(self ...$pages): self
+    {
+        return new self('steps', [], $pages);
+    }
+
+    /** One of the tabs or steps. */
+    public static function page(string $title, self|Input ...$children): self
+    {
+        return new self('page', ['title' => $title], $children);
+    }
+
+    /** Closed until people open it. */
+    public static function fold(string $title, self|Input ...$children): self
+    {
+        return new self('fold', ['title' => $title], $children);
     }
 
     public static function text(string $text, string $title = ''): self
@@ -40,9 +85,37 @@ final class Block implements \JsonSerializable
         return new self('text', ['title' => $title, 'text' => $text]);
     }
 
+    /** @param string $alt What it shows, for people who don't see it; '' when it only decorates */
+    public static function picture(string $address, string $alt = ''): self
+    {
+        return new self('picture', ['src' => $address, 'alt' => $alt]);
+    }
+
+    /** A line between two parts. */
+    public static function line(): self
+    {
+        return new self('line');
+    }
+
+    /** Something only this kind of block knows. */
+    public function with(string $name, mixed $value): self
+    {
+        $this->props[$name] = $value;
+
+        return $this;
+    }
+
     public function showWhen(string|Condition $path, string|int|float|bool ...$values): self
     {
         $this->shown = $path instanceof Condition ? $path : ($values === [] ? Condition::filled($path) : Condition::is($path, ...$values));
+
+        return $this;
+    }
+
+    /** Which one it is, for the form builder. */
+    public function named(string $key): self
+    {
+        $this->key = $key;
 
         return $this;
     }
@@ -66,7 +139,7 @@ final class Block implements \JsonSerializable
                 return $part->under($prefix);
             }
 
-            $block        = new self($part->is, $part->props, self::under($prefix, $part->children));
+            $block        = new self($part->is, $part->props, $part->holds ? self::under($prefix, $part->children) : null);
             $block->shown = $part->shown?->under($prefix);
 
             return $block;
@@ -89,7 +162,7 @@ final class Block implements \JsonSerializable
             'is'     => $this->is,
             'props'  => $this->props,
             'when'   => $this->shown,
-            'blocks' => self::describe($this->children),
-        ]);
+            'key'    => $this->key,
+        ]) + ($this->holds ? ['blocks' => self::describe($this->children)] : []);
     }
 }

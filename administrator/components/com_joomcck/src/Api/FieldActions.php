@@ -69,7 +69,18 @@ final class FieldActions extends Actions
             ];
         }
 
-        return ['id' => $this->store($row, $data, $user)];
+        $before = (string) $row->name;
+
+        return $this->transaction(function () use ($row, $data, $user, $id, $typeId, $before): array {
+            $saved = $this->store($row, $data, $user);
+
+            // The forms of the type know a field by its name.
+            if ($id > 0 && $before !== $data['name']) {
+                (new FormActions($this->container))->rename($typeId, 'fields.' . $before, 'fields.' . $data['name']);
+            }
+
+            return ['id' => $saved];
+        });
     }
 
     public function order(array $input, User $user): array

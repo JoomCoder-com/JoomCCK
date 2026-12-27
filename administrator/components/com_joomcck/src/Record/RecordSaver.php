@@ -41,6 +41,7 @@ final class RecordSaver
         private readonly StructureRepository $structure,
         private readonly FieldRegistry $registry,
         private readonly RecordFormBuilder $forms,
+        private readonly FormChoice $formChoice,
         private readonly CategoryChoice $categories,
         private readonly TagChoice $tagChoice,
         private readonly TagStore $tags,
@@ -50,11 +51,13 @@ final class RecordSaver
     }
 
     /**
-     * @param array<string, mixed> $input What was sent, as it came: title, categories, tags, fields and so on
+     * @param array<string, mixed> $input  What was sent, as it came: title, categories, tags, fields and so on
+     * @param string               $wanted The alias of the form that was used, when it is not the usual one. Only what
+     *                                     this form asks for is saved; the rest stays as it is
      *
      * @throws InvalidRecord With everything that is wrong, by the path of the input
      */
-    public function save(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user): int
+    public function save(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user, string $wanted = ''): int
     {
         if ($record !== null && $record->typeId !== $type->id) {
             throw new AccessDenied();
@@ -62,11 +65,19 @@ final class RecordSaver
 
         $this->policy->demand($user, $record ? Ability::EditRecord : Ability::CreateRecord, $app, $type, $record);
 
-        $form   = $this->forms->build($app, $type, $record, $user);
-        $data   = $form->read($input);
-        $chosen = $this->orRefuse($data, fn () => $this->categories->check($app, $type, $record, $data->get('categories'), $user));
-        $tags   = $form->input('tags') ? $this->orRefuse($data, fn () => $this->tagChoice->check($app, $type, $data->get('tags'), $record->tags ?? [], $user)) : null;
-        $values = $this->checkedValues($app, $type, $record, $form, $data, $user);
+        $form    = $this->forms->build($app, $type, $this->formChoice->of($app, $type, $record === null, $user, $wanted), $record, $user);
+        $data    = $form->read($input);
+        $isAsked = static fn (string $path): bool => $form->input($path) !== null && !$data->isSkipped($path);
+        $chosen  = $this->orRefuse($data, fn () => $this->categories->check(
+            $app,
+            $type,
+            $record,
+            $data->get('categories'),
+            $user,
+            $isAsked('categories') && $form->input('categories')->is !== 'hidden'
+        ));
+        $tags    = $isAsked('tags') ? $this->orRefuse($data, fn () => $this->tagChoice->check($app, $type, $data->get('tags'), $record->tags ?? [], $user)) : null;
+        $values  = $this->checkedValues($app, $type, $record, $form, $data, $user);
 
         // Last, because an answer often counts only once.
         if ($data->errors() === [] && $form->input('captcha') && !SpamCheck::passes((string) (\is_scalar($input['captcha'] ?? null) ? $input['captcha'] : ''))) {
@@ -77,27 +88,38 @@ final class RecordSaver
             throw new InvalidRecord($data->errors());
         }
 
-        $mayState = $form->input('state') !== null;
-        $now      = Factory::getDate()->toSql();
-        $row      = [
+        $now = Factory::getDate()->toSql();
+        $row = [
             'title'       => $data->get('title'),
             'modified'    => $now,
             'modified_by' => (int) $user->id,
         ];
         $row['alias'] = $this->alias($row['title']);
 
-        if ($mayState) {
-            $row['state']    = (int) $data->get('state');
+        if ($record === null) {
+            $row['access'] = $this->accessOfNew($app, $type, $chosen[0] ?? 0);
+        }
+
+        if ($isAsked('featured')) {
             $row['featured'] = (int) $data->get('featured');
-            $row['access']   = (int) $data->get('access');
+        }
+
+        if ($isAsked('access')) {
+            $row['access'] = (int) $data->get('access');
 
             // You can only give a view level you have yourself.
             if ($row['access'] !== $record?->access && !$this->policy->inLevel($user, $row['access'])) {
                 throw new AccessDenied();
             }
+        }
+
+        // Who may publish decides, and what they save is published when the form does not ask.
+        if ($isAsked('state')) {
+            $row['state'] = (int) $data->get('state');
+        } elseif ($this->policy->can($user, Ability::ChangeState, $app)) {
+            $row += $record === null ? ['state' => 1] : [];
         } elseif ($record === null) {
-            $row['state']  = (int) $type->params->get('autopublish', 0) === 1 ? 1 : 0;
-            $row['access'] = $this->accessOfNew($app, $type, $chosen[0] ?? 0);
+            $row['state'] = (int) $type->params->get('autopublish', 0) === 1 ? 1 : 0;
         } elseif ((int) $type->params->get('review_edits', 1) === 1) {
             $row['state'] = 0;
         }
@@ -205,13 +227,19 @@ final class RecordSaver
         });
     }
 
-    /** @return array<int, array{FieldDefinition, string[]}> Only fields this person may edit; the rest stays as it is. */
+    /** @return array<int, array{FieldDefinition, string[]}> Only fields this person may edit and the form asks for; the rest stays as it is. */
     private function checkedValues(AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, Answers $data, User $user): array
     {
         $checked = [];
 
         foreach ($this->forms->editableFields($type, $user, $record === null) as $field) {
-            $path   = 'fields.' . $field->name;
+            $path  = 'fields.' . $field->name;
+            $input = $form->input($path);
+
+            if ($input === null) {
+                continue;
+            }
+
             $plugin = $this->registry->get($field->fieldType);
             $values = $plugin->normalise($data->get($path), $field);
 
@@ -228,7 +256,6 @@ final class RecordSaver
             }
 
             // The rules saw what was typed. What is left of it can still be nothing, or not fit.
-            $input = $form->input($path);
             $error = match (true) {
                 $values !== []                                         => $plugin->validate($values, $field),
                 $input->isRequired($data) && !$data->isSkipped($path) => $input->requiredText(),

@@ -5,6 +5,7 @@
 		<fieldset name="request" addfieldprefix="JoomCoder\Component\Joomcck\Administrator\Field">
 			<field name="app_id" type="app" label="COM_JOOMCCK_APP" required="true" />
 			<field name="type_id" type="contenttypes" label="COM_JOOMCCK_CONTENT_TYPE" description="COM_JOOMCCK_MENU_FORM_TYPE_DESC"><option value="">COM_JOOMCCK_MENU_FORM_FIRST_TYPE</option></field>
+			<field name="form" type="recordform" label="COM_JOOMCCK_MENU_FORM_FORM" description="COM_JOOMCCK_MENU_FORM_FORM_DESC"><option value="">COM_JOOMCCK_MENU_FORM_FORM_FITS</option></field>
 		</fieldset>
 	</fields>
 </metadata>

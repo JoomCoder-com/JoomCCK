@@ -26,6 +26,7 @@ export function start(): void {
       { path: '/apps/:id(\\d+)/records', component: () => import('./pages/RecordsPage.vue'), props: true },
       { path: '/types', component: () => import('./pages/TypesPage.vue'), ...structure },
       { path: '/types/:id(\\d+)', component: () => import('./pages/TypePage.vue'), props: true, ...structure },
+      { path: '/types/:id(\\d+)/forms/:alias', component: () => import('./pages/FormPage.vue'), props: true, ...structure },
       { path: '/tags', component: () => import('./pages/TagsPage.vue'), ...tags },
       { path: '/ratings', component: () => import('./pages/RatingsPage.vue'), ...comments },
       { path: '/upgrade', component: () => import('./pages/UpgradePage.vue'), ...upgrade },

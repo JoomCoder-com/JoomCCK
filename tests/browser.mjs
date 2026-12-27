@@ -816,6 +816,228 @@ async function tags() {
   check('a tag can be added and deleted', await row('Baking').count() === 1);
 }
 
+/** Arranges a form with the mouse and the keyboard, and fills it in on the website. */
+async function builder() {
+  const w = await world(site, results, 'bb');
+  const ids = await w.homes('Builder');
+  const page = await open({ width: 1500, height: 1000 });
+  await login(page);
+  const part = (key) => page.locator(`[data-part="${key}"]`);
+  const row = (key) => part(key).locator('.jcck-part-row').first();
+  const order = () => page.locator('.jcck-part').evaluateAll((all) => all.map((one) => one.dataset.part.replace(/^part-\d+$/, '#').replace('fields.', '')).join(' '));
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent.trim());
+  const add = async (kind) => { await page.getByRole('button', { name: 'Add a part' }).click(); await page.locator('#jcck-palette button', { hasText: kind }).click(); };
+  const preview = page.frameLocator('.jcck-preview iframe');
+  const field = (path) => preview.locator(`[data-jcck-path="${path}"]`);
+
+  await page.goto(`${admin}#/types/${ids.typeId}`);
+  await page.getByRole('link', { name: 'Main form' }).click();
+  await field('fields.city').waitFor();
+  check('the builder shows the form as the website does', await order() === '# title categories city about price garden free_from kind contact website secret tags # # state access featured' && await field('fields.price').innerText().then((text) => text.includes('Price')), await order());
+  check('a box is named by its words', (await page.locator('.jcck-part-name').allInnerTexts()).some((text) => text.includes('Box: Publishing')));
+  check('questions about publishing start as on the website', await field('state').getByRole('combobox').inputValue() === '1' && await field('featured').getByRole('radio', { name: 'No' }).isChecked());
+  await look(page, 'builder', APP);
+
+  // ---- Settings of a question
+  await row('fields.city').locator('.jcck-part-name').click();
+  await page.getByLabel('Label in this form').fill('Which town?');
+  await preview.getByText('Which town?').waitFor();
+  check('what is typed shows at once', (await row('fields.city').innerText()).includes('Which town?'));
+  await page.getByRole('button', { name: 'Only when' }).click();
+  await page.getByLabel('Question').selectOption({ label: 'Kind' });
+  await page.waitForTimeout(600);
+  check('a rule that is not finished does nothing yet', await field('fields.city').isVisible() && await page.locator('.jcck-alert').count() === 0);
+  await page.locator('.jcck-rule-choices').getByText('Flat').click();
+  await field('fields.city').waitFor({ state: 'hidden' });
+  await field('fields.kind').getByText('Flat').click();
+  await field('fields.city').waitFor();
+  check('the preview can be tried out', true);
+  await look(page, 'builder-rule', APP);
+
+  // ---- Moving
+  const [from, to] = [await row('fields.contact').locator('.jcck-part-handle').boundingBox(), await row('title').boundingBox()];
+  await page.mouse.move(from.x + 8, from.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 40, to.y + 60, { steps: 6 });
+  await page.waitForTimeout(100);
+  check('a line shows where it would come', await page.locator('.jcck-drop').isVisible());
+  await page.mouse.up();
+  check('a part is dragged to another place', (await order()).startsWith('# title contact categories') && await focused() === 'Move Contact', `${await order()} | ${await focused()}`);
+  const now = await order();
+  await page.mouse.down();
+  const handle = await row('fields.price').locator('.jcck-part-handle').boundingBox();
+  await page.mouse.up();
+  await page.mouse.move(handle.x + 8, handle.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 8, handle.y - 120, { steps: 5 });
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  check('Escape leaves it where it was', await order() === now, await order());
+  await row('title').locator('.jcck-part-handle').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(() => document.querySelector('.jcck-app p[role="status"].jcck-unseen:not(:empty)'));
+  check('the arrow keys move it too, and say where it is', (await order()).startsWith('title #') && await focused() === 'Move Title' && (await page.locator('.jcck-builder p[role="status"]').innerText()).includes('number 1 of 3 in: the form'), `${await order()} | ${await page.locator('.jcck-builder p[role="status"]').textContent()}`);
+  check('at the end of the way the button says so', await row('title').locator('[data-way="-1"]').getAttribute('aria-disabled') === 'true');
+  await page.keyboard.press('Control+z');
+  check('Ctrl+Z takes it back', await order() === now, await order());
+  await page.keyboard.press('Control+y');
+  check('and Ctrl+Y does it again', (await order()).startsWith('title #'));
+
+  // ---- Out of the form, and back into tabs
+  await row('fields.website').locator('.jcck-part-name').click();
+  await page.getByRole('button', { name: 'Take out of this form' }).click();
+  await field('fields.website').waitFor({ state: 'detached' });
+  await add('Tabs');
+  await page.getByRole('button', { name: 'Add Website' }).click();
+  await page.waitForTimeout(100);
+  check('a question goes into the tab that is empty', (await order()).endsWith('# # website #'), await order());
+  await page.getByRole('button', { name: '+ Add a tab' }).click();
+  await page.waitForTimeout(100);
+  check('there can be more tabs', (await order()).endsWith('# # website # #'), await order());
+  await page.getByRole('button', { name: 'Remove this part' }).click();
+  check('and one goes again', (await order()).endsWith('# # website #'));
+  await add('Steps');
+  await preview.locator('.jcck-steps').waitFor();
+  check('steps take in what is there', (await order()).startsWith('# # title # contact') && await page.locator('#jcck-palette button', { hasText: 'Steps' }).isDisabled(), await order());
+  await look(page, 'builder-steps', APP);
+
+  // ---- A click in the preview opens the part
+  await field('title').getByRole('textbox').click();
+  await page.waitForTimeout(200);
+  check('a click in the preview opens the settings', await row('title').locator('.jcck-part-name').getAttribute('aria-expanded') === 'true');
+
+  // ---- Going away, saving, somebody else
+  await page.locator(APP).getByRole('link', { name: 'Tags' }).click();
+  await page.getByText('not saved yet').waitFor();
+  await look(page, 'builder-leave', APP);
+  await page.getByRole('button', { name: 'Stay here' }).click();
+  check('changes are not lost by leaving', page.url().endsWith('/forms/main'));
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.jcck-saved', { hasText: 'Saved' }).waitFor();
+  const server = async () => (await w.call('forms.get', { typeId: ids.typeId, alias: 'main' })).data;
+  check('it is saved', (await server()).layout.blocks[0].is === 'steps' && (await server()).layout.inputs['fields.city'].label === 'Which town?');
+  const { layout } = await server();
+  await w.call('forms.save', { typeId: ids.typeId, alias: 'main', layout: { ...layout, inputs: {} } });
+  await row('title').locator('[data-way="1"]').click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Load it again' }).waitFor();
+  check('somebody else changed it: nothing is written over', await page.getByText('Somebody else').isVisible());
+  noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('status of 409')));
+  await page.getByRole('button', { name: 'Load it again' }).click();
+  await page.waitForFunction(() => !document.querySelector('.jcck-app .jcck-alert'));
+
+  // ---- Another form
+  await page.goto(`${admin}#/types/${ids.typeId}`);
+  await page.getByRole('button', { name: 'New form' }).click();
+  await page.keyboard.type('Quick');
+  await page.getByLabel('Start with').selectOption('');
+  await look(page, 'type-forms', APP);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await part('title').waitFor();
+  check('a new form starts with the title', await order() === '# title' && page.url().endsWith('/forms/quick'));
+  await page.getByText('Name, and who gets it').click();
+  await page.getByLabel('Used').selectOption('0');
+  await page.getByRole('combobox', { name: 'User groups' }).fill('Author');
+  await page.getByRole('option', { name: 'Author' }).click();
+  await look(page, 'builder-who', APP);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.jcck-saved', { hasText: 'Saved' }).waitFor();
+  const quick = (await w.call('forms.get', { typeId: ids.typeId, alias: 'quick' })).data.settings.values;
+  check('who gets it is saved with it', quick.params.by_link === '0' && quick.params.groups.join() === '3', JSON.stringify(quick));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await row('title').locator('.jcck-part-name').click();
+  await row('title').evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => scrollBy(0, -140));
+  await look(page, 'phone-builder', APP);
+  const small = await page.evaluate(() => [...document.querySelectorAll('.jcck-part-handle, .jcck-part-name')].filter((element) => element.getBoundingClientRect().height < 40).length);
+  check('rows are large enough for a finger', small === 0, small);
+  await page.setViewportSize({ width: 1500, height: 1000 });
+  await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
+  await look(page, 'dark-builder', APP);
+  await page.getByRole('button', { name: 'Delete this form' }).click();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await page.getByRole('button', { name: 'New form' }).waitFor();
+  check('a form is deleted', await page.getByRole('link', { name: 'Quick' }).count() === 0);
+
+  await walk(w, ids);
+}
+
+/** Tabs, steps and parts that open, as people meet them on the website. */
+async function walk(w, ids) {
+  const input = (path) => ({ is: 'input', path });
+  const box = (is, title, ...blocks) => ({ is, props: { title }, blocks });
+  const page = await open({ width: 1100, height: 900 });
+  await logIn(page);
+  const url = `${base}/${ids.formUrl}`;
+  const field = (path) => page.locator(`[data-jcck-path="${path}"]`);
+  const layout = (blocks, inputs = {}) => w.call('forms.save', { typeId: ids.typeId, alias: 'main', layout: { blocks, inputs, unused: ['fields.secret'] } });
+  const focused = () => page.evaluate(() => document.activeElement?.closest('[data-jcck-path]')?.dataset.jcckPath ?? document.activeElement?.textContent.trim());
+  const button = (name) => page.locator('.jcck-form').getByRole('button', { name, exact: true });
+
+  // ---- Steps
+  await layout([{ is: 'steps', blocks: [box('page', 'Where', input('title'), input('fields.city')), box('page', 'Money', input('fields.price')), box('page', 'Extra', input('fields.kind'), input('fields.garden'))] }], { 'fields.price': { required: '1' } });
+  await page.goto(url);
+  await page.waitForSelector('.jcck-steps');
+  check('one step is open, and it can not be saved yet', await field('title').isVisible() && await field('fields.price').isHidden() && await button('Save').count() === 0 && await button('Back').count() === 0);
+  await look(page, 'form-steps', '.com-joomcck');
+  await field('title').getByRole('textbox').fill('Step by step');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#jcck-fields-city-error');
+  check('Enter goes on only when the step is right', await focused() === 'fields.city', await focused());
+  await page.keyboard.type('Rabat');
+  await page.waitForTimeout(500);
+  await button('Next').click();
+  await field('fields.price').waitFor();
+  check('the next step says where people are', await focused() === 'Money Step 2 of 3' && await page.locator('.jcck-steps [aria-current]').innerText() === 'Money', await focused());
+  await field('fields.price').getByRole('textbox').or(field('fields.price').locator('input')).first().fill('5');
+  await page.waitForTimeout(500);
+  await button('Next').dblclick();
+  await field('fields.garden').waitFor();
+  await page.waitForTimeout(600);
+  check('a double click does not save by accident', await field('fields.garden').isVisible() && await page.locator('.jcck-form-errors').count() === 0);
+  check('the last step has the button to save', await button('Save').count() === 1 && await button('Next').count() === 0);
+  await button('Back').click();
+  await field('fields.price').waitFor();
+  await field('fields.price').locator('input').fill('');
+  await page.locator('.jcck-steps').getByRole('button', { name: 'Extra' }).click();
+  await button('Save').click();
+  await page.waitForSelector('#jcck-fields-price-error');
+  check('a mistake in another step opens it', await field('fields.price').isVisible() && await focused() === 'fields.price' && (await page.locator('.jcck-steps li').nth(1).innerText()).includes('something is missing'), `${await focused()} ${await page.locator('.jcck-steps').innerText()}`);
+  await page.keyboard.type('7');
+  await page.locator('.jcck-steps').getByRole('button', { name: 'Extra' }).click();
+  await button('Save').click();
+  await page.waitForSelector('.jcck-record');
+  check('and at the end it is saved', (await page.locator('.jcck-record').innerText()).includes('Step by step'));
+
+  // ---- Tabs and a part that opens
+  await layout([input('title'), { is: 'tabs', blocks: [box('page', 'Place', input('fields.city')), box('page', 'Money', input('fields.price')), { ...box('page', 'Garden', input('fields.about')), when: ['is', 'fields.garden', ['1']] }] }, box('fold', 'More', input('fields.garden'), input('fields.contact'))]);
+  await page.goto(url);
+  await page.waitForSelector('[role=tablist]');
+  const tab = (name) => page.getByRole('tab', { name });
+  check('a tab with nothing to answer is not there', await tab('Garden').isHidden());
+  await tab('Place').focus();
+  await page.keyboard.press('ArrowRight');
+  check('the arrows open the next tab, past the end the first', await field('fields.price').isVisible() && await tab('Money').getAttribute('aria-selected') === 'true');
+  await page.keyboard.press('ArrowRight');
+  check('without stopping at the hidden one', await tab('Place').getAttribute('aria-selected') === 'true' && await field('fields.city').isVisible());
+  await tab('Money').click();
+  await look(page, 'form-tabs', '.com-joomcck');
+  await field('title').getByRole('textbox').fill('In tabs');
+  await page.getByText('More', { exact: true }).click();
+  await field('fields.garden').locator('input').first().click();
+  check('an answer brings the tab', await tab('Garden').isVisible());
+  await field('fields.contact').locator('input').fill('nobody');
+  await page.getByText('More', { exact: true }).click();
+  await button('Save').click();
+  await page.waitForSelector('.jcck-form-errors a');
+  check('the first mistake opens its tab', await field('fields.city').isVisible() && await focused() === 'fields.city', await focused());
+  await page.locator('.jcck-form-errors a', { hasText: 'Contact' }).click();
+  check('and one in a closed part opens that', await field('fields.contact').isVisible() && await focused() === 'fields.contact', await focused());
+  await page.setViewportSize({ width: 360, height: 780 });
+  await look(page, 'phone-form-tabs', '.com-joomcck');
+  await w.call('forms.delete', { typeId: ids.typeId, alias: 'main' });
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -832,7 +1054,7 @@ async function dark(page, eventsId) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples };
+  const parts = { categories, media, tags, forms, examples, builder };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   if (only.length) {

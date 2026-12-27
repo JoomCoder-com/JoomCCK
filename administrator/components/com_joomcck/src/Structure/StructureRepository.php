@@ -26,6 +26,9 @@ final class StructureRepository
     /** @var array<int, FieldDefinition[]> */
     private array $fields = [];
 
+    /** @var array<int, FormDefinition[]> */
+    private array $forms = [];
+
     /** @var array<int, CategoryTree> */
     private array $trees = [];
 
@@ -65,6 +68,19 @@ final class StructureRepository
                 ->select($this->db->quoteName('id'))
                 ->from($this->db->quoteName('#__joomcck_apps'))
                 ->order($this->db->quoteName('title'))
+        )->loadColumn() ?: []);
+    }
+
+    /** @return int[] The Apps that use a content type */
+    public function appsWith(int $typeId): array
+    {
+        return array_map('intval', $this->db->setQuery(
+            $this->db->createQuery()
+                ->select($this->db->quoteName('app_id'))
+                ->from($this->db->quoteName('#__joomcck_app_types'))
+                ->where($this->db->quoteName('type_id') . ' = :id')
+                ->order($this->db->quoteName('app_id'))
+                ->bind(':id', $typeId, ParameterType::INTEGER)
         )->loadColumn() ?: []);
     }
 
@@ -148,6 +164,50 @@ final class StructureRepository
         return null;
     }
 
+    /** @return FormDefinition[] The forms of a type in their order, also those that are off; the main form comes first */
+    public function formsOf(int $typeId): array
+    {
+        if (!isset($this->forms[$typeId])) {
+            $query = $this->db->createQuery()
+                ->select('*')
+                ->from($this->db->quoteName('#__joomcck_forms'))
+                ->where($this->db->quoteName('type_id') . ' = :type')
+                ->order($this->db->quoteName('ordering') . ', ' . $this->db->quoteName('id'))
+                ->bind(':type', $typeId, ParameterType::INTEGER);
+            $forms = [FormDefinition::MAIN => FormDefinition::main($typeId)];
+
+            foreach ($this->db->setQuery($query)->loadObjectList() ?: [] as $row) {
+                $layout = (array) json_decode((string) $row->layout, true);
+                $forms[$row->alias] = new FormDefinition(
+                    (int) $row->id,
+                    (int) $row->type_id,
+                    (string) $row->title,
+                    (string) $row->alias,
+                    (int) $row->state,
+                    (array) ($layout['blocks'] ?? []),
+                    (array) ($layout['inputs'] ?? []),
+                    (array) ($layout['unused'] ?? []),
+                    new Registry($row->params)
+                );
+            }
+
+            $this->forms[$typeId] = array_values($forms);
+        }
+
+        return $this->forms[$typeId];
+    }
+
+    public function form(int $typeId, string $alias): ?FormDefinition
+    {
+        foreach ($this->formsOf($typeId) as $form) {
+            if ($form->alias === $alias) {
+                return $form;
+            }
+        }
+
+        return null;
+    }
+
     /** Every category of an App, also the unpublished ones. */
     public function categories(int $appId): CategoryTree
     {
@@ -214,7 +274,7 @@ final class StructureRepository
     /** Forget what was read, after the structure changed. */
     public function reset(): void
     {
-        $this->apps = $this->types = $this->fields = $this->trees = [];
+        $this->apps = $this->types = $this->fields = $this->forms = $this->trees = [];
         $this->appIds = null;
     }
 

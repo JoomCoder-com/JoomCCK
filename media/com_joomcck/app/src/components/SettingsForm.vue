@@ -5,6 +5,7 @@ import { ready, refuse } from '../forms/send';
 import { createForm, type FormState } from '../forms/state';
 import type { FormSchema } from '../forms/types';
 import { type ApiError, formTexts, t } from '../lib/api';
+import { useUnsaved } from '../lib/unsaved';
 import SettingsBlocks from './SettingsBlocks.vue';
 
 const props = defineProps<{
@@ -23,6 +24,9 @@ const state = shallowRef<FormState>();
 const turn = ref(0);
 const isBusy = ref(false);
 const isSaved = ref(false);
+let saved = '';
+const now = (): string => JSON.stringify(state.value?.values);
+useUnsaved(() => now() !== saved);
 
 const boxes = computed(() => (state.value?.blocks ?? [])
   .map((block, i) => ({ id: state.value!.id(`box-${i}`), title: String(block.props?.title ?? ''), isShown: state.value!.isMet(block.when) }))
@@ -31,6 +35,7 @@ const boxes = computed(() => (state.value?.blocks ?? [])
 function start(): void {
   state.value = createForm({ form: props.form, prefix: `jcck-${props.name}`, heading: props.heading ?? 3, parts: {}, scripts: {}, texts: formTexts() }, element.value!);
   turn.value += 1;
+  saved = now();
 }
 onMounted(start);
 watch(() => props.form, start);
@@ -56,7 +61,13 @@ async function submit(): Promise<void> {
     }
 
     form.isRefused.value = false;
-    await props.save(form.values);
+    // Saving can open another page, which is no reason to ask.
+    const last = saved;
+    saved = now();
+    await props.save(form.values).catch((reason) => {
+      saved = last;
+      throw reason;
+    });
     isSaved.value = true;
   } catch (reason) {
     const { errors, messages, message } = reason as ApiError;

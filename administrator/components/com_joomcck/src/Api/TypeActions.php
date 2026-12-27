@@ -62,6 +62,7 @@ final class TypeActions extends Actions
                 'state'    => $field->state,
                 'required' => $field->required,
             ], $this->structure()->fieldsOf($id)) : [],
+            'forms'  => $id > 0 ? (new FormActions($this->container))->rows($id) : [],
         ];
     }
 

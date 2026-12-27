@@ -16,11 +16,14 @@ use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
 use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
+use JoomCoder\Component\Joomcck\Administrator\Form\BlockKinds;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormLayout;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
+use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
@@ -31,6 +34,7 @@ use JoomCoder\Component\Joomcck\Administrator\Settings\AppSettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\CategorySettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\Choices;
 use JoomCoder\Component\Joomcck\Administrator\Settings\FieldSettings;
+use JoomCoder\Component\Joomcck\Administrator\Settings\FormSettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\TypeSettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
@@ -73,7 +77,7 @@ return new class () implements ServiceProviderInterface {
         $container->share(ThemeRegistry::class, static fn (Container $c) => new ThemeRegistry($c->get(PackageRegistry::class)));
         $container->share(
             ScriptOverrides::class,
-            static fn (Container $c) => new ScriptOverrides($c->get(LayoutRenderer::class), $c->get(ThemeRegistry::class))
+            static fn (Container $c) => new ScriptOverrides($c->get(LayoutRenderer::class), $c->get(ThemeRegistry::class), $c->get(BlockKinds::class))
         );
         $container->share(
             RecordFinder::class,
@@ -109,9 +113,13 @@ return new class () implements ServiceProviderInterface {
                 $c->get(FieldRegistry::class),
                 $c->get(Policy::class),
                 $c->get(CategoryChoice::class),
-                $c->get(TagChoice::class)
+                $c->get(TagChoice::class),
+                $c->get(FormLayout::class)
             )
         );
+        $container->share(BlockKinds::class, static fn (Container $c) => new BlockKinds($c->get(DispatcherInterface::class)));
+        $container->share(FormLayout::class, static fn (Container $c) => new FormLayout($c->get(BlockKinds::class)));
+        $container->share(FormChoice::class, static fn (Container $c) => new FormChoice($c->get(StructureRepository::class)));
         $container->share(
             Choices::class,
             static fn (Container $c) => new Choices($c->get(DatabaseInterface::class), $c->get(StructureRepository::class), $c->get(LayoutRenderer::class))
@@ -122,9 +130,10 @@ return new class () implements ServiceProviderInterface {
         );
         $container->share(
             TypeSettings::class,
-            static fn (Container $c) => new TypeSettings($c->get(DatabaseInterface::class), $c->get(StructureRepository::class), $c->get(Choices::class))
+            static fn (Container $c) => new TypeSettings($c->get(StructureRepository::class), $c->get(Choices::class))
         );
         $container->share(FieldSettings::class, static fn (Container $c) => new FieldSettings($c->get(Choices::class)));
+        $container->share(FormSettings::class, static fn (Container $c) => new FormSettings($c->get(StructureRepository::class), $c->get(Choices::class)));
         $container->share(CategorySettings::class, static fn (Container $c) => new CategorySettings($c->get(StructureRepository::class), $c->get(Choices::class)));
         $container->share(FileStore::class, static fn (Container $c) => new FileStore($c->get(DatabaseInterface::class)));
         $container->share(Pictures::class, static fn (Container $c) => new Pictures($c->get(FileStore::class)));
@@ -149,6 +158,7 @@ return new class () implements ServiceProviderInterface {
                 $c->get(StructureRepository::class),
                 $c->get(FieldRegistry::class),
                 $c->get(RecordFormBuilder::class),
+                $c->get(FormChoice::class),
                 $c->get(CategoryChoice::class),
                 $c->get(TagChoice::class),
                 $c->get(TagStore::class),

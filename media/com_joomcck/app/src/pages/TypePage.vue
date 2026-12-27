@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { nextTick, ref, shallowRef } from 'vue';
+import { computed, nextTick, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 import PageHead from '../components/PageHead.vue';
 import SettingsForm from '../components/SettingsForm.vue';
 import StateBadge from '../components/StateBadge.vue';
 import type { FormSchema } from '../forms/types';
-import { call, t } from '../lib/api';
+import { type ApiError, call, t } from '../lib/api';
 import { useLoad } from '../lib/load';
 
 interface FieldRow { id: number; label: string; name: string; type: string; typeName: string; icon: string; missing: boolean; state: number; required: boolean }
-interface TypeForm { title: string; form: FormSchema; fields: FieldRow[] }
+interface FormRow { id: number; alias: string; title: string; isMain: boolean; state: number; uses: '' | 'new' | 'edit'; byLink: boolean }
+interface TypeForm { title: string; form: FormSchema; fields: FieldRow[]; forms: FormRow[] }
 interface FieldForm { id: number; type: string; typeName: string; form: FormSchema }
 
 const props = defineProps<{ id: string }>();
@@ -47,6 +48,49 @@ async function saveField(values: Record<string, unknown>): Promise<void> {
   await call('fields.save', { id: editing.value?.id, type: editing.value?.type, typeId, values });
   editing.value = null;
   await reloadFields();
+}
+
+// ---- Forms. The main one is for everybody the others are not for, so it stands last.
+const others = computed(() => (data.value?.forms ?? []).filter(({ isMain }) => !isMain));
+const forms = computed(() => [...others.value, ...(data.value?.forms ?? []).filter(({ isMain }) => isMain)]);
+const newForm = ref<{ title: string; from: string } | null>(null);
+const nameField = ref<HTMLInputElement>();
+
+async function openNewForm(): Promise<void> {
+  newForm.value = newForm.value ? null : { title: '', from: 'main' };
+  await nextTick();
+  nameField.value?.focus();
+}
+
+async function addForm(): Promise<void> {
+  problem.value = '';
+
+  try {
+    const { alias } = await call<{ alias: string }>('forms.add', { typeId, ...newForm.value });
+    await router.push(`/types/${typeId}/forms/${alias}`);
+  } catch (reason) {
+    problem.value = (reason as ApiError).messages[0] ?? (reason as ApiError).message;
+  }
+}
+
+async function moveForm(index: number, step: number): Promise<void> {
+  const ids = others.value.map(({ id }) => id);
+  const [moved] = ids.splice(index, 1);
+  ids.splice(index + step, 0, moved as number);
+  problem.value = '';
+
+  try {
+    await call('forms.order', { typeId, ids });
+    const loaded = await load();
+    if (data.value) data.value.forms = loaded.forms;
+  } catch (reason) {
+    problem.value = (reason as Error).message;
+  }
+}
+
+function useOf({ isMain, byLink, uses }: FormRow): string {
+  if (isMain) return t('FOR_THE_REST');
+  return [byLink ? t('BY_LINK') : '', uses ? t(`USES_${uses.toUpperCase()}`) : ''].filter(Boolean).join(', ');
 }
 
 async function saveType(values: Record<string, unknown>): Promise<void> {
@@ -108,6 +152,39 @@ async function move(index: number, step: number): Promise<void> {
       <h4 class="jcck:mt-0 jcck:mb-4 jcck:text-base jcck:font-semibold">{{ editing.id ? t('EDIT_FIELD', editing.typeName) : t('NEW_FIELD', editing.typeName) }}</h4>
       <SettingsForm :key="`${editing.id}-${editing.type}`" name="field" :form="editing.form" :save="saveField" :cancel="() => { editing = null; }" :heading="5" />
     </div>
+  </section>
+
+  <section v-if="data && typeId > 0" class="jcck-panel">
+    <div class="jcck:mb-1 jcck:flex jcck:items-center jcck:justify-between">
+      <h3 class="jcck-panel-title jcck:mb-0!">{{ t('FORMS') }}</h3>
+      <button type="button" class="jcck-btn" :aria-expanded="newForm !== null" @click="openNewForm">{{ t('ADD_FORM') }}</button>
+    </div>
+    <p class="jcck-help jcck:mb-3!">{{ t('FORMS_HELP') }}</p>
+    <form v-if="newForm" class="jcck:mb-4 jcck:flex jcck:flex-wrap jcck:items-end jcck:gap-3" @submit.prevent="addForm">
+      <div class="jcck:grow">
+        <label for="jcck-new-form" class="jcck-label">{{ t('FORM_NAME') }}</label>
+        <input id="jcck-new-form" ref="nameField" v-model="newForm.title" type="text" maxlength="255" required class="jcck-control">
+      </div>
+      <div>
+        <label for="jcck-new-form-from" class="jcck-label">{{ t('START_WITH') }}</label>
+        <select id="jcck-new-form-from" v-model="newForm.from" class="jcck-control">
+          <option v-for="form in forms" :key="form.alias" :value="form.alias">{{ t('COPY_OF', form.title) }}</option>
+          <option value="">{{ t('ONLY_TITLE') }}</option>
+        </select>
+      </div>
+      <button type="submit" class="jcck-btn jcck-btn-primary">{{ t('CREATE_FORM') }}</button>
+    </form>
+    <ul class="jcck-list">
+      <li v-for="(form, index) in forms" :key="form.alias">
+        <span v-if="others.length > 1" class="jcck:flex" :class="{ 'jcck:invisible': form.isMain }">
+          <button type="button" class="jcck-icon-btn" :disabled="index === 0" :aria-label="t('MOVE_UP', form.title)" @click="moveForm(index, -1)">&uarr;</button>
+          <button type="button" class="jcck-icon-btn" :disabled="index >= others.length - 1" :aria-label="t('MOVE_DOWN', form.title)" @click="moveForm(index, 1)">&darr;</button>
+        </span>
+        <RouterLink class="jcck-link jcck:grow jcck:font-medium" :to="`/types/${typeId}/forms/${form.alias}`">{{ form.title }}</RouterLink>
+        <span class="jcck:text-sm jcck:text-slate-600 jcck:dark:text-slate-400">{{ useOf(form) }}</span>
+        <StateBadge v-if="!form.isMain" :state="form.state" />
+      </li>
+    </ul>
   </section>
 
   <SettingsForm v-if="data" name="type" :form="data.form" :save="saveType" has-list />

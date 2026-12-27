@@ -15,12 +15,47 @@
 /* --jcck-field-columns puts the label beside or above the answer. */
 .com-joomcck .jcck-form { @apply jcck:mt-5; max-width: var(--jcck-form-width); container: jcck-form / inline-size; }
 .com-joomcck .jcck-form :is(jcck-field, jcck-fields, jcck-errors, jcck-buttons) { display: block; }
-.com-joomcck .jcck-form :is(.jcck-form-box, .jcck-form-row, .jcck-input, jcck-fields) { @apply jcck:grid; gap: var(--jcck-spacing); }
-.com-joomcck .jcck-form [hidden] { display: none; }
+.com-joomcck .jcck-form :is(.jcck-form-box, .jcck-form-row, .jcck-form-column, .jcck-form-page, .jcck-input, jcck-fields) { @apply jcck:grid; gap: var(--jcck-spacing); }
+.com-joomcck .jcck-form [hidden]:not([hidden="until-found"]) { display: none; }
 .com-joomcck .jcck-form jcck-buttons { margin-block-start: var(--jcck-spacing); }
 .com-joomcck .jcck-form .jcck-form-box { @apply jcck:border jcck:border-solid; padding: var(--jcck-gap); background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); box-shadow: var(--jcck-box-shadow); }
 .com-joomcck .jcck-form .jcck-form-title { @apply jcck:m-0 jcck:text-lg; }
 .com-joomcck .jcck-form .jcck-form-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; }
+@container jcck-form (width > 36rem) { .com-joomcck .jcck-form .jcck-form-row-widths { grid-template-columns: var(--jcck-row); } }
+.com-joomcck .jcck-form :is(.jcck-form-row, .jcck-form-column, .jcck-form-page) > * { min-width: 0; }
+.com-joomcck .jcck-form .jcck-form-line { @apply jcck:m-0 jcck:border-0 jcck:border-t jcck:border-solid; border-color: var(--jcck-border); opacity: 1; }
+.com-joomcck .jcck-form .jcck-form-picture { @apply jcck:block jcck:h-auto jcck:max-w-full; border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-form .jcck-form-text > div > :last-child { margin-block-end: 0; }
+.com-joomcck .jcck-form .jcck-wrong-mark::before { content: "\26a0\fe0e"; color: var(--jcck-danger); }
+/* A frame of its own: what is in it looks the same as in a box. */
+.com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-form-tabs) { @apply jcck:border jcck:border-solid; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); box-shadow: var(--jcck-box-shadow); }
+.com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-form-tabs) .jcck-form-page { padding: var(--jcck-gap); }
+.com-joomcck .jcck-form .jcck-form-fold summary { @apply jcck:flex jcck:min-h-11 jcck:cursor-pointer jcck:list-none jcck:items-center jcck:gap-2.5; padding: 0.625rem var(--jcck-gap); font-weight: var(--jcck-label-weight); }
+.com-joomcck .jcck-form .jcck-form-fold summary::-webkit-details-marker { display: none; }
+.com-joomcck .jcck-form .jcck-form-fold summary::before { @apply jcck:size-2 jcck:shrink-0 jcck:border-solid; content: ""; border-width: 0 2px 2px 0; border-color: currentColor; transform: rotate(-45deg); }
+.com-joomcck .jcck-form .jcck-form-fold summary:dir(rtl)::before { transform: rotate(135deg); }
+.com-joomcck .jcck-form .jcck-form-fold[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+.com-joomcck .jcck-form .jcck-form-fold summary:focus-visible { outline: 2px solid var(--jcck-focus); outline-offset: -2px; border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-form .jcck-form-fold[open] > .jcck-form-page { padding-block-start: 0.25rem; }
+/* The tabs stay in one row, which scrolls on a phone. */
+.com-joomcck .jcck-form .jcck-tabs { @apply jcck:flex jcck:gap-1 jcck:overflow-x-auto jcck:border-0 jcck:border-b jcck:border-solid jcck:px-2; border-color: var(--jcck-border); scrollbar-width: thin; }
+.com-joomcck .jcck-form .jcck-tabs button { @apply jcck:relative jcck:min-h-11 jcck:shrink-0 jcck:cursor-pointer jcck:border-0 jcck:bg-transparent jcck:px-3 jcck:py-2; color: inherit; font-weight: var(--jcck-label-weight); }
+.com-joomcck .jcck-form .jcck-tabs button::after { content: ""; position: absolute; inset: auto 0.25rem 0; border-block-end: 3px solid transparent; }
+.com-joomcck .jcck-form .jcck-tabs button:hover::after { border-color: var(--jcck-border); }
+.com-joomcck .jcck-form .jcck-tabs [aria-selected="true"] { color: var(--jcck-accent); }
+.com-joomcck .jcck-form .jcck-tabs [aria-selected="true"]::after, .com-joomcck .jcck-form .jcck-tabs [aria-selected="true"]:hover::after { border-color: var(--jcck-accent); }
+.com-joomcck .jcck-form .jcck-tabs button:focus-visible { outline-offset: -4px; border-radius: var(--jcck-field-radius); }
+.com-joomcck .jcck-form .jcck-form-steps { @apply jcck:grid; gap: var(--jcck-gap); }
+.com-joomcck .jcck-form .jcck-steps { @apply jcck:m-0 jcck:flex jcck:list-none jcck:flex-wrap jcck:gap-x-5 jcck:gap-y-2 jcck:p-0; counter-reset: jcck-step; }
+.com-joomcck .jcck-form .jcck-steps li { @apply jcck:flex jcck:min-h-9 jcck:items-center jcck:gap-2; color: var(--jcck-muted); counter-increment: jcck-step; }
+.com-joomcck .jcck-form .jcck-steps li::before { @apply jcck:grid jcck:size-7 jcck:shrink-0 jcck:place-items-center jcck:rounded-full jcck:border-2 jcck:border-solid jcck:text-sm; content: counter(jcck-step); border-color: var(--jcck-field-border); }
+.com-joomcck .jcck-form .jcck-steps .jcck-steps-done::before { content: "\2713"; content: "\2713" / ""; border-color: var(--jcck-accent); color: var(--jcck-accent); }
+.com-joomcck .jcck-form .jcck-steps [aria-current]::before { color: var(--jcck-accent-text); background: var(--jcck-accent); border-color: var(--jcck-accent); }
+.com-joomcck .jcck-form .jcck-steps [aria-current] { color: inherit; font-weight: var(--jcck-label-weight); }
+.com-joomcck .jcck-form .jcck-steps button { @apply jcck:min-h-9 jcck:cursor-pointer jcck:border-0 jcck:bg-transparent jcck:p-0; color: inherit; font: inherit; }
+.com-joomcck .jcck-form .jcck-steps button:hover { text-decoration: underline; }
+.com-joomcck .jcck-form .jcck-steps-place { @apply jcck:ms-2 jcck:text-sm jcck:font-normal; color: var(--jcck-muted); }
+.com-joomcck .jcck-form .jcck-form-title:focus { outline: none; }
 .com-joomcck .jcck-form .jcck-input { gap: 0.375rem; min-width: 0; }
 @container jcck-form (width > 36rem) {
   /* Beside each other, the label stands on the first line of the answer. A large box and a switch have no such line. */
@@ -102,6 +137,7 @@
   .com-joomcck .jcck-switch { appearance: auto; }
   .com-joomcck .jcck-switch::before { content: none; }
   .com-joomcck .jcck-choices-buttons .jcck-choice:has(:checked) { color: SelectedItemText; background: SelectedItem; border-color: SelectedItem; forced-color-adjust: none; }
+  .com-joomcck .jcck-form .jcck-steps [aria-current]::before { color: SelectedItemText; background: SelectedItem; forced-color-adjust: none; }
   .com-joomcck .jcck-options [data-active] { background: SelectedItem; color: SelectedItemText; forced-color-adjust: none; }
 }
 
@@ -127,3 +163,6 @@
 .com-joomcck .jcck-file-name { @apply jcck:m-0; overflow-wrap: anywhere; }
 .com-joomcck .jcck-file-failed { border-color: var(--jcck-danger); }
 @media (max-width: 30rem) { .com-joomcck .jcck-file { flex-wrap: wrap; } .com-joomcck .jcck-file-texts { min-width: 60%; } }
+
+/* In the preview of the form builder: the part that is open there. */
+.com-joomcck .jcck-form .jcck-preview-picked { outline: 2px dashed var(--jcck-focus); outline-offset: 0.375rem; }

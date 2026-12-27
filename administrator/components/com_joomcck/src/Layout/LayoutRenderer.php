@@ -15,6 +15,7 @@ use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Layout\FileLayout;
+use Joomla\Database\DatabaseInterface;
 
 \defined('_JEXEC') or die;
 
@@ -106,13 +107,18 @@ final class LayoutRenderer
         return $styles;
     }
 
-    /** @return string[] Where own scripts of forms can lie; those of an App package are below the media folder */
+    /**
+     * Where own scripts of forms can lie; those of an App package are below the media folder. In the backend, where the
+     * form builder shows them, the standard template of the website counts.
+     *
+     * @return string[]
+     */
     public function scriptFolders(?AppDefinition $app): array
     {
         $package = $app ? $this->packages->get($app->package) : null;
 
         return array_values(array_filter(
-            [...$this->templateFolders($app), ...($package ? [JPATH_ROOT . '/media/plg_joomcckapps_' . $package->name() . '/layouts'] : [])],
+            [...$this->templateFolders($app, true), ...($package ? [JPATH_ROOT . '/media/plg_joomcckapps_' . $package->name() . '/layouts'] : [])],
             'is_dir'
         ));
     }
@@ -159,21 +165,35 @@ final class LayoutRenderer
     }
 
     /** @return string[] The folder of the App in the template of this page, and the one for all Apps */
-    private function templateFolders(?AppDefinition $app): array
+    private function templateFolders(?AppDefinition $app, bool $alsoInBackend = false): array
     {
-        $cms   = Factory::getApplication();
-        $alias = $this->folderName($app);
+        $cms = Factory::getApplication();
 
-        if (!$cms->isClient('site')) {
+        if (!$cms->isClient('site') && !$alsoInBackend) {
             return [];
         }
 
-        $template = $cms->getTemplate(true);
-        $names    = array_filter([$template->template, $template->parent ?? '']);
+        $alias    = $this->folderName($app);
+        $template = $cms->isClient('site') ? $cms->getTemplate(true) : self::standardTemplate();
+        $names    = array_filter([$template->template ?? '', $template->parent ?? '']);
+        $folder   = JPATH_ROOT . '/templates/';
 
         return [
-            ...array_map(static fn (string $name) => JPATH_THEMES . '/' . $name . '/html/com_joomcck/apps/' . $alias, $alias !== '' ? $names : []),
-            ...array_map(static fn (string $name) => JPATH_THEMES . '/' . $name . '/html/com_joomcck/layouts', $names),
+            ...array_map(static fn (string $name) => $folder . $name . '/html/com_joomcck/apps/' . $alias, $alias !== '' ? $names : []),
+            ...array_map(static fn (string $name) => $folder . $name . '/html/com_joomcck/layouts', $names),
         ];
+    }
+
+    /** The template the website uses when a page has no other one. */
+    private static function standardTemplate(): ?object
+    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+
+        return $db->setQuery(
+            $db->createQuery()
+                ->select($db->quoteName(['template', 'parent']))
+                ->from($db->quoteName('#__template_styles'))
+                ->where([$db->quoteName('client_id') . ' = 0', $db->quoteName('home') . ' = ' . $db->quote('1')])
+        )->loadObject();
     }
 }

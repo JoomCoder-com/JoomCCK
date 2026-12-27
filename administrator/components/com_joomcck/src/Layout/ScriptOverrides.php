@@ -8,6 +8,9 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Layout;
 
+use JoomCoder\Component\Joomcck\Administrator\Form\BlockKind;
+use JoomCoder\Component\Joomcck\Administrator\Form\BlockKinds;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 
@@ -19,11 +22,14 @@ use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
  */
 final class ScriptOverrides
 {
-    /** The parts around the inputs. */
-    private const PARTS = ['field', 'box', 'row', 'text', 'buttons', 'summary'];
+    /** The parts of a form that are there without anybody putting them there. */
+    private const PARTS = ['field', 'buttons', 'summary'];
 
-    public function __construct(private readonly LayoutRenderer $layouts, private readonly ThemeRegistry $themes)
-    {
+    public function __construct(
+        private readonly LayoutRenderer $layouts,
+        private readonly ThemeRegistry $themes,
+        private readonly BlockKinds $blocks
+    ) {
     }
 
     /**
@@ -43,13 +49,27 @@ final class ScriptOverrides
     /** @return array<string, string> Name of the part => address of its script */
     public function parts(?AppDefinition $app): array
     {
-        $found = [];
+        $modules = array_map(static fn (BlockKind $kind) => $kind->module, $this->blocks->all());
+        $found   = [];
 
-        foreach (self::PARTS as $part) {
-            $found[$part] = $this->find($app, ['form/parts/' . $part . '.js'], 'parts/' . $part . '.js');
+        foreach (array_fill_keys(self::PARTS, '') + $modules as $part => $module) {
+            $found[$part] = $this->find($app, ['form/parts/' . $part . '.js'], 'parts/' . $part . '.js') ?: self::inMedia($module);
         }
 
         return array_filter($found, 'strlen');
+    }
+
+    /** The script an input brings itself, or ''. */
+    public static function module(Input $input): string
+    {
+        return self::inMedia($input->moduleFile());
+    }
+
+    private static function inMedia(string $module): string
+    {
+        $file = JPATH_ROOT . '/media/' . $module;
+
+        return $module === '' ? '' : ThemeRegistry::url($file, is_file($file));
     }
 
     /** @param string[] $files The first of them that exists in a folder counts */

@@ -1,10 +1,13 @@
-import { computed, inject, onScopeDispose, reactive, ref, type InjectionKey } from 'vue';
+import { computed, inject, onScopeDispose, reactive, ref, shallowRef, type InjectionKey } from 'vue';
 import { met } from './conditions';
 import { isEmpty, wrongIn } from './rules';
 import type { BlockSchema, Condition, Errors, FormSettings, InputSchema } from './types';
 
 /** Asked before the form is sent. It can write the last value, add something to send, or say why it has to wait. */
 export type BeforeSend = (extra: URLSearchParams) => string | void | Promise<string | void>;
+
+/** Where people are in a form with steps. */
+export interface Steps { back: (() => void) | null; next: (() => void) | null; isFree: boolean }
 
 const isNumber = (key: string): boolean => /^\d+$/.test(key);
 
@@ -18,6 +21,8 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
   const isRefused = ref(false);
   const waiting = ref(0);
   const before = new Map<string, BeforeSend>();
+  const openers = new Set<(path: string) => void>();
+  const steps = shallowRef<Steps | null>(null);
   const conditions: Record<string, Condition[]> = {};
 
   const collect = (list: BlockSchema[], around: Condition[]): void => {
@@ -89,6 +94,9 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
     for (const key of Object.keys(errors)) if (key === path || key.startsWith(`${path}.`)) delete errors[key];
   }
 
+  /** The question a message or an answer belongs to: "people" for "people.0.name". */
+  const questionOf = (path: string): string => (path in inputs ? path : (Object.keys(inputs).find((known) => path.startsWith(`${known}.`)) ?? path));
+
   /** Checks one answer the way the server will. Returns whether it is fine. */
   function check(path: string, input: InputSchema): boolean {
     const value = get(path);
@@ -121,15 +129,25 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
 
   function checkAll(): boolean {
     for (const key of Object.keys(errors)) delete errors[key];
-    for (const [path, input] of Object.entries(inputs)) if (shown.value[path]) check(path, input);
-    return Object.keys(errors).length === 0;
+    return checkThese(Object.keys(inputs));
+  }
+
+  /** Checks some of the questions, such as those of one step. */
+  function checkThese(paths: string[]): boolean {
+    return paths.filter((path) => shown.value[path]).map((path) => check(path, inputs[path])).every(Boolean);
   }
 
   return {
-    settings, element, inputs, blocks, values, errors, message, isBusy, isRefused, waiting, shown, general,
-    get, set, isAsked, isMet, isRequired, text, clear, check, checkAll, dropEmptyRows,
+    settings, element, inputs, blocks, values, errors, message, isBusy, isRefused, waiting, shown, general, steps,
+    get, set, isAsked, isMet, isRequired, text, clear, check, checkAll, checkThese, dropEmptyRows, questionOf,
     id: (path: string): string => `${settings.prefix ?? 'jcck'}-${path.replaceAll('.', '-')}`,
     heading: `h${settings.heading ?? 2}`,
+    /** For a part that hides some of the questions, such as tabs: run when one of them has to be seen. */
+    onReveal: (open: (path: string) => void): void => {
+      openers.add(open);
+      onScopeDispose(() => openers.delete(open));
+    },
+    reveal: (path: string): void => { for (const open of openers) open(questionOf(path)); },
     beforeSend: (path: string, ask: BeforeSend): void => {
       before.set(path, ask);
       onScopeDispose(() => { if (before.get(path) === ask) before.delete(path); });

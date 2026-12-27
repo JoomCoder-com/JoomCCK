@@ -135,7 +135,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F13 | Packs: copy Apps to another site | Merge | Free | part | App export and App packages. Both work today. Records in the export are planned. |
 | F14 | Own layouts for one App, in its own folder | Keep | Free | done | Overrides per App, for all Apps, and in App packages. |
 | F209 | New App from a premade one, with a preview and a few questions | New | Free | part | One click works today. |
-| F210 | Packages with forms, filters, theme, menu items, modules, records and linked Apps | New | Free | part | Types, fields, settings, layouts and own field types work today. |
+| F210 | Packages with forms, filters, theme, menu items, modules, records and linked Apps | New | Free | part | Types, fields, forms, settings, layouts, own field types and own parts of forms work today. |
 | F211 | Packages never change what exists on a site, and show first what they will make | New | Free | planned | |
 | F212 | Update of a package: a list of changes to accept | New | Free | planned | Own changes are never overwritten. |
 | F213 | Copy an App, export it with one button, delete it after a list of what goes | New | Free | part | Export of the settings works today. |
@@ -155,9 +155,9 @@ In these cases the proposal is debatable, or somebody loses something.
 | F18 | Unique titles, length of titles | Keep | Free | planned | Same as in 6. |
 | F19 | Previous and next links | Keep | Free | planned | Same as in 6. |
 | F20 | Field groups with title, text and icon | Keep | Free | planned | Same as in 6. |
-| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | planned | One builder for forms, filters, the card and the page of a record. |
+| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms work today, with boxes, rows, tabs, steps, rules and a preview, see `forms.md`. |
 | F22 | Calculated fields | New | Paid | planned | |
-| F191 | Several forms for one type | New | Free | planned | For new or existing records, an App, a user group, or an own link. |
+| F191 | Several forms for one type | New | Free | done | For new or existing records, an App, a user group, an own link or a menu item. |
 | F192 | Themes for everything JoomCCK shows, light and dark | New | Free | part | Four are included, for the whole site or one App. An own theme is a folder that can be based on another one, see `forms.md`. The editor with a preview is planned. |
 | F219 | Own input for one field, one kind of field, or all of them, as one script | New | Free | done | In the site template, a theme or an App package, without a build tool. See `forms.md`. |
 

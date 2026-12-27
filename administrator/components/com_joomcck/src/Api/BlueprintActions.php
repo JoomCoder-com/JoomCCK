@@ -103,6 +103,7 @@ final class BlueprintActions extends Actions
                     'access_edit' => $field->accessEdit,
                     'params'      => $field->params->toArray(),
                 ]), $this->exportable($typeId)),
+                'forms'       => (new FormActions($this->container))->export($type, $app->id),
             ];
         }
 
@@ -279,6 +280,14 @@ final class BlueprintActions extends Actions
                 'type'   => $field['type'],
                 'values' => $values,
             ], $user);
+        }
+
+        foreach (array_filter((array) ($type['forms'] ?? []), 'is_array') as $form) {
+            $strange = (new FormActions($this->container))->import($typeId, $form, $user);
+
+            if ($strange !== null) {
+                $this->notes[] = Text::sprintf('COM_JOOMCCK_IMPORT_UNKNOWN_GROUP', $strange, \is_string($form['title'] ?? null) ? $form['title'] : '');
+            }
         }
 
         return $typeId;

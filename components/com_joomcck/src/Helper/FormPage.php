@@ -17,6 +17,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\MediaPicker;
 use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
+use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
@@ -42,7 +43,7 @@ final class FormPage
     private array $scripts = [];
 
     /**
-     * @param array<string, int> $send   Sent along, to say what the form is about
+     * @param array<string, int|string> $send Sent along, to say what the form is about
      * @param string             $cancel Where people go who do not want to save
      */
     public function __construct(
@@ -55,7 +56,7 @@ final class FormPage
         private readonly string $cancel
     ) {
         foreach ($form->inputs as $path => $input) {
-            $this->scripts[$path] = $component->scripts()->input($app, $input->is) ?: $this->media($input->moduleFile());
+            $this->scripts[$path] = $component->scripts()->input($app, $input->is) ?: ScriptOverrides::module($input);
 
             $this->drawn[$path] = match ($input->is) {
                 'editor'  => $this->editor($input, $path),
@@ -66,10 +67,14 @@ final class FormPage
         }
     }
 
-    /** The form of a record knows more: what each upload is, and which tags there are. */
-    public static function ofRecord(JoomcckComponent $component, User $user, AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, string $cancel): self
+    /**
+     * The form of a record knows more: what each upload is, and which tags there are.
+     *
+     * @param string $wanted The alias of the form a link asked for, or ''
+     */
+    public static function ofRecord(JoomcckComponent $component, User $user, AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, string $cancel, string $wanted = ''): self
     {
-        $send = ['app_id' => $app->id, 'type_id' => $type->id, 'id' => $record->id ?? 0];
+        $send = ['app_id' => $app->id, 'type_id' => $type->id, 'id' => $record->id ?? 0] + array_filter(['form' => $wanted]);
         $page = new self($component, $user, $app, $form, 'record.save', $send, $cancel);
 
         foreach ($component->recordForms()->editableFields($type, $user, $record === null) as $field) {
@@ -77,7 +82,7 @@ final class FormPage
             $input = $form->input($path);
 
             if ($input !== null) {
-                $page->scripts[$path] = $component->scripts()->input($app, $input->is, $field->name, $field->fieldType) ?: $page->media($input->moduleFile());
+                $page->scripts[$path] = $component->scripts()->input($app, $input->is, $field->name, $field->fieldType) ?: ScriptOverrides::module($input);
                 $input->is === 'files' && $page->addFiles($input, $field, $record);
             }
         }
@@ -164,11 +169,6 @@ final class FormPage
             'com_joomcck',
             (int) $this->user->id
         );
-    }
-
-    private function media(string $file): string
-    {
-        return $file === '' ? '' : Uri::root(true) . '/media/' . $file . (is_file(JPATH_ROOT . '/media/' . $file) ? '?' . filemtime(JPATH_ROOT . '/media/' . $file) : '');
     }
 
     private function url(string $task): string

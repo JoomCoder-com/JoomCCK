@@ -381,6 +381,28 @@ final class Input implements \JsonSerializable
         return $this->isMultiple || $this->is === 'rows' || $this->filter === 'files';
     }
 
+    public function labelText(): string
+    {
+        return $this->label;
+    }
+
+    public function helpText(): string
+    {
+        return $this->help;
+    }
+
+    /** Whatever else is answered. */
+    public function isAlwaysRequired(): bool
+    {
+        return $this->required === true;
+    }
+
+    /** What can be chosen, or null when it is no choice. */
+    public function choices(): ?array
+    {
+        return $this->options;
+    }
+
     public function moduleFile(): string
     {
         return $this->module;

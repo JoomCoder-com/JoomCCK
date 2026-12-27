@@ -65,6 +65,23 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_fields` (
   KEY `idx_joomcck_fields_order` (`type_id`, `state`, `ordering`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `#__joomcck_forms` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `type_id` int unsigned NOT NULL,
+  `title` varchar(255) NOT NULL DEFAULT '',
+  `alias` varchar(64) NOT NULL DEFAULT '',
+  `state` tinyint NOT NULL DEFAULT 1,
+  `ordering` int NOT NULL DEFAULT 0,
+  `layout` mediumtext,
+  `params` mediumtext,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  `modified` datetime NOT NULL,
+  `modified_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_forms_alias` (`type_id`, `alias`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `#__joomcck_categories` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `app_id` int unsigned NOT NULL,

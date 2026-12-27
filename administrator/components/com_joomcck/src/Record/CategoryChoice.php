@@ -80,14 +80,15 @@ final class CategoryChoice
      * The categories a record will have, the main one first. What the person cannot see or did not get to choose
      * stays as it is.
      *
-     * @param mixed $input What came from the form
+     * @param mixed $input    What came from the form
+     * @param bool  $isInForm Does the form they used have the question?
      *
      * @return int[]
      */
-    public function check(AppDefinition $app, TypeDefinition $type, ?Record $record, mixed $input, User $user): array
+    public function check(AppDefinition $app, TypeDefinition $type, ?Record $record, mixed $input, User $user, bool $isInForm = true): array
     {
         $stored = $record !== null ? $this->stored($record->id) : [];
-        $asked  = $this->isAsked($app, $type, $user);
+        $asked  = $isInForm && $this->isAsked($app, $type, $user);
         $open   = $this->open($app, $type, $user);
         $seen   = $record?->categoryIds ?? [];
         $wanted = array_map('intval', array_filter((array) $input, 'is_scalar'));

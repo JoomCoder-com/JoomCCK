@@ -53,7 +53,7 @@ class HtmlView extends BaseHtmlView
             'app'    => $app,
             'type'   => $type,
             'record' => $record,
-            'page'   => FormPage::ofRecord($component, $user, $app, $type, $record, $this->getModel()->getForm(), $this->ui->url($record)),
+            'page'   => FormPage::ofRecord($component, $user, $app, $type, $record, $this->getModel()->getForm(), $this->ui->url($record), $this->getModel()->getWanted()),
         ];
 
         $document = $this->getDocument();

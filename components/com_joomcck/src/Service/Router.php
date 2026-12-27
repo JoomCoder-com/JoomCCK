@@ -34,6 +34,7 @@ class Router extends RouterView
         $this->registerView((new RouterViewConfiguration('record'))->setKey('id')->setParent($records, 'app_id'));
         $this->registerView(new RouterViewConfiguration('form'));
         $this->registerView(new RouterViewConfiguration('manage'));
+        $this->registerView(new RouterViewConfiguration('preview'));
 
         parent::__construct($app, $menu);
 

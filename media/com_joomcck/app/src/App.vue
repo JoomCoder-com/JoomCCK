@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
+import LeaveDialog from './components/LeaveDialog.vue';
 import { canBuild, canManageTags, canModerate, t, upgradeState } from './lib/api';
 
 const route = useRoute();
@@ -23,5 +24,6 @@ const on = 'jcck:bg-slate-900! jcck:text-white! jcck:dark:bg-slate-100! jcck:dar
     <RouterView v-slot="{ Component, route: shown }">
       <component :is="Component" :key="shown.path" />
     </RouterView>
+    <LeaveDialog />
   </div>
 </template>

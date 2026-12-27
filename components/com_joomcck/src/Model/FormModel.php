@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\FormDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
@@ -65,6 +66,21 @@ class FormModel extends BaseDatabaseModel
         return [$app, $type, $record];
     }
 
+    /** The form this person gets. A link or a menu item can ask for another one. */
+    public function getDefinition(): FormDefinition
+    {
+        $cms                   = Factory::getApplication();
+        [$app, $type, $record] = $this->getSubject();
+
+        return $cms->bootComponent('com_joomcck')->formChoice()->of($app, $type, $record === null, $cms->getIdentity(), $this->getWanted());
+    }
+
+    /** @return string The alias of a form somebody asked for, or '' */
+    public function getWanted(): string
+    {
+        return Factory::getApplication()->getInput()->getCmd('form', '');
+    }
+
     public function getForm(): Form
     {
         $cms                   = Factory::getApplication();
@@ -73,6 +89,7 @@ class FormModel extends BaseDatabaseModel
         return $cms->bootComponent('com_joomcck')->recordForms()->build(
             $app,
             $type,
+            $this->getDefinition(),
             $record,
             $cms->getIdentity(),
             $cms->getInput()->getInt('category_id', 0)

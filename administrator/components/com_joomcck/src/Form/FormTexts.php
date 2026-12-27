@@ -18,6 +18,7 @@ final class FormTexts
     private const TEXTS = [
         'add'      => 'COM_JOOMCCK_FORM_ADD',
         'alt'      => 'COM_JOOMCCK_FORM_ALT',
+        'back'     => 'COM_JOOMCCK_FORM_BACK',
         'busy'     => 'COM_JOOMCCK_FORM_BUSY',
         'cancel'   => 'JCANCEL',
         'choose'   => 'COM_JOOMCCK_FORM_CHOOSE',
@@ -31,13 +32,17 @@ final class FormTexts
         'found'    => 'COM_JOOMCCK_FORM_FOUND',
         'letters'  => 'COM_JOOMCCK_FORM_LETTERS',
         'new'      => 'COM_JOOMCCK_FORM_NEW',
+        'next'     => 'COM_JOOMCCK_FORM_NEXT',
         'none'     => 'COM_JOOMCCK_FORM_NONE',
+        'parts'    => 'COM_JOOMCCK_FORM_PARTS',
         'remove'   => 'COM_JOOMCCK_FORM_REMOVE',
         'required' => 'COM_JOOMCCK_FORM_REQUIRED',
         'save'     => 'JSAVE',
         'search'   => 'COM_JOOMCCK_FORM_SEARCH',
+        'step'     => 'COM_JOOMCCK_FORM_STEP',
         'up'       => 'COM_JOOMCCK_FORM_UP',
         'wrong'    => 'COM_JOOMCCK_FORM_WRONG',
+        'wrongIn'  => 'COM_JOOMCCK_FORM_WRONG_IN',
     ];
 
     private const FILE_TEXTS = [

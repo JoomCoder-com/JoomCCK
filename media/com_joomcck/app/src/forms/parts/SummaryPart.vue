@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { focusOn } from '../send';
 import { useForm } from '../state';
 
 defineProps<{ general: string[] }>();
@@ -10,10 +11,6 @@ const wrong = computed(() => Object.entries(form.inputs).flatMap(([name, input])
   .filter((path) => path === name || path.startsWith(`${name}.`))
   .map((path) => ({ path, label: [input.label ?? name, input.inputs?.[path.split('.').pop()!]?.label].filter(Boolean).join(': ') })))));
 
-function go(path: string): void {
-  const field = form.element.querySelector(`[data-jcck-path="${CSS.escape(path)}"]`);
-  field?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea, button, iframe')?.focus();
-}
 </script>
 
 <template>
@@ -21,7 +18,7 @@ function go(path: string): void {
     <p v-for="text in general" :key="text">{{ text }}</p>
     <template v-if="wrong.length">
       <p>{{ form.text('wrong') }}</p>
-      <ul><li v-for="{ path, label } in wrong" :key="path"><a :href="`#${form.id(path)}`" @click.prevent="go(path)">{{ label }}</a></li></ul>
+      <ul><li v-for="{ path, label } in wrong" :key="path"><a :href="`#${form.id(path)}`" @click.prevent="focusOn(form, path)">{{ label }}</a></li></ul>
     </template>
   </div>
 </template>

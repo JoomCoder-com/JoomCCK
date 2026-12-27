@@ -10,6 +10,8 @@ namespace JoomCoder\Component\Joomcck\Administrator\Packages;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\RegisterFieldsEvent;
+use JoomCoder\Component\Joomcck\Administrator\Form\BlockKind;
+use JoomCoder\Component\Joomcck\Administrator\Form\RegisterBlocksEvent;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
@@ -37,6 +39,7 @@ class AppPackage extends CMSPlugin implements SubscriberInterface
         return [
             RegisterPackagesEvent::NAME => 'onRegisterPackage',
             RegisterFieldsEvent::NAME   => 'onRegisterFields',
+            RegisterBlocksEvent::NAME   => 'onRegisterBlocks',
         ];
     }
 
@@ -73,6 +76,12 @@ class AppPackage extends CMSPlugin implements SubscriberInterface
         return json_decode((string) file_get_contents($this->folder() . '/app.json'), true, 32, JSON_THROW_ON_ERROR);
     }
 
+    /** @return BlockKind[] Own parts for the form builder, for every App. Their names start with the one of the package. */
+    public function blocks(): array
+    {
+        return [];
+    }
+
     final public function layoutFolder(): string
     {
         return $this->folder() . '/layouts';
@@ -93,6 +102,11 @@ class AppPackage extends CMSPlugin implements SubscriberInterface
                 $event->add(new $class($this->name() . '_' . $name, $this->layoutFolder()));
             }
         }
+    }
+
+    final public function onRegisterBlocks(RegisterBlocksEvent $event): void
+    {
+        array_map($event->add(...), $this->blocks());
     }
 
     private function folder(): string

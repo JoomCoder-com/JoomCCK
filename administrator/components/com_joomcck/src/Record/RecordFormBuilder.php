@@ -11,12 +11,13 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
-use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormLayout;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\FormDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -33,51 +34,97 @@ final class RecordFormBuilder
         private readonly FieldRegistry $registry,
         private readonly Policy $policy,
         private readonly CategoryChoice $categories,
-        private readonly TagChoice $tags
+        private readonly TagChoice $tags,
+        private readonly FormLayout $layout
     ) {
     }
 
-    /** @param int $categoryId The category a new record was started from */
-    public function build(AppDefinition $app, TypeDefinition $type, ?Record $record, User $user, int $categoryId = 0): Form
+    /**
+     * @param FormDefinition $form       Which form of the type; see FormChoice
+     * @param int            $categoryId The category a new record was started from
+     */
+    public function build(AppDefinition $app, TypeDefinition $type, FormDefinition $form, ?Record $record, User $user, int $categoryId = 0): Form
     {
         $values = ['title' => $record->title ?? '', 'version' => (string) ($record->version ?? '')];
-        $main   = [Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255)];
-        $blocks = [Input::hidden('version')];
+        $inputs = ['title' => $this->titleInput()];
 
         if (($categories = $this->categoryInput($app, $type, $record, $user, $categoryId)) !== null) {
-            [$input, $values['categories']] = $categories;
-            $main[]                         = $input;
+            [$inputs['categories'], $values['categories']] = $categories;
         }
 
         foreach ($this->editableFields($type, $user, $record === null) as $field) {
-            $plugin                          = $this->registry->get($field->fieldType);
-            $main[]                          = $this->fieldInput($field);
-            $values['fields'][$field->name] = $plugin->toForm($record?->value($field->name) ?? [], $field);
+            $inputs['fields.' . $field->name] = $this->fieldInput($field);
+            $values['fields'][$field->name]   = $this->registry->get($field->fieldType)->toForm($record?->value($field->name) ?? [], $field);
         }
 
         if ($this->policy->can($user, Ability::TagRecord, $app, $type, $record)) {
-            $most           = $this->tags->most($type);
+            $inputs['tags'] = $this->tagInput($type);
             $values['tags'] = array_map(static fn (Tag $tag) => $tag->title, $record->tags ?? []);
-            $main[]         = Input::words('tags')->label(Text::_('COM_JOOMCCK_TAGS'))->with('most', $most)
-                ->help($most > 0 ? Text::plural('COM_JOOMCCK_TAGS_MAX', $most) : '');
         }
-
-        $blocks[] = Block::box('', ...$main);
 
         if ($this->policy->can($user, Ability::ChangeState, $app)) {
-            $values += [
-                'state'    => (string) ($record->state ?? 1),
-                'featured' => (string) (int) ($record->featured ?? false),
-                'access'   => (string) ($record->access ?? $type->params->get('default_access', 1)),
-            ];
-            $blocks[] = $this->publishing($record, $user);
+            $inputs += $this->publishing($record, $user);
+            $values += self::published($type, $record);
         }
+
+        $blocks = $this->layout->draw($form, $inputs, fn (string $path) => $this->stored($path, $type, $record, $values), $record === null);
+
+        // The category a new record was started from counts, also in a form that does not ask for it.
+        if ($record === null && !empty($values['categories']) && (new Form(...$blocks))->input('categories') === null) {
+            $blocks[]             = Input::hidden('categories');
+            $values['categories'] = ((array) $values['categories'])[0];
+        }
+
+        $blocks[] = Input::hidden('version');
 
         if ($record === null && $user->guest && SpamCheck::isOn()) {
             $blocks[] = Input::make('captcha', 'captcha')->label(Text::_('JGLOBAL_CAPTCHA'));
         }
 
         return (new Form(...$blocks))->fill($values);
+    }
+
+    /**
+     * All questions a type has, whoever may answer them: for the people who build its forms.
+     *
+     * @return array<string, Input> In the usual order
+     */
+    public function questions(?AppDefinition $app, TypeDefinition $type): array
+    {
+        $inputs = ['title' => $this->titleInput()];
+        $tree   = $app !== null && (int) $type->params->get('category_access', 1) !== 0 ? $this->structure->categories($app->id) : null;
+
+        if ($tree !== null && !$tree->isEmpty()) {
+            $options = [];
+
+            foreach ($tree->all() as $id => $category) {
+                $options[] = ['value' => (string) $id, 'text' => $category->title, 'level' => $tree->level($id)];
+            }
+
+            $inputs['categories'] = $this->categoryChoice($type, $this->categories->most($type) !== 1)->options($options, true)->required($this->categories->isRequired($type));
+        }
+
+        foreach ($this->structure->fieldsOf($type->id) as $field) {
+            if ($field->state === 1 && $this->registry->get($field->fieldType) !== null) {
+                $inputs['fields.' . $field->name] = $this->fieldInput($field);
+            }
+        }
+
+        if ((int) $type->params->get('tags_access', 0) !== 0) {
+            $inputs['tags'] = $this->tagInput($type);
+        }
+
+        return $inputs + $this->publishing(null, null);
+    }
+
+    /** @return array<string, string> The answers about publishing, for a new record those it starts with */
+    public static function published(TypeDefinition $type, ?Record $record = null): array
+    {
+        return [
+            'state'    => (string) ($record->state ?? 1),
+            'featured' => (string) (int) ($record->featured ?? false),
+            'access'   => (string) ($record->access ?? $type->params->get('default_access', 1)),
+        ];
     }
 
     public function fieldInput(FieldDefinition $field): Input
@@ -99,22 +146,66 @@ final class RecordFormBuilder
         ));
     }
 
-    private function publishing(?Record $record, User $user): Block
+    private function titleInput(): Input
+    {
+        return Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255);
+    }
+
+    private function tagInput(TypeDefinition $type): Input
+    {
+        $most = $this->tags->most($type);
+
+        return Input::words('tags')->label(Text::_('COM_JOOMCCK_TAGS'))->with('most', $most)
+            ->help($most > 0 ? Text::plural('COM_JOOMCCK_TAGS_MAX', $most) : '');
+    }
+
+    /**
+     * @param User|null $user Whose view levels are offered, or null for all of them
+     *
+     * @return array<string, Input>
+     */
+    private function publishing(?Record $record, ?User $user): array
     {
         $states = ['1' => Text::_('JPUBLISHED'), '0' => Text::_('JUNPUBLISHED'), '2' => Text::_('JARCHIVED')]
             + ($record?->state === -2 ? ['-2' => Text::_('JTRASHED')] : []);
         // You can only give a view level you have yourself.
         $levels = array_filter(
             HTMLHelper::_('access.assetgroups'),
-            fn (object $level) => $this->policy->inLevel($user, (int) $level->value) || (int) $level->value === $record?->access
+            fn (object $level) => $user === null || $this->policy->inLevel($user, (int) $level->value) || (int) $level->value === $record?->access
         );
 
-        return Block::box(Text::_('COM_JOOMCCK_FORM_PUBLISHING'), Block::row(
-            Input::choice('state')->label(Text::_('JSTATUS'))->look('select')->required()->options($states),
-            Input::choice('access')->label(Text::_('JFIELD_ACCESS_LABEL'))->look('select')->required()
+        return [
+            'state'    => Input::choice('state')->label(Text::_('JSTATUS'))->look('select')->required()->options($states),
+            'access'   => Input::choice('access')->label(Text::_('JFIELD_ACCESS_LABEL'))->look('select')->required()
                 ->options(array_column($levels, 'text', 'value')),
-            Input::yesNo('featured')->label(Text::_('JFEATURED'))->required()
-        ));
+            'featured' => Input::yesNo('featured')->label(Text::_('JFEATURED'))->required(),
+        ];
+    }
+
+    /**
+     * The answer to a question this person is not asked, for conditions about it.
+     *
+     * @param array<string, mixed> $values What the form starts with
+     */
+    private function stored(string $path, TypeDefinition $type, ?Record $record, array $values): mixed
+    {
+        if (!str_starts_with($path, 'fields.')) {
+            return $values[$path] ?? match ($path) {
+                'categories' => array_map('strval', $record->categoryIds ?? []),
+                'tags'       => array_map(static fn (Tag $tag) => $tag->title, $record->tags ?? []),
+                'state', 'access' => (string) ($record->$path ?? ''),
+                'featured'   => (string) (int) ($record->featured ?? false),
+                default      => null,
+            };
+        }
+
+        foreach ($this->structure->fieldsOf($type->id) as $field) {
+            if ('fields.' . $field->name === $path) {
+                return $this->registry->get($field->fieldType)?->toForm($record?->value($field->name) ?? [], $field);
+            }
+        }
+
+        return null;
     }
 
     /** @return array{Input, string|string[]}|null The input, and what is chosen at the start */
@@ -152,16 +243,23 @@ final class RecordFormBuilder
             }
         }
 
-        $input = Input::choice('categories')
-            ->label(Text::_($many ? 'COM_JOOMCCK_CATEGORIES' : 'JCATEGORY'))
-            ->help($many && $most > 0 ? Text::plural('COM_JOOMCCK_CATEGORIES_MAX', $most) : '')
-            ->look($many ? 'search' : 'select')
-            ->multiple($many)
-            ->with('most', $most)
+        $input = $this->categoryChoice($type, $many)
             ->required($open !== [] && $this->categories->isRequired($type))
             // CategoryChoice knows which of them this person can take.
             ->options($options, true);
 
         return [$input, $many ? array_map('strval', $chosen) : (string) ($chosen[0] ?? '')];
+    }
+
+    private function categoryChoice(TypeDefinition $type, bool $many): Input
+    {
+        $most = $this->categories->most($type);
+
+        return Input::choice('categories')
+            ->label(Text::_($many ? 'COM_JOOMCCK_CATEGORIES' : 'JCATEGORY'))
+            ->help($many && $most > 0 ? Text::plural('COM_JOOMCCK_CATEGORIES_MAX', $most) : '')
+            ->look($many ? 'search' : 'select')
+            ->multiple($many)
+            ->with('most', $most);
     }
 }

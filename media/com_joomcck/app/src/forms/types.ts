@@ -27,7 +27,12 @@ export interface BlockSchema {
   props?: Record<string, unknown>;
   when?: Condition;
   blocks?: BlockSchema[];
+  /** Which one it is in the form builder. */
+  key?: string;
 }
+
+/** One of the tabs or steps, for the part that draws them. Its content is in the slot "page-0", "page-1" and so on. */
+export interface FormPage { title: string; isShown: boolean; paths: string[] }
 
 export interface FormSchema {
   blocks: BlockSchema[];

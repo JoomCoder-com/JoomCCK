@@ -21,6 +21,7 @@ use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
+use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
@@ -138,6 +139,12 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function recordForms(): RecordFormBuilder
     {
         return $this->services->get(RecordFormBuilder::class);
+    }
+
+    /** Which form of a content type somebody gets. */
+    public function formChoice(): FormChoice
+    {
+        return $this->services->get(FormChoice::class);
     }
 
     public function layouts(): LayoutRenderer

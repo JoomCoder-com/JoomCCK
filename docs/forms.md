@@ -3,15 +3,63 @@
 JoomCCK 7 has its own forms. PHP says what is asked and what is allowed, Vue draws it in the browser, and both check the
 same rules. The server always has the last word.
 
-This page is for people who build Apps, templates and fields. Nothing here needs a build tool, unless you want one.
+The first part is for everybody who sets up a website. The rest is for people who build Apps, templates and fields, and
+needs no build tool, unless you want one.
 
+- [Arrange a form](#arrange-a-form)
+- [Several forms for one content type](#several-forms-for-one-content-type)
 - [Change the look with a theme](#change-the-look-with-a-theme)
 - [Give the questions another place](#give-the-questions-another-place)
 - [Replace an input with your own](#replace-an-input-with-your-own)
 - [Replace a part around the inputs](#replace-a-part-around-the-inputs)
+- [Make a part for the form builder](#make-a-part-for-the-form-builder)
 - [Describe a form in PHP](#describe-a-form-in-php)
 - [Make a field type](#make-a-field-type)
 - [Good to know](#good-to-know)
+
+## Arrange a form
+
+Every content type has a main form. Open the content type and choose "Main form": on the left are the parts of the form,
+on the right is the form as the website shows it, and you can try it out there. Nothing changes on the website before you
+save.
+
+- **Move a part** with its handle: drag it, or use the arrow keys. The buttons with arrows do the same.
+- **Choose a part** to set it. For a question that is another label, help or example, whether it is required, and when it
+  is shown. A click in the preview chooses it too.
+- **Take a question out** when nobody should be asked for it here. What a record already has stays.
+- **Undo** is Ctrl+Z, and Ctrl+Y does it again.
+
+| Part | What it does |
+|---|---|
+| Box | Holds questions together, with a title if you like |
+| Row | Puts what is in it next to each other, equally wide or not. On a phone it goes below each other |
+| Column | Several questions below each other, as one place in a row |
+| Tabs | People open the one they want. A tab with a mistake is marked |
+| Steps | One after the other. The next one comes when the answers are right. A form has steps once, around everything |
+| Part to open | Closed until people open it |
+| Text, picture, line | Between the questions |
+
+"Only when ..." shows a question or a part when other answers fit: is, is not, is filled in, is empty, is more or less
+than, joined with "and" or "or". A question can be required that way too. The server follows the same rules: it does not
+check or save what was not shown.
+
+A field you add later comes into the main form by itself, at the end or in the last step. When you save, JoomCCK looks
+whether somebody else changed the form in the meantime, so nobody's work is lost.
+
+## Several forms for one content type
+
+"New form" on the page of a content type makes another one, empty or as a copy. In "Name, and who gets it" you choose:
+
+| Used | |
+|---|---|
+| By itself, when it fits | It takes the place of the main form: for new or existing records, for some user groups, in some Apps. When several fit, the first one in the list counts |
+| Only through a link or menu item | People get it with `&form=<alias>` in the address, or from a menu item "Add a record" that has this form chosen |
+
+A form only decides what is asked. Who may add or change records, and who may fill in a field, is decided by the settings
+of the content type and of the field, in every form. A question that is required but not in a form can't stop people from
+saving it; the builder says so.
+
+When you export an App, its forms go along.
 
 ## Change the look with a theme
 
@@ -76,6 +124,8 @@ An App package brings themes in its `media` folder, as `themes/<name>/theme.json
 
 ## Give the questions another place
 
+The form builder is enough for most forms. A layout is for HTML of your own.
+
 Copy `components/com_joomcck/layouts/form/fields.php` to your template and write any HTML around these elements:
 
 ```php
@@ -94,7 +144,7 @@ Copy `components/com_joomcck/layouts/form/fields.php` to your template and write
 | `<jcck-field name="...">` | One question. A field of the content type is `fields.` and its name |
 | `<jcck-errors>` | What is wrong, after a try to save |
 | `<jcck-buttons>` | Save and Cancel |
-| `<jcck-fields>` | All questions that have no other place |
+| `<jcck-fields>` | All questions that have no other place, as they are arranged in the builder |
 
 What you leave out is added at the end, so nothing gets lost.
 
@@ -203,8 +253,14 @@ The label, the box and the buttons are components too:
 |---|---|---|
 | `form/parts/field.js` | Label, help, input and mistakes of one question | `path`, `input` |
 | `form/parts/box.js` | A box with a title | `title`, and the content as `<slot />` |
-| `form/parts/row.js` | Questions next to each other | the content as `<slot />` |
-| `form/parts/text.js` | A text between the questions | `title`, `text` |
+| `form/parts/row.js` | Questions next to each other | `widths` such as `2-1`, and the content as `<slot />` |
+| `form/parts/column.js` | Questions below each other, in a row | the content as `<slot />` |
+| `form/parts/fold.js` | A part that opens | `title`, `open`, `paths`, and the content as `<slot />` |
+| `form/parts/tabs.js` | Tabs | `pages`, and the content of each as `<slot :name="`page-${i}`" />` |
+| `form/parts/steps.js` | Steps | the same, and `free` in a record that exists: then people go where they like |
+| `form/parts/text.js` | A text between the questions | `title`, and `text` or `html` |
+| `form/parts/picture.js` | A picture | `src`, `alt` |
+| `form/parts/line.js` | A line | |
 | `form/parts/buttons.js` | Save and Cancel | `cancel`, the address to go back to |
 | `form/parts/summary.js` | The list of mistakes | `general`, the messages that belong to no question |
 
@@ -234,6 +290,61 @@ export default {
 
 Keep the ids that end in `-label`, `-help` and `-error`: screen readers find the texts with them. Keep `data-jcck-path`
 too: the list of mistakes uses it to jump to a question.
+
+For own tabs and steps, `usePages(props)` from `@joomcck/forms` has the page that is open, `go(page)`, and where the
+mistakes are. It also opens the right page when somebody jumps to a mistake.
+
+## Make a part for the form builder
+
+An App package or a field plugin can bring own parts, and people find them in the builder next to ours. In a package that
+is a class of your own:
+
+```php
+// plugins/joomcckapps/recipes/src/Recipes.php
+namespace Acme\Plugin\JoomcckApps\Recipes;
+
+use JoomCoder\Component\Joomcck\Administrator\Form\{BlockKind, Input};
+use JoomCoder\Component\Joomcck\Administrator\Packages\AppPackage;
+
+\defined('_JEXEC') or die;
+
+final class Recipes extends AppPackage
+{
+    public function blocks(): array
+    {
+        return [
+            new BlockKind('recipes_notice', 'Notice', 'bell', settings: [
+                Input::textarea('text')->label('Text')->required()->max(500),
+                Input::toggle('strong')->label('Important'),
+            ], module: 'plg_joomcckapps_recipes/notice.js'),
+        ];
+    }
+}
+```
+
+Tell `services/provider.php` about the class:
+
+```php
+return new AppPackageProvider('recipes', 'Acme\\Plugin\\JoomcckApps\\Recipes', \Acme\Plugin\JoomcckApps\Recipes\Recipes::class);
+```
+
+The script draws it, on the website and in the preview. It gets what people set:
+
+```js
+// media/plg_joomcckapps_recipes/notice.js
+export default {
+  props: ['text', 'strong'],
+  template: `<p class="jcck-help" role="note"><strong v-if="strong">{{ text }}</strong><template v-else>{{ text }}</template></p>`,
+};
+```
+
+- The name starts with the one of your plugin, so that two plugins never mean different things with one name.
+- `holds: BlockKind::PARTS` makes a part others can be put into, as `<slot />`. With `BlockKind::PAGES` it gets pages, like
+  tabs.
+- `draw: fn (array $props): array => [...]` changes what the script gets, when that is not what people set.
+- When your plugin is switched off, the questions in your part are still asked. They only lose the look.
+
+Any other plugin does the same with the event `onJoomcckRegisterBlocks`: `$event->add(new BlockKind(...))`.
 
 ## Describe a form in PHP
 
@@ -268,6 +379,14 @@ $form = new Form(
 | `level` | A view level of Joomla. `level('access', 0)` offers "nobody" too, and `-1` the author of the record |
 | `media` | The address of a picture from the media manager. `media('photo', true)` asks for a text too, and answers `imagefile` and `alt_text` |
 | `make('stars')` | What your own component answers |
+
+| Block | |
+|---|---|
+| `box('Title', ...)`, `row(...)`, `column(...)` | Hold questions and other blocks |
+| `tabs(Block::page('Title', ...), ...)`, `steps(...)` | Pages |
+| `fold('Title', ...)` | A part that opens |
+| `text('Text', 'Title')`, `picture('images/a.webp', 'What it shows')`, `line()` | Between the questions |
+| `with('widths', '2-1')` | What else the part knows |
 
 | Method | |
 |---|---|

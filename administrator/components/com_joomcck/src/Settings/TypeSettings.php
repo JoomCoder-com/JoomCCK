@@ -14,19 +14,14 @@ use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Language\Text;
-use Joomla\Database\DatabaseInterface;
-use Joomla\Database\ParameterType;
 
 \defined('_JEXEC') or die;
 
 /** What the owner of a content type can set. */
 final class TypeSettings
 {
-    public function __construct(
-        private readonly DatabaseInterface $db,
-        private readonly StructureRepository $structure,
-        private readonly Choices $choices
-    ) {
+    public function __construct(private readonly StructureRepository $structure, private readonly Choices $choices)
+    {
     }
 
     /** @param int $id The type, or 0 for a new one */
@@ -123,14 +118,7 @@ final class TypeSettings
     /** The categories of the Apps that use this type. */
     private function categoriesOf(int $id): array
     {
-        $apps = array_map('intval', $this->db->setQuery(
-            $this->db->createQuery()
-                ->select($this->db->quoteName('app_id'))
-                ->from($this->db->quoteName('#__joomcck_app_types'))
-                ->where($this->db->quoteName('type_id') . ' = :id')
-                ->order($this->db->quoteName('app_id'))
-                ->bind(':id', $id, ParameterType::INTEGER)
-        )->loadColumn() ?: []);
+        $apps    = $this->structure->appsWith($id);
         $options = [];
 
         foreach ($apps as $appId) {

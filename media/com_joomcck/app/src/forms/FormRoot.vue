@@ -30,9 +30,20 @@ const fieldPart = part('field');
 const summaryPart = part('summary');
 const buttonsPart = part('buttons');
 
+let movedAt = -500;
+
 async function send(event: SubmitEvent): Promise<void> {
   event.preventDefault();
   if (form.isBusy.value) return;
+
+  // The second click of a double click on "Next" can hit "Save".
+  if (event.timeStamp - movedAt < 500) return;
+
+  if (form.steps.value?.next && !form.steps.value.isFree) {
+    movedAt = event.timeStamp;
+    form.steps.value.next();
+    return;
+  }
 
   form.isBusy.value = true;
   form.message.value = form.text(form.waiting.value > 0 ? 'fileWait' : 'busy');

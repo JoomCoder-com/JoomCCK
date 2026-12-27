@@ -1,6 +1,7 @@
 // The commands for developers: make a field and an App package, use them, and check custom code.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { categoryApp } from '../lib/categories.mjs';
+import { isDeepStrictEqual as same } from 'node:util';
 import { folderOf, joomla, sql } from '../lib/cli.mjs';
 
 export default async function (w) {
@@ -44,6 +45,37 @@ export default async function (w) {
     const list = await guest.go(`index.php?option=com_joomcck&view=records&app_id=${ids.appId}`);
     check('the list uses the made layout', list.text.includes(`class="${app}-list"`) && list.text.includes(`One ${stamp}`), list.status);
     clean('made layout', list);
+
+    // ---- The own part for forms, as the guide has it
+    const guide = readFileSync(new URL('../../docs/forms.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+    const code = (language, part) => [...guide.matchAll(/```(\w+)\n([\s\S]*?)```/g)].find(([, name, text]) => name === language && text.includes(part))[2].replaceAll('Recipes', name).replaceAll('recipes', app);
+    const provider = `${root}/plugins/joomcckapps/${app}/services/provider.php`;
+    const before = readFileSync(provider, 'utf8');
+    const name = before.match(/(\w+)'\);/)[1];
+    writeFileSync(`${root}/plugins/joomcckapps/${app}/src/${name}.php`, `<?php\n${code('php', 'recipes_notice')}`);
+    mkdirSync(`${root}/media/plg_joomcckapps_${app}`, { recursive: true });
+    writeFileSync(`${root}/media/plg_joomcckapps_${app}/notice.js`, code('js', 'role="note"'));
+    writeFileSync(provider, before.replace(/return new AppPackageProvider.*;/, code('php', 'return new AppPackageProvider').trim()));
+    const input = (path) => ({ is: 'input', path });
+    const notice = (props) => [{ is: `${app}_notice`, key: 'n', props }, { is: 'box', key: 'b', blocks: [input('title')] }];
+    const form = { typeId: ids.typeId, alias: 'main' };
+    const offered = (await call('forms.get', form)).data.kinds.find((kind) => kind.name === `${app}_notice`);
+    check('an own part is in the form builder', offered?.title === 'Notice' && Object.keys(offered.form.inputs).join() === 'text,strong', JSON.stringify(offered));
+    const empty = await call('forms.save', { ...form, layout: { blocks: notice({ strong: '1' }), inputs: {}, unused: [] } });
+    check('its settings are checked', empty.status === 422 && 'n.text' in empty.errors, empty.raw);
+    await call('forms.save', { ...form, layout: { blocks: notice({ text: 'Mind the step', strong: '1' }), inputs: {}, unused: [] } });
+    const formUrl = `index.php?option=com_joomcck&view=form&app_id=${ids.appId}&type_id=${ids.typeId}`;
+    const own = w.formIn(await admin.go(formUrl));
+    const drawer = await guest.go(new URL(own.parts?.[`${app}_notice`] ?? '/none', w.base).href);
+    check('the website draws it with its script', same(own.form.blocks[0], { is: `${app}_notice`, props: { text: 'Mind the step', strong: 1 } }) && drawer.text.includes('role="note"'), JSON.stringify([own.form.blocks[0], own.parts]));
+    // Without the plugin: a form with an own box and own tabs around questions.
+    await sql(site, `UPDATE jc7_joomcck_forms SET layout = REPLACE(REPLACE(layout, '"is":"box"', '"is":"gone_tabs"'), '{"is":"input","path":"title"}', '{"is":"page","props":{"title":"One"},"blocks":[{"is":"input","path":"title"}]}') WHERE type_id = ${ids.typeId}`);
+    writeFileSync(provider, before);
+    const left = w.formIn(await admin.go(formUrl)).form;
+    check('without the plugin the questions stay', left.blocks[0].is === 'column' && left.blocks[0].blocks[0].is === 'box' && left.blocks[0].blocks[0].blocks[0].path === 'title' && 'fields.mine' in left.inputs, JSON.stringify(left.blocks));
+    const opened = (await call('forms.get', form)).data;
+    check('and the builder still has the part', opened.layout.blocks[0].is === `${app}_notice` && !opened.kinds.some((kind) => kind.name === `${app}_notice`), JSON.stringify(opened.layout));
+    await call('forms.delete', form);
 
     // ---- A package from an App that exists, with its layouts from the template
     const alias = (await call('apps.list')).data.find((row) => row.id === ids.appId).alias;
@@ -92,6 +124,7 @@ export default async function (w) {
       const id = await sql(site, `select extension_id from jc7_extensions where type='plugin' and folder='${group}' and element='${name}'`);
       if (id) await joomla(site, ['extension:remove', id], 'yes\n');
       rmSync(`${root}/plugins/${group}/${name}`, { recursive: true, force: true });
+      rmSync(`${root}/media/plg_${group}_${name}`, { recursive: true, force: true });
     }
   }
   // Joomla's language filter changes every address of the site, so this is here and not with the other categories.

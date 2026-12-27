@@ -42,7 +42,7 @@ class RecordController extends BaseController
 
             $component = $this->app->bootComponent('com_joomcck');
             $input     = (array) json_decode($post->get('data', '', 'raw'), true, 16);
-            $id        = $component->saver()->save($app, $type, $record, ['captcha' => $post->get('captcha', '', 'raw')] + $input, $this->app->getIdentity());
+            $id        = $component->saver()->save($app, $type, $record, ['captcha' => $post->get('captcha', '', 'raw')] + $input, $this->app->getIdentity(), $model->getWanted());
         } catch (InvalidRecord $error) {
             // They see the message about a newer version now, so the next save counts.
             $this->answer(422, ['errors' => $error->errors] + (isset($error->errors['version']) ? ['version' => (string) $record?->version] : []));
