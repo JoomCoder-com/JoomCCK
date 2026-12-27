@@ -31,6 +31,17 @@ final class Number extends FieldType implements ReadsVersion6
         return Storage::Number;
     }
 
+    public function settings(): array
+    {
+        return [
+            Input::number('min', 6)->label(Text::_('PLG_JOOMCCK_NUMBER_MIN')),
+            Input::number('max', 6)->label(Text::_('PLG_JOOMCCK_NUMBER_MAX')),
+            Input::number('decimals')->label(Text::_('PLG_JOOMCCK_NUMBER_DECIMALS'))->min(0)->max(6)->default(0),
+            Input::text('prefix')->label(Text::_('PLG_JOOMCCK_NUMBER_PREFIX'))->filter('spaces')->max(100),
+            Input::text('suffix')->label(Text::_('PLG_JOOMCCK_NUMBER_SUFFIX'))->filter('spaces')->max(100),
+        ];
+    }
+
     public function input(FieldDefinition $field): Input
     {
         $params = $field->params;

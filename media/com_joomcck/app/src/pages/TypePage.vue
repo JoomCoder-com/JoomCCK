@@ -1,24 +1,26 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { nextTick, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 import PageHead from '../components/PageHead.vue';
-import SchemaForm from '../components/SchemaForm.vue';
+import SettingsForm from '../components/SettingsForm.vue';
 import StateBadge from '../components/StateBadge.vue';
+import type { FormSchema } from '../forms/types';
 import { call, t } from '../lib/api';
-import type { SchemaSet } from '../lib/form';
 import { useLoad } from '../lib/load';
 
 interface FieldRow { id: number; label: string; name: string; type: string; typeName: string; icon: string; missing: boolean; state: number; required: boolean }
-interface FieldForm { id: number; type: string; typeName: string; form: SchemaSet[] }
+interface TypeForm { title: string; form: FormSchema; fields: FieldRow[] }
+interface FieldForm { id: number; type: string; typeName: string; form: FormSchema }
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
 const typeId = Number(props.id);
-const { data, error, reload } = useLoad(() => call<{ title: string; form: SchemaSet[]; fields: FieldRow[] }>('types.get', { id: typeId }));
+const load = (): Promise<TypeForm> => call<TypeForm>('types.get', { id: typeId });
+const { data, error, reload } = useLoad(load);
 const { data: kinds } = useLoad(() => call<{ type: string; title: string; icon: string }[]>('fields.types'));
 
 const picking = ref(false);
-const editing = ref<FieldForm | null>(null);
+const editing = shallowRef<FieldForm | null>(null);
 const problem = ref('');
 const panel = ref<HTMLElement>();
 
@@ -35,10 +37,16 @@ async function open(request: { id?: number; type?: string }): Promise<void> {
   }
 }
 
+/** Only the list: what someone changed in the settings below is not saved yet, and stays. */
+async function reloadFields(): Promise<void> {
+  const { fields } = await load();
+  if (data.value) data.value.fields = fields;
+}
+
 async function saveField(values: Record<string, unknown>): Promise<void> {
   await call('fields.save', { id: editing.value?.id, type: editing.value?.type, typeId, values });
   editing.value = null;
-  await reload();
+  await reloadFields();
 }
 
 async function saveType(values: Record<string, unknown>): Promise<void> {
@@ -56,11 +64,10 @@ async function move(index: number, step: number): Promise<void> {
 
   try {
     await call('fields.order', { typeId, ids });
+    await reloadFields();
   } catch (reason) {
     problem.value = (reason as Error).message;
   }
-
-  await reload();
 }
 </script>
 
@@ -81,7 +88,7 @@ async function move(index: number, step: number): Promise<void> {
     </div>
 
     <p v-if="!data.fields.length && !editing" class="jcck-help">{{ t('NO_FIELDS') }}</p>
-    <ul v-else class="jcck-rows-list">
+    <ul v-else class="jcck-list">
       <li v-for="(field, index) in data.fields" :key="field.id">
         <span class="jcck:flex">
           <button type="button" class="jcck-icon-btn" :disabled="index === 0" :aria-label="t('MOVE_UP', field.label)" @click="move(index, -1)">&uarr;</button>
@@ -99,9 +106,9 @@ async function move(index: number, step: number): Promise<void> {
 
     <div v-if="editing" ref="panel" tabindex="-1" class="jcck:mt-5 jcck:border-0 jcck:border-t jcck:border-solid jcck:border-slate-200 jcck:pt-5 jcck:outline-none jcck:dark:border-slate-700">
       <h4 class="jcck:mt-0 jcck:mb-4 jcck:text-base jcck:font-semibold">{{ editing.id ? t('EDIT_FIELD', editing.typeName) : t('NEW_FIELD', editing.typeName) }}</h4>
-      <SchemaForm :key="`${editing.id}-${editing.type}`" :sets="editing.form" :save="saveField" :cancel="() => { editing = null; }" />
+      <SettingsForm :key="`${editing.id}-${editing.type}`" name="field" :form="editing.form" :save="saveField" :cancel="() => { editing = null; }" :heading="5" />
     </div>
   </section>
 
-  <SchemaForm v-if="data" :sets="data.form" :save="saveType" />
+  <SettingsForm v-if="data" name="type" :form="data.form" :save="saveType" has-list />
 </template>

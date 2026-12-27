@@ -440,7 +440,7 @@ In these cases the proposal is debatable, or somebody loses something.
 |---|---|---|---|---|---|
 | F180 | Dashboard with numbers and a date range | Keep | Free | planned | Same as in 6. |
 | F181 | Records manager with filters and mass change | Keep | Free | part | The list and the record form work today. |
-| F182 | Managers for Apps, types and fields | Keep | Free | done | One Vue app, with settings from form files. |
+| F182 | Managers for Apps, types and fields | Keep | Free | done | One Vue app. Its settings use the same forms as the website, with every mistake at its question. |
 | F183 | Managers for comments, ratings, tags, notifications, moderators, sales | Keep | Free | part | Same as in 6. |
 | F184 | Template manager: copy, rename, change and install templates | Merge | Free | planned | Joomla's template manager for files, App packages for sharing, settings in the App. |
 | F185 | Upload an icon pack | **Drop** | Free | - | One set of SVG icons. An App package can bring more. |

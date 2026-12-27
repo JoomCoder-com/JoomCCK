@@ -53,6 +53,16 @@ final class Condition implements \JsonSerializable
         return new self(['below', $path, [(string) $limit]]);
     }
 
+    /** The same about answers one step deeper: "size" becomes "params.size". */
+    public function under(string $prefix): self
+    {
+        [$operator, $path] = $this->rule;
+
+        return new self(\is_string($path)
+            ? [$operator, $prefix . '.' . $path, $this->rule[2]]
+            : [$operator, ...array_map(static fn (self $part) => $part->under($prefix), \array_slice($this->rule, 1))]);
+    }
+
     public function and(self ...$others): self
     {
         return new self(['all', $this, ...$others]);

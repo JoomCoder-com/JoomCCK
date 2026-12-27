@@ -23,6 +23,13 @@ final class Hours extends FieldType
         return 'clock';
     }
 
+    public function settings(): array
+    {
+        return [
+            Input::menu('format')->label(Text::_('PLG_JOOMCCK_EVENTS_HOURS_FORMAT'))->required()->options(['24' => '18:30', '12' => '6:30 pm'])->default('24'),
+        ];
+    }
+
     public function input(FieldDefinition $field): Input
     {
         return Input::text()->max(20)->placeholder('18:30 - 21:00');
@@ -52,7 +59,7 @@ final class Hours extends FieldType
 
     public function display(array $values, FieldDefinition $field): array
     {
-        $format = $field->params->get('format', '24') === '12' ? 'g:i a' : 'H:i';
+        $format = (int) $field->params->get('format', 24) === 12 ? 'g:i a' : 'H:i';
 
         return array_map(static fn (string $value) => implode(' – ', array_map(
             static fn (string $time) => date($format, strtotime('2000-01-01 ' . $time)),

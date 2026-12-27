@@ -75,7 +75,7 @@ function next(): void {
     const { file, row } = queue.shift()!;
     row.stop = new AbortController();
     running += 1;
-    upload(file, set, () => form.settings.send.token, row.stop.signal, (share) => { row.share = share; })
+    upload(file, set, () => form.settings.send?.token ?? '', row.stop.signal, (share) => { row.share = share; })
       .then((number) => {
         row.file = number;
         said.value = form.text('fileDone', row.name);

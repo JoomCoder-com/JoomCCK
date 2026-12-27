@@ -29,14 +29,33 @@ export interface BlockSchema {
   blocks?: BlockSchema[];
 }
 
-/** Where a form is sent, with what, and all texts. */
+export interface FormSchema {
+  blocks: BlockSchema[];
+  inputs: Record<string, InputSchema>;
+  values: Record<string, unknown>;
+  /** HTML of what only Joomla can draw, by path. On a page of the website it is in <template> elements instead. */
+  drawn?: Record<string, string>;
+}
+
+/** What a form needs to be drawn. */
 export interface FormSettings {
-  form: { blocks: BlockSchema[]; inputs: Record<string, InputSchema>; values: Record<string, unknown> };
-  send: { url: string; token: string; with: Record<string, string | number> };
-  cancel: string;
+  form: FormSchema;
   parts: Record<string, string>;
   scripts: Record<string, string>;
   texts: Record<string, string>;
+  /** Where it is sent; settings are sent by the management app instead. */
+  send?: { url: string; token: string; with: Record<string, string | number> };
+  /** Start of every id. Only for a second form on the same page. */
+  prefix?: string;
+  /** Level of the headings in it: 2 when the page says nothing. */
+  heading?: number;
+}
+
+/** The same for a form that has a page of its own. */
+export interface PageSettings extends FormSettings {
+  send: NonNullable<FormSettings['send']>;
+  /** Where Cancel goes. */
+  cancel: string;
 }
 
 export type Errors = Record<string, string[]>;

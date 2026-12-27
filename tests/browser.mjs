@@ -84,6 +84,15 @@ async function manage() {
   await page.getByLabel('Layout', { exact: true }).selectOption('table');
   check('and hide with another one', await page.getByLabel('Cards next to each other').isHidden());
   await look(page, 'app-form', APP);
+  await page.getByLabel('Records per page').fill('0');
+  await page.getByRole('navigation', { name: 'On this page' }).getByRole('button', { name: 'Tags' }).click();
+  check('the list of its parts leads to them', await page.evaluate(() => document.activeElement.textContent.trim()) === 'Tags' && await page.getByRole('heading', { name: 'Tags' }).isVisible());
+  await save(page);
+  await page.waitForSelector('.jcck-form-errors');
+  check('a mistake is shown at its question, which gets the focus', await page.evaluate(() => { const { activeElement: input } = document; return input.getAttribute('aria-invalid') === 'true' && document.getElementById(input.getAttribute('aria-describedby').split(' ').at(-1)).textContent.trim() !== ''; }));
+  check('and nothing covers it', await page.evaluate(() => { const box = document.activeElement.getBoundingClientRect(); return document.elementFromPoint(box.left + 20, box.top + box.height / 2) === document.activeElement; }));
+  await look(page, 'app-form-refused', APP);
+  await page.getByLabel('Records per page').fill('6');
   await save(page);
   await page.waitForURL(/#\/types\/\d+/);
   await page.getByRole('button', { name: 'Add a field' }).click();
@@ -94,14 +103,20 @@ async function manage() {
   await look(page, 'field-form', APP);
   await page.locator('section form button[type=submit]').first().click();
   await page.waitForSelector('code:has-text("course")');
+  const typeTitle = page.locator('#jcck-type-title');
+  await typeTitle.fill(`Dish ${stamp}`);
   await page.getByRole('button', { name: 'Add a field' }).click();
   await page.getByRole('button', { name: 'Number' }).click();
   await page.getByRole('textbox', { name: 'Label' }).fill('Minutes');
   await page.locator('section form button[type=submit]').first().click();
   await page.waitForSelector('code:has-text("minutes")');
   await page.getByRole('button', { name: 'Move Minutes up' }).click();
-  await page.waitForFunction(() => document.querySelector('.jcck-rows-list code')?.textContent === 'minutes');
-  check('fields are added and moved', (await page.locator('.jcck-rows-list code').allTextContents()).join() === 'minutes,course');
+  await page.waitForFunction(() => document.querySelector('.jcck-list code')?.textContent === 'minutes');
+  check('fields are added and moved', (await page.locator('.jcck-list code').allTextContents()).join() === 'minutes,course');
+  check('what was typed in the settings below is still there', await typeTitle.inputValue() === `Dish ${stamp}`);
+  await save(page);
+  await page.waitForSelector('.jcck-saved:has-text("Saved")');
+  check('and is saved', await page.getByRole('heading', { name: `Dish ${stamp}` }).isVisible() && await typeTitle.inputValue() === `Dish ${stamp}`);
   check('the tab of the page is marked', await page.getByRole('link', { name: 'Content types' }).first().evaluate((link) => link.className.includes('bg-slate-900!')));
   await look(page, 'type', APP);
 
@@ -140,8 +155,8 @@ async function categories() {
   await page.keyboard.type('Food & drink\n- Cafés\n- Restaurants\nMuseums\nParks');
   await look(page, 'categories-add', APP);
   await page.locator('form').getByRole('button', { name: 'Add categories' }).click();
-  const rows = () => page.locator('.jcck-rows-list > li').evaluateAll((items) => items.map((item) => '-'.repeat(Math.round((parseFloat(item.style.paddingInlineStart) - 1) / 1.75)) + item.querySelector('a').textContent).join());
-  const becomes = (wanted) => page.waitForFunction((text) => [...document.querySelectorAll('.jcck-rows-list > li')].map((item) => '-'.repeat(Math.round((parseFloat(item.style.paddingInlineStart) - 1) / 1.75)) + item.querySelector('a').textContent).join() === text, wanted).then(() => true, () => false);
+  const rows = () => page.locator('.jcck-list > li').evaluateAll((items) => items.map((item) => '-'.repeat(Math.round((parseFloat(item.style.paddingInlineStart) - 1) / 1.75)) + item.querySelector('a').textContent).join());
+  const becomes = (wanted) => page.waitForFunction((text) => [...document.querySelectorAll('.jcck-list > li')].map((item) => '-'.repeat(Math.round((parseFloat(item.style.paddingInlineStart) - 1) / 1.75)) + item.querySelector('a').textContent).join() === text, wanted).then(() => true, () => false);
   check('categories are added as a tree', await becomes('Food & drink,-Cafés,-Restaurants,Museums,Parks'), await rows());
   await page.getByRole('button', { name: 'Move Parks up' }).click();
   check('a button moves one up', await becomes('Food & drink,-Cafés,-Restaurants,Parks,Museums'), await rows());
@@ -149,7 +164,7 @@ async function categories() {
   check('or into the one before', await becomes('Food & drink,-Cafés,-Restaurants,-Parks,Museums'), await rows());
   await page.getByRole('button', { name: 'Move Cafés one level up' }).click();
   check('or out of it', await becomes('Food & drink,-Restaurants,-Parks,Cafés,Museums'), await rows());
-  const row = (name) => page.locator('.jcck-rows-list > li', { hasText: name });
+  const row = (name) => page.locator('.jcck-list > li', { hasText: name });
   await row('Museums').dragTo(row('Restaurants'), { targetPosition: { x: 300, y: 3 } });
   check('it can be dragged between others', await becomes('Food & drink,-Museums,-Restaurants,-Parks,Cafés'), await rows());
   await row('Cafés').dragTo(row('Museums'), { targetPosition: { x: 300, y: 20 } });
@@ -283,7 +298,7 @@ async function media() {
   const page = await open({ width: 1280, height: 1000 });
   await login(page);
   await page.goto(`${admin}#/types/${ids.typeId}`);
-  await page.locator('.jcck-rows-list li', { hasText: 'Pictures' }).locator('a, button').filter({ hasText: 'Pictures' }).first().click();
+  await page.locator('.jcck-list li', { hasText: 'Pictures' }).locator('a, button').filter({ hasText: 'Pictures' }).first().click();
   await page.waitForSelector('text=Picture sizes');
   check('settings of the grid hide with rows', await page.getByLabel('Height of a row in pixels').isVisible() && await page.getByLabel('Width on the record page').isHidden());
   await look(page, 'field-form-gallery', APP);
@@ -402,7 +417,7 @@ async function examples() {
   const [appId, typeId] = [made.id, made.types[0]];
   await w.call('types.save', { id: typeId, values: { title: 'Home', state: '1', params: { submit_access: '2', autopublish: '1', default_access: '1' } } });
   for (const [type, label, params] of [['number', 'Price', { min: '5', max: '150' }], ['number', 'Fee', {}], ['select', 'Kind', { options: 'flat\nhouse', look: 'list' }], ['text', 'Garden', {}]]) {
-    await w.field(typeId, type, label, { required: label === 'Garden' ? '1' : '', description: label === 'Garden' ? 'How large it is.' : '' }, params);
+    await w.field(typeId, type, label, { required: label === 'Garden' ? '1' : '0', description: label === 'Garden' ? 'How large it is.' : '' }, params);
   }
   const alias = (await w.call('apps.list')).data.find((row) => row.id === appId).alias;
   const text = readFileSync(new URL('../docs/forms.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -764,20 +779,20 @@ async function tags() {
   await page.locator(`${APP} h2:text-is("Ratings")`).waitFor();
   await page.locator(APP).getByRole('searchbox').fill('Cake');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => { const rows = [...document.querySelectorAll('.jcck-rows-list li')]; return rows.length > 0 && rows.every((row) => row.textContent.includes('Cake')); });
-  const rows = await page.locator('.jcck-rows-list li').count();
-  await page.locator('.jcck-rows-list li', { hasText: `Notes ${stamp}` }).first().getByRole('checkbox').check();
+  await page.waitForFunction(() => { const rows = [...document.querySelectorAll('.jcck-list li')]; return rows.length > 0 && rows.every((row) => row.textContent.includes('Cake')); });
+  const rows = await page.locator('.jcck-list li').count();
+  await page.locator('.jcck-list li', { hasText: `Notes ${stamp}` }).first().getByRole('checkbox').check();
   await look(page, 'ratings-manage', APP);
   await page.getByRole('button', { name: 'Delete for good' }).click();
   await page.getByRole('button', { name: 'Delete for good' }).click();
-  await page.waitForFunction((before) => document.querySelectorAll('.jcck-rows-list li').length === before - 1, rows);
+  await page.waitForFunction((before) => document.querySelectorAll('.jcck-list li').length === before - 1, rows);
   check('a rating can be deleted', true);
   await page.locator(APP).getByRole('link', { name: 'Tags', exact: true }).click();
   await page.locator(`${APP} h2:text-is("Tags")`).waitFor();
   await page.locator(APP).getByRole('searchbox').fill(stamp);
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelectorAll('.jcck-rows-list li').length === 3);
-  const row = (name) => page.locator('.jcck-rows-list li', { hasText: `${name} ${stamp}` });
+  await page.waitForFunction(() => document.querySelectorAll('.jcck-list li').length === 3);
+  const row = (name) => page.locator('.jcck-list li', { hasText: `${name} ${stamp}` });
   await row('Slow').getByRole('button', { name: /Rename/ }).click();
   await page.keyboard.type(`Patient ${stamp}`);
   await page.keyboard.press('Enter');
@@ -787,8 +802,8 @@ async function tags() {
   await page.getByRole('button', { name: 'Merge', exact: true }).click();
   await look(page, 'tags-manage', APP);
   await page.locator('form').getByRole('button', { name: 'Merge', exact: true }).click();
-  await page.waitForFunction(() => document.querySelectorAll('.jcck-rows-list li').length === 2);
-  check('merging keeps the one with more records', await row('Baking').count() === 1 && (await row('Baking').innerText()).includes('2'), await page.locator('.jcck-rows-list').innerText());
+  await page.waitForFunction(() => document.querySelectorAll('.jcck-list li').length === 2);
+  check('merging keeps the one with more records', await row('Baking').count() === 1 && (await row('Baking').innerText()).includes('2'), await page.locator('.jcck-list').innerText());
   await page.getByRole('button', { name: 'Add tags' }).click();
   await page.keyboard.type(`Quick ${stamp}`);
   await look(page, 'tags-add', APP);
@@ -801,15 +816,19 @@ async function tags() {
   check('a tag can be added and deleted', await row('Baking').count() === 1);
 }
 
-async function dark(page) {
+async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
-  for (const [name, path, wait] of [['dark-apps', '#/apps', 'ul li'], ['dark-new-app', '#/apps/new', 'button'], ['dark-types', '#/types', ':is(li, table)'], ['dark-tags', '#/tags', 'form']]) {
+  for (const [name, path, wait] of [['dark-apps', '#/apps', 'ul li'], ['dark-new-app', '#/apps/new', 'button'], ['dark-types', '#/types', ':is(li, table)'], ['dark-tags', '#/tags', 'form'], ['dark-app', `#/apps/${eventsId}`, '.jcck-savebar']]) {
     await page.evaluate((hash) => { location.hash = hash; }, path);
     await page.waitForSelector(`${APP} ${wait}`);
     await page.waitForTimeout(250);
     await look(page, name, APP);
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+  await look(page, 'phone-app-form', APP);
+  check('Save is always in reach, also on a phone', await page.locator('.jcck-savebar button').first().evaluate((button) => { const box = button.getBoundingClientRect(); return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === button; }));
 }
 
 try {
@@ -820,7 +839,7 @@ try {
     await Promise.all(only.map((name) => parts[name]()));
   } else {
     const { page, eventsId } = await manage();
-    await Promise.all([visit(eventsId), dark(page), ...Object.values(parts).map((part) => part())]);
+    await Promise.all([visit(eventsId), dark(page, eventsId), ...Object.values(parts).map((part) => part())]);
     await upgrade();
   }
 } catch (error) {

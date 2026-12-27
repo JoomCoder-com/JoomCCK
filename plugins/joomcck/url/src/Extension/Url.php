@@ -36,6 +36,16 @@ final class Url extends FieldType implements ReadsVersion6
         return $this->max($field) > 1;
     }
 
+    public function settings(): array
+    {
+        return [
+            Input::number('max')->label(Text::_('PLG_JOOMCCK_URL_MAX'))->min(1)->max(50)->default(1),
+            Input::toggle('labels')->label(Text::_('PLG_JOOMCCK_URL_LABELS')),
+            Input::toggle('new_tab', true)->label(Text::_('PLG_JOOMCCK_URL_NEW_TAB')),
+            Input::toggle('nofollow', true)->label(Text::_('PLG_JOOMCCK_URL_NOFOLLOW')),
+        ];
+    }
+
     public function input(FieldDefinition $field): Input
     {
         if ($this->isSimple($field)) {

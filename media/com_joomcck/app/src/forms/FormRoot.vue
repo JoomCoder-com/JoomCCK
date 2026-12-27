@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // Runs a form. The page around it comes from PHP; every part is put in the place the page has for it.
-import { computed, nextTick, provide } from 'vue';
+import { provide } from 'vue';
 import BlockSlot from './BlockSlot.vue';
 import { partFor } from './registry';
+import { ready, refuse } from './send';
 import { FORM, type FormState } from './state';
-import type { Errors } from './types';
+import type { Errors, PageSettings } from './types';
 
-const props = defineProps<{ form: FormState }>();
-const { form } = props;
+const { form, page } = defineProps<{ form: FormState; page: PageSettings }>();
 provide(FORM, form);
 
 const place = (name: string, make: (element: HTMLElement) => void): HTMLElement => {
@@ -25,26 +25,10 @@ const rest = place('jcck-fields', (element) => form.element.append(element));
 const buttons = place('jcck-buttons', (element) => form.element.append(element));
 const summary = place('jcck-errors', (element) => form.element.prepend(element));
 
-const part = (name: string) => partFor(name, form.settings.parts[name]);
+const part = (name: string) => partFor(name, page.parts[name]);
 const fieldPart = part('field');
 const summaryPart = part('summary');
 const buttonsPart = part('buttons');
-
-/** Messages with no question on the page to stand next to. */
-const general = computed(() => Object.entries(form.errors)
-  .filter(([path]) => !(path.split('.').slice(0, path.startsWith('fields.') ? 2 : 1).join('.') in form.inputs) || path === 'version')
-  .flatMap(([, texts]) => texts));
-
-async function refuse(found: Errors): Promise<void> {
-  Object.assign(form.errors, found);
-  form.isRefused.value = true;
-  form.message.value = form.text('wrong');
-  await nextTick();
-
-  const first = [...form.element.querySelectorAll<HTMLElement>('[data-jcck-path]')].find((element) => (element.dataset.jcckPath ?? '') in form.errors);
-  const target = first?.querySelector<HTMLElement>('[aria-invalid="true"], input:not([type="hidden"]), select, textarea, button, iframe') ?? summary.querySelector<HTMLElement>('[tabindex]');
-  target?.focus();
-}
 
 async function send(event: SubmitEvent): Promise<void> {
   event.preventDefault();
@@ -54,13 +38,10 @@ async function send(event: SubmitEvent): Promise<void> {
   form.message.value = form.text(form.waiting.value > 0 ? 'fileWait' : 'busy');
 
   const extra = new URLSearchParams();
-  form.dropEmptyRows();
-  const late = await form.prepare(extra);
-  form.checkAll();
 
-  if (Object.keys(late).length || Object.keys(form.errors).length) {
+  if (!await ready(form, extra)) {
     form.isBusy.value = false;
-    await refuse(late);
+    await refuse(form);
     return;
   }
 
@@ -74,13 +55,13 @@ async function send(event: SubmitEvent): Promise<void> {
 
   form.isBusy.value = false;
   if (answer.version !== undefined) form.set('version', answer.version);
-  await refuse(answer.errors ?? { '': [form.text('failed')] });
+  await refuse(form, answer.errors ?? { '': [form.text('failed')] });
 }
 
 interface Answer { data?: { id: number; url: string }; errors?: Errors; version?: string; token?: string }
 
 async function ask(extra: URLSearchParams, isAgain = false): Promise<Answer> {
-  const { send: target } = form.settings;
+  const { send: target } = page;
   const body = new URLSearchParams(extra);
   for (const [name, value] of Object.entries(target.with)) body.set(name, String(value));
   body.set('data', JSON.stringify(form.values));
@@ -105,7 +86,7 @@ window.addEventListener('pageshow', (event) => { if (event.persisted) form.isBus
 <template>
   <Teleport :to="summary">
     <p class="jcck-unseen" role="status">{{ form.message.value }}</p>
-    <component :is="summaryPart" :general="general" />
+    <component :is="summaryPart" :general="form.general.value" />
   </Teleport>
   <Teleport v-for="{ element, path } in fields" :key="path" :to="element">
     <component :is="fieldPart" :path="path" :input="form.inputs[path]" />
@@ -114,6 +95,6 @@ window.addEventListener('pageshow', (event) => { if (event.persisted) form.isBus
     <BlockSlot v-for="(block, i) in form.blocks" :key="block.path ?? i" :block="block" :placed="placed" />
   </Teleport>
   <Teleport :to="buttons">
-    <component :is="buttonsPart" :cancel="form.settings.cancel" />
+    <component :is="buttonsPart" :cancel="page.cancel" />
   </Teleport>
 </template>

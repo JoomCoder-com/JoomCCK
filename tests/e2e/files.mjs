@@ -2,6 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { decode } from '../lib/browser.mjs';
 import { folderOf, sql } from '../lib/cli.mjs';
+import { asked } from '../lib/settings.mjs';
 import { animation, film, pdf, photo, png, sizeOf, sound } from '../lib/files.mjs';
 
 const links = (html, part) => [...html.matchAll(/(?:src|href|srcset)="([^"]+)"/g)].map((match) => decode(match[1])).filter((url) => url.includes(part));
@@ -17,7 +18,7 @@ export default async function (w) {
   await call('types.save', { id: ids.typeId, values: { title: `File ${stamp}`, state: '1', params: { submit_access: '2', autopublish: '1', review_edits: '0', default_access: '1' } } });
 
   const settings = await call('fields.get', { id: 0, type: 'image' });
-  const look = settings.data?.form.flatMap((set) => set.fields).find((field) => field.path === 'params.enlarge');
+  const look = asked(settings.data?.form)['params.enlarge'];
   check('a setting with several choices starts with its default', JSON.stringify(look?.value) === '["record"]', JSON.stringify(look));
   const fields = {};
   const field = async (type, label, params = {}, extra = {}) => {

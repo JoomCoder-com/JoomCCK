@@ -263,6 +263,10 @@ $form = new Form(
 | `rows` | A list of rows, each with the inputs you gave it |
 | `editor` | HTML, cleaned |
 | `files` | Files that were uploaded |
+| `menu` | Like `choice`, as a menu that opens |
+| `toggle` | `1` or `0`, as a switch. `toggle('featured', true)` starts switched on |
+| `level` | A view level of Joomla. `level('access', 0)` offers "nobody" too, and `-1` the author of the record |
+| `media` | The address of a picture from the media manager. `media('photo', true)` asks for a text too, and answers `imagefile` and `alt_text` |
 | `make('stars')` | What your own component answers |
 
 | Method | |
@@ -272,7 +276,8 @@ $form = new Form(
 | `showWhen()` | Only asked when it is true. A question that is not shown is not checked and not saved |
 | `min()`, `max()` | The smallest and largest number, the length of a text, or how many answers |
 | `options()`, `multiple()` | For `choice` and `words` |
-| `look()` | For `choice`: `list`, `buttons`, `select`, `search`, or `auto` |
+| `default()` | What it starts with |
+| `look()` | For `choice`: `list`, `buttons`, `select`, `search`, or `auto`. `switch` for a yes and no |
 | `rule()` | Another rule, see below |
 | `with()` | Anything your component needs, as `input.props` |
 | `module()` | The script of an own component, below the `media` folder |
@@ -286,7 +291,8 @@ else: `all()` for the values, and `errors()` for what is wrong, by path.
 ### Rules
 
 These rules are checked in the browser and on the server: `min_length`, `max_length`, `pattern`, `number`, `min`, `max`,
-`decimals`, `email`, `link`, `date`, `moment`, `min_items` and `max_items`. The third argument is your own message:
+`decimals`, `email`, `link`, `address`, `date`, `moment`, `min_items` and `max_items`. A `link` starts with http or
+https; an `address` can also be a path on this website. The third argument is your own message:
 
 ```php
 Input::text('code')->rule('pattern', '^[A-Z]{2}\d+$', 'Two capital letters, then digits.');
@@ -330,8 +336,54 @@ public function input(FieldDefinition $field): Input
 }
 ```
 
+What can be set for each field of your type is a list of the same inputs. People see them when they edit the field, and you
+read them from `$field->params`:
+
+```php
+public function settings(): array
+{
+    return [
+        Input::number('most')->label(Text::_('PLG_JOOMCCK_STARS_MOST'))->min(3)->max(10)->default(5),
+        Input::toggle('halves')->label(Text::_('PLG_JOOMCCK_STARS_HALVES')),
+        Input::level('results_access')->label(Text::_('PLG_JOOMCCK_STARS_RESULTS'))->default(1),
+    ];
+}
+
+// In your code and your layouts:
+$most = (int) $field->params->get('most', 5);
+```
+
+Use `Input::level()` for who can see or do something. People who set up fields can then only give the access they have
+themselves. Several boxes are possible too: `return [Block::box('Stars', ...), Block::box('Results', ...)]`.
+
 Before you give a field to others, run `php cli/joomla.php joomcck:check <folder>`. It finds output that is not escaped,
 unsafe code and calls of version 6.
+
+## Settings of a list layout
+
+A layout in `list/style/` or `categories/style/` can have settings of its own. Put a file beside it with the same name and
+`.settings.php`, for example `list/style/agenda.settings.php` for `list/style/agenda.php`:
+
+```php
+return [
+    'label'    => 'Agenda',
+    'settings' => [
+        Input::toggle('months', true)->label('Group by month'),
+    ],
+];
+```
+
+The settings of an App show them while that layout is chosen, and the layout reads them with
+`$ui->styleSetting('months', 1)`. This works in an App package and in the overrides of a template.
+
+## Change settings from a program
+
+The settings of Apps, content types, fields and categories are forms like these, for people and for programs. An answer
+has the inputs, the values and the boxes they are in. When you save:
+
+- What you don't send stays as it is.
+- A setting that is not shown now is kept for later. A value for it that isn't allowed is left out.
+- Each mistake comes with the path of its question, for example `{ "errors": { "params.limit": ["Enter 1 or more."] } }`.
 
 ## Good to know
 
@@ -346,4 +398,5 @@ unsafe code and calls of version 6.
   or write a `render` function.
 - **The scripts of an override are public files**, like any other script on a website. Never put a key or a password in
   them.
-- The settings of Apps, types and fields in the backend still use form files in XML. They move to these forms next.
+- **The backend draws its settings with the same parts and inputs.** It has colours of its own, so a theme doesn't change
+  them. The options of the component, of modules and of menu items are drawn by Joomla.

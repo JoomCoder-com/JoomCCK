@@ -12,7 +12,6 @@
 	<namespace path="src">JoomCoder\Plugin\JoomcckApps\Events</namespace>
 	<files>
 		<filename>app.json</filename>
-		<folder>forms</folder>
 		<folder>language</folder>
 		<folder>layouts</folder>
 		<folder plugin="events">services</folder>

@@ -8,14 +8,14 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
-use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
+use JoomCoder\Component\Joomcck\Administrator\Settings\CategorySettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
-use Joomla\CMS\Form\Form;
-use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Table\Table;
 use Joomla\CMS\User\User;
 use Joomla\Database\ParameterType;
 use Joomla\Registry\Registry;
@@ -48,15 +48,12 @@ final class CategoryActions extends Actions
         $id   = (int) ($input['id'] ?? 0);
         $row  = $this->row('Category', $id);
         $app  = $this->app($id > 0 ? (int) $row->app_id : (int) ($input['appId'] ?? 0));
-        $data = $id > 0
-            ? ['params' => (new Registry($row->params))->toArray()] + $this->columns($row)
-            : ['parent_id' => $this->structure()->categories($app->id)->get((int) ($input['parentId'] ?? 0))->id ?? 0];
 
         return [
             'id'    => $id,
             'appId' => $app->id,
             'title' => (string) $row->title,
-            'form'  => $this->schema($this->categoryForm($app, $id, (string) $row->language), $data),
+            'form'  => $this->settings($app, $id, $row, (int) ($input['parentId'] ?? 0)),
         ];
     }
 
@@ -207,13 +204,11 @@ final class CategoryActions extends Actions
             $params          = \is_array($category['params'] ?? null) ? $category['params'] : [];
             $params['types'] = array_values(array_intersect_key($typeIds, array_flip(array_filter((array) ($params['types'] ?? []), 'is_string'))));
             // Styles and orders this site does not have are left out, then those of the App count.
-            $form   = $this->categoryForm($app, 0);
-            $params = array_filter($params, static function (mixed $value, string $name) use ($form): bool {
-                $field = $form->getFieldXml($name, 'params');
+            $form = $this->container->get(CategorySettings::class)->form($app, 0);
 
-                return $field && ((string) $field['validate'] !== 'options' || (\is_scalar($value)
-                    && \in_array((string) $value, array_map(static fn ($option) => (string) $option['value'], $field->xpath('option')), true)));
-            }, ARRAY_FILTER_USE_BOTH);
+            foreach ($params as $name => $value) {
+                $params[$name] = $form->input('params.' . $name)?->known($value);
+            }
 
             $id    = $this->write($app, 0, ['parent_id' => $parentId, 'params' => $params] + $category + ['state' => 1, 'access' => 1], $user);
             $here  = $path . (\is_string($category['alias'] ?? null) ? $category['alias'] : '');
@@ -226,10 +221,9 @@ final class CategoryActions extends Actions
     private function write(AppDefinition $app, int $id, array $values, User $user): int
     {
         $row  = $this->row('Category', $id);
-        $data = $this->validated($this->categoryForm($app, $id, (string) $row->language), $values);
-        $this->guardLevels($id > 0 ? ['access' => $row->access] : [], $data, $user);
+        $data = $this->checked($this->settings($app, $id, $row), $values, $user, $id === 0);
 
-        $parentId      = (int) $data['parent_id'];
+        $parentId      = $data['parent_id'];
         $data['alias'] = $this->freeAlias($app->id, $parentId, (string) ($data['alias'] ?? $row->alias), $data['title'], $id);
 
         if ($id === 0) {
@@ -249,34 +243,14 @@ final class CategoryActions extends Actions
         return $this->store($row, $data, $user);
     }
 
-    private function categoryForm(AppDefinition $app, int $id, string $language = '*'): Form
+    /** @param int $parentId Where a new one starts */
+    private function settings(AppDefinition $app, int $id, Table $row, int $parentId = 0): SettingsForm
     {
-        $form   = $this->form('category');
-        $tree   = $this->structure()->categories($app->id);
-        $parent = $form->getFieldXml('parent_id');
+        $stored = $id > 0 ? ['params' => (new Registry($row->params))->toArray()] + $this->columns($row) : ['parent_id' => $parentId];
+        $form   = $this->container->get(CategorySettings::class)->form($app, $id, (string) $row->language);
 
-        foreach (array_diff_key($tree->all(), array_flip($tree->below($id))) as $other => $category) {
-            $this->addOption($parent, (string) $other, str_repeat('- ', $tree->level($other)) . $category->title);
-        }
-
-        foreach ($app->typeIds as $typeId) {
-            $this->addOption($form->getFieldXml('types', 'params'), (string) $typeId, (string) $this->structure()->type($typeId)?->title);
-        }
-
-        foreach (['list_layout' => 'list', 'category_layout' => 'categories'] as $name => $kind) {
-            foreach ($this->container->get(LayoutRenderer::class)->styles($app, $kind) as $style => $about) {
-                $this->addOption($form->getFieldXml($name, 'params'), $style, $about['label']);
-            }
-        }
-
-        $this->addSorts($form->getFieldXml('sort', 'params'), $app->typeIds);
-
-        // A site in one language has nothing to choose.
-        if (!Multilanguage::isEnabled() && \in_array($language, ['', '*'], true)) {
-            $form->removeField('language');
-        }
-
-        return $form;
+        // The one it was started from can be gone by now: then it starts at the top.
+        return new SettingsForm($form, $id === 0 && $form->input('parent_id')->known($parentId) === '' ? [] : $stored);
     }
 
     private function app(int $id): AppDefinition

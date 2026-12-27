@@ -52,8 +52,8 @@ async function setState(row: Row, value: number): Promise<void> {
   <p v-if="error || problem" role="alert" class="jcck-alert">{{ error || problem }}</p>
 
   <form class="jcck:mb-4 jcck:flex jcck:flex-wrap jcck:gap-2" role="search" @submit.prevent="find">
-    <input v-model="search" type="search" class="jcck-input jcck:max-w-xs" :placeholder="t('SEARCH')" :aria-label="t('SEARCH')">
-    <select v-model="state" class="jcck-input jcck:max-w-48" :aria-label="t('STATE')" @change="find">
+    <input v-model="search" type="search" class="jcck-control jcck:max-w-xs" :placeholder="t('SEARCH')" :aria-label="t('SEARCH')">
+    <select v-model="state" class="jcck-control jcck:max-w-48" :aria-label="t('STATE')" @change="find">
       <option value="">{{ t('ALL_STATES') }}</option>
       <option value="1">{{ t('STATE_PUBLISHED') }}</option>
       <option value="0">{{ t('STATE_UNPUBLISHED') }}</option>
@@ -65,7 +65,7 @@ async function setState(row: Row, value: number): Promise<void> {
 
   <template v-if="data">
     <p v-if="!data.items.length" class="jcck-help">{{ t('NO_RECORDS') }}</p>
-    <ul v-else class="jcck-rows-list">
+    <ul v-else class="jcck-list">
       <li v-for="row in data.items" :key="row.id">
         <a :href="siteUrl(`index.php?option=com_joomcck&view=record&id=${row.id}&app_id=${appId}`)" target="_blank" rel="noopener" class="jcck-link jcck:grow jcck:font-medium">{{ row.title }}</a>
         <span class="jcck:text-sm jcck:text-slate-600 jcck:dark:text-slate-400">{{ row.type }}</span>

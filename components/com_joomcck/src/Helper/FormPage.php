@@ -13,7 +13,9 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Form\MediaPicker;
 use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
@@ -22,7 +24,6 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Editor\Editor;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Form\FormFactoryInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
@@ -34,50 +35,6 @@ use Joomla\CMS\User\User;
 /** Everything a page needs to show a form: the questions, where it is sent, the texts, and Joomla's own parts. */
 final class FormPage
 {
-    private const TEXTS = [
-        'add'      => 'COM_JOOMCCK_FORM_ADD',
-        'alt'      => 'COM_JOOMCCK_FORM_ALT',
-        'busy'     => 'COM_JOOMCCK_FORM_BUSY',
-        'cancel'   => 'JCANCEL',
-        'choose'   => 'COM_JOOMCCK_FORM_CHOOSE',
-        'chosen'   => 'COM_JOOMCCK_FORM_CHOSEN',
-        'clear'    => 'COM_JOOMCCK_FORM_CLEAR',
-        'down'     => 'COM_JOOMCCK_FORM_DOWN',
-        'entry'    => 'COM_JOOMCCK_FORM_ENTRY',
-        'failed'   => 'COM_JOOMCCK_FORM_FAILED',
-        'found'    => 'COM_JOOMCCK_FORM_FOUND',
-        'letters'  => 'COM_JOOMCCK_FORM_LETTERS',
-        'new'      => 'COM_JOOMCCK_FORM_NEW',
-        'none'     => 'COM_JOOMCCK_FORM_NONE',
-        'remove'   => 'COM_JOOMCCK_FORM_REMOVE',
-        'required' => 'COM_JOOMCCK_FORM_REQUIRED',
-        'fill'     => 'COM_JOOMCCK_ERROR_REQUIRED',
-        'save'     => 'JSAVE',
-        'search'   => 'COM_JOOMCCK_FORM_SEARCH',
-        'up'       => 'COM_JOOMCCK_FORM_UP',
-        'wrong'    => 'COM_JOOMCCK_FORM_WRONG',
-    ];
-
-    private const FILE_TEXTS = [
-        'fileLink'    => 'COM_JOOMCCK_FILE_ADD_LINK',
-        'fileCheck'   => 'COM_JOOMCCK_FILE_CHECK',
-        'fileOne'     => 'COM_JOOMCCK_FILE_CHOOSE',
-        'fileMany'    => 'COM_JOOMCCK_FILE_CHOOSE_MANY',
-        'fileDone'    => 'COM_JOOMCCK_FILE_DONE',
-        'fileDrop'    => 'COM_JOOMCCK_FILE_DROP',
-        'fileEnding'  => 'COM_JOOMCCK_FILE_ENDING',
-        'fileHint'    => 'COM_JOOMCCK_FILE_HINT',
-        'fileMost'    => 'COM_JOOMCCK_FILE_HINT_MOST',
-        'fileUrl'     => 'COM_JOOMCCK_FILE_LINK',
-        'fileFull'    => 'COM_JOOMCCK_FILE_MOST_REACHED',
-        'fileFailed'  => 'COM_JOOMCCK_FILE_NOT_ARRIVED',
-        'fileRemoved' => 'COM_JOOMCCK_FILE_REMOVED',
-        'fileText'    => 'COM_JOOMCCK_FILE_TEXT',
-        'fileTitle'   => 'COM_JOOMCCK_FILE_TITLE',
-        'fileLarge'   => 'COM_JOOMCCK_FILE_TOO_LARGE',
-        'fileWait'    => 'COM_JOOMCCK_FILE_WAIT',
-    ];
-
     /** @var array<string, string> What Joomla draws, by the path of the input */
     private array $drawn = [];
 
@@ -102,8 +59,8 @@ final class FormPage
 
             $this->drawn[$path] = match ($input->is) {
                 'editor'  => $this->editor($input, $path),
-                'media'   => $this->picker($input, $path),
-                'captcha' => SpamCheck::html('captcha', self::id($path)),
+                'media'   => MediaPicker::html($input, $form->value($path)),
+                'captcha' => SpamCheck::html('captcha', $input->id()),
                 default   => '',
             };
         }
@@ -149,7 +106,7 @@ final class FormPage
             $assets->useScript('@joomcck/vue')->useScript('@joomcck/forms');
         }
 
-        $texts = array_map(Text::_(...), self::TEXTS + (array_filter($this->form->inputs, static fn (Input $input) => $input->is === 'files') ? self::FILE_TEXTS : []));
+        $texts = FormTexts::all(array_filter($this->form->inputs, static fn (Input $input) => $input->is === 'files') !== []);
         $json  = json_encode([
             'form'    => $this->form,
             'send'    => ['url' => $this->url($this->task), 'token' => Session::getFormToken(), 'with' => $this->send],
@@ -166,12 +123,6 @@ final class FormPage
         }
 
         return $html;
-    }
-
-    /** The id an input has on the page. */
-    public static function id(string $path): string
-    {
-        return 'jcck-' . strtr($path, '.', '-');
     }
 
     private function addFiles(Input $input, FieldDefinition $field, ?Record $record): void
@@ -202,33 +153,17 @@ final class FormPage
         $cms = Factory::getApplication();
 
         return Editor::getInstance((string) $this->user->getParam('editor', $cms->get('editor')))->display(
-            self::id($path),
+            $input->id(),
             htmlspecialchars((string) $this->form->value($path), ENT_COMPAT, 'UTF-8'),
             '100%',
             (string) $input->prop('height', 300),
             60,
             15,
             $input->prop('buttons') ? ['pagebreak', 'readmore'] : false,
-            self::id($path),
+            $input->id(),
             'com_joomcck',
             (int) $this->user->id
         );
-    }
-
-    /** Joomla's media manager. Its button and window only come with a field of Joomla. */
-    private function picker(Input $input, string $path): string
-    {
-        $value = (array) $this->form->value($path);
-        $xml   = new \SimpleXMLElement('<form><field type="media" preview="true"/></form>');
-
-        $xml->field['name']      = self::id($path);
-        $xml->field['directory'] = (string) $input->prop('folder', '');
-
-        $form = Factory::getContainer()->get(FormFactoryInterface::class)->createForm('com_joomcck.' . self::id($path));
-        $form->load($xml);
-        $form->setValue(self::id($path), null, $value['imagefile'] ?? '');
-
-        return $form->getInput(self::id($path));
     }
 
     private function media(string $file): string

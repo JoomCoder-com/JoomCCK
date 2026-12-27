@@ -1,0 +1,129 @@
+/* Forms and what is in them, for the public pages and for the management app. Everything a theme changes is a
+   variable: their values are in media/com_joomcck/themes/clean/theme.json, those of the app in app.css. */
+/* What the browser draws itself: check boxes, sliders, progress bars. */
+.com-joomcck :is(input, progress) { accent-color: var(--jcck-accent); }
+.com-joomcck .jcck-button {
+  @apply jcck:inline-flex jcck:cursor-pointer jcck:items-center jcck:justify-center jcck:border jcck:border-solid jcck:px-4 jcck:py-2 jcck:no-underline;
+  color: inherit; background: transparent; border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius);
+}
+.com-joomcck .jcck-button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.com-joomcck .jcck-button-primary, .com-joomcck .jcck-button-primary:hover { color: var(--jcck-accent-text); background: var(--jcck-accent); border-color: var(--jcck-accent); }
+.com-joomcck .jcck-button-primary:hover { filter: brightness(0.9); }
+.com-joomcck .jcck-unseen { @apply jcck:sr-only; }
+.com-joomcck :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--jcck-focus); outline-offset: 2px; }
+
+/* --jcck-field-columns puts the label beside or above the answer. */
+.com-joomcck .jcck-form { @apply jcck:mt-5; max-width: var(--jcck-form-width); container: jcck-form / inline-size; }
+.com-joomcck .jcck-form :is(jcck-field, jcck-fields, jcck-errors, jcck-buttons) { display: block; }
+.com-joomcck .jcck-form :is(.jcck-form-box, .jcck-form-row, .jcck-input, jcck-fields) { @apply jcck:grid; gap: var(--jcck-spacing); }
+.com-joomcck .jcck-form [hidden] { display: none; }
+.com-joomcck .jcck-form jcck-buttons { margin-block-start: var(--jcck-spacing); }
+.com-joomcck .jcck-form .jcck-form-box { @apply jcck:border jcck:border-solid; padding: var(--jcck-gap); background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); box-shadow: var(--jcck-box-shadow); }
+.com-joomcck .jcck-form .jcck-form-title { @apply jcck:m-0 jcck:text-lg; }
+.com-joomcck .jcck-form .jcck-form-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; }
+.com-joomcck .jcck-form .jcck-input { gap: 0.375rem; min-width: 0; }
+@container jcck-form (width > 36rem) {
+  /* Beside each other, the label stands on the first line of the answer. A large box and a switch have no such line. */
+  .com-joomcck .jcck-form .jcck-input { grid-template-columns: var(--jcck-field-columns); column-gap: 1.25rem; align-items: baseline; }
+  .com-joomcck .jcck-form :is(.jcck-input-textarea, .jcck-input-editor, .jcck-input-media, .jcck-input-files) { align-items: start; }
+  .com-joomcck .jcck-form .jcck-input:has(.jcck-switch:first-child) { align-items: center; }
+  .com-joomcck .jcck-form :is(.jcck-form-row, .jcck-files) .jcck-input { grid-template-columns: minmax(0, 1fr); }
+}
+.com-joomcck .jcck-form .jcck-answer { min-width: 0; }
+.com-joomcck .jcck-form .jcck-label { @apply jcck:m-0 jcck:block; font-weight: var(--jcck-label-weight); }
+.com-joomcck .jcck-form .jcck-label-small { @apply jcck:mt-2 jcck:text-sm; }
+.com-joomcck .jcck-form .jcck-required { @apply jcck:ms-1 jcck:font-normal; color: var(--jcck-muted); }
+.com-joomcck .jcck-form .jcck-help { @apply jcck:mt-0 jcck:mb-1.5 jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-form .jcck-counter { @apply jcck:mt-1 jcck:block jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-form :is(.jcck-error, .jcck-counter-over) { color: var(--jcck-danger); }
+.com-joomcck .jcck-form .jcck-error { @apply jcck:mt-1.5 jcck:mb-0; }
+.com-joomcck .jcck-form .jcck-error span { display: block; }
+.com-joomcck .jcck-form .jcck-error span::before { content: "\26a0\fe0e\a0"; }
+.com-joomcck .jcck-control {
+  display: block; box-sizing: border-box; inline-size: 100%; min-block-size: var(--jcck-field-height); margin: 0; padding: var(--jcck-field-padding);
+  color: var(--jcck-field-text); background-color: var(--jcck-field); border: solid var(--jcck-field-border); border-width: var(--jcck-field-border-width);
+  border-radius: var(--jcck-field-radius); box-shadow: var(--jcck-field-shadow); font: inherit; font-size: max(1rem, 1em);
+}
+.com-joomcck textarea.jcck-control { field-sizing: content; min-block-size: calc(var(--jcck-field-height) * 1.8); max-block-size: 70vh; resize: vertical; }
+/* A closed menu is as wide as its box: without this a long choice makes it wider than a phone. */
+.com-joomcck select.jcck-control { text-overflow: ellipsis; }
+.com-joomcck select.jcck-control option { color: var(--jcck-text); background: var(--jcck-surface); }
+.com-joomcck .jcck-control-date { max-inline-size: 18rem; }
+.com-joomcck .jcck-control::placeholder { color: inherit; opacity: 0.65; }
+.com-joomcck .jcck-control:hover { border-color: currentColor; }
+.com-joomcck .jcck-control:focus-visible { outline: 2px solid var(--jcck-focus); outline-offset: 0; border-color: var(--jcck-focus); }
+.com-joomcck .jcck-control[aria-invalid="true"] { border-color: var(--jcck-danger); }
+.com-joomcck .jcck-control-chosen::placeholder { opacity: 1; }
+.com-joomcck .jcck-with { @apply jcck:flex jcck:max-w-72 jcck:items-center jcck:gap-2; }
+.com-joomcck .jcck-with-text { white-space: nowrap; }
+.com-joomcck .jcck-choices { @apply jcck:grid jcck:gap-x-4; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+.com-joomcck .jcck-choices-tree { grid-template-columns: minmax(0, 1fr); }
+.com-joomcck .jcck-choice { @apply jcck:m-0 jcck:flex jcck:min-h-11 jcck:cursor-pointer jcck:items-center jcck:gap-3; }
+.com-joomcck .jcck-choice input { @apply jcck:m-0 jcck:size-5 jcck:shrink-0; }
+.com-joomcck .jcck-choice:has(:disabled) { opacity: 0.6; cursor: default; }
+.com-joomcck .jcck-choices-buttons { @apply jcck:flex jcck:flex-wrap jcck:gap-2; }
+.com-joomcck .jcck-choices-buttons .jcck-choice { @apply jcck:relative jcck:justify-center jcck:border jcck:border-solid jcck:px-4; min-block-size: var(--jcck-field-height); background: var(--jcck-field); border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); }
+.com-joomcck .jcck-choices-buttons input { @apply jcck:absolute jcck:inset-0 jcck:size-full jcck:cursor-pointer; opacity: 0; }
+.com-joomcck .jcck-choices-buttons .jcck-choice:hover { border-color: currentColor; }
+.com-joomcck .jcck-choices-buttons .jcck-choice:has(:checked) { color: var(--jcck-accent-text); background: var(--jcck-accent); border-color: var(--jcck-accent); }
+.com-joomcck .jcck-choices-buttons .jcck-choice:has(:focus-visible) { outline: 2px solid var(--jcck-focus); outline-offset: 2px; }
+.com-joomcck .jcck-switch {
+  @apply jcck:relative jcck:m-0 jcck:block jcck:h-7 jcck:w-12 jcck:cursor-pointer jcck:rounded-full;
+  appearance: none; background: var(--jcck-field-border); border: 0; transition: background-color 0.15s;
+}
+.com-joomcck .jcck-switch::before { @apply jcck:absolute jcck:size-5 jcck:rounded-full; content: ""; inset-block-start: 0.25rem; inset-inline-start: 0.25rem; background: var(--jcck-surface); transition: inset-inline-start 0.15s; }
+.com-joomcck .jcck-switch:checked { background: var(--jcck-accent); }
+.com-joomcck .jcck-switch:checked::before { inset-inline-start: 1.5rem; background: var(--jcck-accent-text); }
+@media (prefers-reduced-motion: reduce) { .com-joomcck :is(.jcck-switch, .jcck-switch::before) { transition: none; } }
+.com-joomcck .jcck-form .jcck-link { @apply jcck:mt-1 jcck:min-h-6 jcck:cursor-pointer jcck:border-0 jcck:bg-transparent jcck:p-0 jcck:text-sm jcck:underline; color: inherit; }
+.com-joomcck .jcck-search { position: relative; }
+.com-joomcck .jcck-picked { @apply jcck:mt-0 jcck:mb-2 jcck:flex jcck:list-none jcck:flex-wrap jcck:gap-2 jcck:p-0; }
+.com-joomcck .jcck-picked li { @apply jcck:inline-flex jcck:items-center jcck:gap-1 jcck:border jcck:border-solid jcck:ps-3; border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); overflow-wrap: anywhere; }
+.com-joomcck .jcck-picked button { @apply jcck:grid jcck:size-9 jcck:cursor-pointer jcck:place-items-center jcck:border-0 jcck:bg-transparent jcck:p-0 jcck:text-lg; color: inherit; }
+.com-joomcck .jcck-options { @apply jcck:absolute jcck:inset-x-0 jcck:z-20 jcck:mt-1 jcck:mb-0 jcck:list-none jcck:overflow-auto jcck:border jcck:border-solid jcck:p-1; max-block-size: 18rem; color: var(--jcck-field-text); background: var(--jcck-surface); border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.com-joomcck .jcck-options li { @apply jcck:cursor-pointer jcck:px-3 jcck:py-2; border-radius: calc(var(--jcck-field-radius) / 1.5); }
+.com-joomcck .jcck-options li:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.com-joomcck .jcck-options [data-active] { background: color-mix(in srgb, var(--jcck-accent) 16%, transparent); outline: 2px solid var(--jcck-focus); outline-offset: -2px; }
+.com-joomcck .jcck-options [aria-disabled] { opacity: 0.65; cursor: default; }
+.com-joomcck .jcck-rows-list { @apply jcck:mt-0 jcck:mb-3 jcck:grid jcck:list-none jcck:gap-3 jcck:p-0; }
+.com-joomcck .jcck-rows-row { @apply jcck:flex jcck:items-start jcck:gap-3; }
+.com-joomcck .jcck-rows-row > .jcck-form-row { @apply jcck:flex-1; }
+.com-joomcck .jcck-rows-row > .jcck-tools { @apply jcck:mt-7; }
+.com-joomcck .jcck-rows-row .jcck-label { @apply jcck:text-sm; }
+.com-joomcck .jcck-tools { @apply jcck:flex jcck:shrink-0 jcck:gap-1; }
+.com-joomcck .jcck-tools .jcck-button { @apply jcck:size-10 jcck:justify-center jcck:p-0; }
+.com-joomcck .jcck-form-errors { @apply jcck:mb-4 jcck:border jcck:border-solid jcck:p-4; background: color-mix(in srgb, var(--jcck-danger) 7%, var(--jcck-surface)); border-color: var(--jcck-danger); border-inline-start-width: 0.375rem; border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-form-errors :is(p, ul) { @apply jcck:m-0; }
+.com-joomcck .jcck-form-errors ul { @apply jcck:mt-2 jcck:ps-5; }
+.com-joomcck .jcck-form-errors a { color: inherit; }
+@container jcck-form (width <= 30rem) { .com-joomcck .jcck-rows-row { flex-wrap: wrap; } .com-joomcck .jcck-rows-row > .jcck-tools { margin-block-start: 0; } }
+/* The colours of the person's own high contrast mode. */
+@media (forced-colors: active) {
+  .com-joomcck .jcck-switch { appearance: auto; }
+  .com-joomcck .jcck-switch::before { content: none; }
+  .com-joomcck .jcck-choices-buttons .jcck-choice:has(:checked) { color: SelectedItemText; background: SelectedItem; border-color: SelectedItem; forced-color-adjust: none; }
+  .com-joomcck .jcck-options [data-active] { background: SelectedItem; color: SelectedItemText; forced-color-adjust: none; }
+}
+
+/* Uploads in the record form. */
+.com-joomcck .jcck-files { @apply jcck:grid jcck:gap-3 jcck:border jcck:border-dashed jcck:p-3; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-files-over { border-color: var(--jcck-accent); background: color-mix(in srgb, var(--jcck-accent) 8%, transparent); }
+.com-joomcck .jcck-files-rows { @apply jcck:m-0 jcck:grid jcck:list-none jcck:gap-2 jcck:p-0; }
+.com-joomcck .jcck-files-rows:empty { display: none; }
+.com-joomcck .jcck-files-drop { @apply jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-x-3 jcck:gap-y-1; }
+.com-joomcck .jcck-files-drop:has(input:focus-visible) .jcck-button { outline: 2px solid var(--jcck-focus); outline-offset: 2px; }
+.com-joomcck .jcck-files-drop .jcck-help { @apply jcck:m-0 jcck:w-full; }
+.com-joomcck .jcck-files-status { @apply jcck:m-0 jcck:text-sm; }
+.com-joomcck .jcck-files-status:empty { display: none; }
+.com-joomcck .jcck-file { @apply jcck:flex jcck:items-start jcck:gap-3 jcck:border jcck:border-solid jcck:p-2; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: calc(var(--jcck-radius) / 1.5); }
+.com-joomcck .jcck-file-dragged { opacity: 0.4; }
+.com-joomcck .jcck-file-preview { @apply jcck:block jcck:shrink-0; }
+.com-joomcck .jcck-file-preview:empty { display: none; }
+.com-joomcck .jcck-file-preview img { @apply jcck:block jcck:size-16 jcck:object-cover; border-radius: calc(var(--jcck-radius) / 2); }
+.com-joomcck .jcck-file-preview[draggable="true"] { cursor: grab; }
+.com-joomcck .jcck-file-texts { @apply jcck:grid jcck:min-w-0 jcck:flex-1 jcck:gap-2; }
+.com-joomcck .jcck-file-texts label { @apply jcck:m-0 jcck:block jcck:text-sm; }
+.com-joomcck .jcck-file-texts progress { @apply jcck:h-2 jcck:w-full; }
+.com-joomcck .jcck-file-name { @apply jcck:m-0; overflow-wrap: anywhere; }
+.com-joomcck .jcck-file-failed { border-color: var(--jcck-danger); }
+@media (max-width: 30rem) { .com-joomcck .jcck-file { flex-wrap: wrap; } .com-joomcck .jcck-file-texts { min-width: 60%; } }

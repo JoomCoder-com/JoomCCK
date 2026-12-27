@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useForm } from '../state';
+
 defineProps<{ title?: string }>();
+const { heading } = useForm();
 </script>
 
 <template>
   <section class="jcck-form-box">
-    <h2 v-if="title" class="jcck-form-title">{{ title }}</h2>
+    <component :is="heading" v-if="title" class="jcck-form-title">{{ title }}</component>
     <slot />
   </section>
 </template>

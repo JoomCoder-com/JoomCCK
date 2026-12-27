@@ -18,7 +18,7 @@ export default async function (w) {
   const make = async (where, type, label, params = {}, extra = {}) => (await w.field(where.typeId, type, label, extra, params)).data.id;
   const field = {
     pic: await make(ids, 'image', 'Pic', { max_size: '0.2', download_access: '0' }),
-    docs: await make(ids, 'file', 'Docs', { formats: 'pdf, txt, zip', max: '2', download_access: '2', zip: '1' }),
+    docs: await make(ids, 'file', 'Docs', { formats: 'pdf, txt, zip', max: '2', download_access: '2', zip: '1', titles: '0' }),
     song: await make(ids, 'audio', 'Song', { download_access: '0' }),
     film: await make(ids, 'video', 'Film', { upload_access: '6', link_access: '6', sites: ['youtube'] }),
     clip: await make(ids, 'video', 'Clip', { sites: ['youtube'], hosts: 'player.example.org' }),
@@ -84,7 +84,7 @@ export default async function (w) {
   const sound1 = await send(author, 'song', 'a.mp3', sound('One', 'Two'));
   const all = { ...rows('docs', [{ file: good.id, name: 'evil.html', size: 1, title: 'x', width: 9 }]), ...rows('pic', [{ file: pic.id }]), ...rows('song', [{ file: sound1.id }]), ...rows('kept', [{ file: kept.id }]) };
   const saved = await submit(ids, author, titled('Own', all));
-  check('control: the uploader saves it, and the name in the form is ignored', saved.text.includes('Saved.') && saved.text.includes('plan.pdf') && !saved.text.includes('evil.html'), saved.text.match(/alert[\s\S]{0,300}/)?.[0]);
+  check('control: the uploader saves it, and the name in the form is ignored', saved.text.includes('Saved.') && saved.text.includes('plan.pdf') && !saved.text.includes('evil.html'), JSON.stringify([saved.status, saved.errors, saved.url, saved.text.includes('Saved.'), saved.text.includes('plan.pdf'), saved.text.includes('evil.html')]));
   const twice = await submit(ids, author, titled('Twice', rows('docs', [{ file: good.id }])));
   check('a file belongs to one record only', refused(twice), twice.url);
   const third = [await send(author, 'docs', '1.txt', Buffer.from('1')), await send(author, 'docs', '2.txt', Buffer.from('2')), await send(author, 'docs', '3.txt', Buffer.from('3'))];
@@ -124,9 +124,7 @@ export default async function (w) {
   check('it goes when the record is closed', await is(url) === 404 && (await picture(guest, pic.id, 'record')).status === 404 && (await open(member, good.id)).status === 404, await is(url));
   await call('records.state', { id, state: 1 });
   url = await published();
-  const pictureField = await call('fields.get', { id: field.pic });
-  const values = Object.fromEntries(pictureField.data.form.flatMap((set) => set.fields).filter((item) => !item.path.includes('.')).map((item) => [item.path, item.value]));
-  await call('fields.save', { id: field.pic, values: { ...values, access_view: '2', params: { download_access: '0', max_size: '0.2' } } });
+  await call('fields.save', { id: field.pic, values: { access_view: '2' } });
   check('it goes when the field is closed', url !== '' && await is(url) === 404 && (await picture(guest, pic.id, 'record')).status === 404, `${url} ${await is(url)}`);
   const inside = await picture(member, pic.id, 'record');
   check('a member still sees it, without a public copy', inside.status === 200 && !inside.url.includes('/pictures/') && inside.headers.get('cache-control')?.includes('private'), `${inside.status} ${inside.url}`);

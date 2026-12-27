@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Fields;
 
+use JoomCoder\Component\Joomcck\Administrator\Files\EndingsRule;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\PictureSize;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
@@ -36,6 +37,18 @@ abstract class FileField extends FieldType
     /** The file endings when the owner of the field chose none, for example "jpg, png". */
     abstract protected function usualEndings(): string;
 
+    /** The largest file in megabytes, when the owner of the field chose nothing else. */
+    protected function usualSize(): int
+    {
+        return 50;
+    }
+
+    /** The view level that can save the files themselves, when the owner of the field chose nothing else. */
+    protected function usualDownload(): int
+    {
+        return 1;
+    }
+
     /** @return string[] The endings people can upload */
     public function endings(FieldDefinition $field): array
     {
@@ -51,7 +64,7 @@ abstract class FileField extends FieldType
 
     public function mostBytes(FieldDefinition $field): int
     {
-        return (int) (max(0.01, (float) $field->params->get('max_size', 10)) * 1048576);
+        return (int) (max(0.01, (float) $field->params->get('max_size', $this->usualSize())) * 1048576);
     }
 
     /** The view level of the people who can add a "file" or a "link". 1 is everybody who may fill in the field. */
@@ -63,7 +76,7 @@ abstract class FileField extends FieldType
     /** The view level of the people who can save the files themselves; 0 for nobody. */
     public function accessToDownload(FieldDefinition $field): int
     {
-        return (int) $field->params->get('download_access', 1);
+        return (int) $field->params->get('download_access', $this->usualDownload());
     }
 
     /** Can a value also be a link, for example to a film on another website? */
@@ -122,9 +135,77 @@ abstract class FileField extends FieldType
         return $this->most($field) > 1;
     }
 
-    public function settingsFiles(): array
+    public function settings(): array
     {
-        return [JPATH_ADMINISTRATOR . '/components/com_joomcck/forms/files.xml', ...parent::settingsFiles()];
+        return [...$this->uploadSettings(), ...$this->listSettings()];
+    }
+
+    /** @return array<string, Input> What can be uploaded, by the name of the setting */
+    final protected function uploadSettings(): array
+    {
+        return [
+            'formats'         => Input::text('formats')->label(Text::_('COM_JOOMCCK_FILES_FORMATS'))->help(Text::_('COM_JOOMCCK_FILES_FORMATS_DESC'))
+                ->max(500)->rule(new EndingsRule())->default($this->usualEndings()),
+            'max_size'        => Input::number('max_size', 2)->label(Text::_('COM_JOOMCCK_FILES_MAX_SIZE'))->help(Text::_('COM_JOOMCCK_FILES_MAX_SIZE_DESC'))
+                ->min(0.01)->max(20000)->default($this->usualSize()),
+            'download_access' => Input::level('download_access', 0)->label(Text::_('COM_JOOMCCK_FILES_DOWNLOAD'))->help(Text::_('COM_JOOMCCK_FILES_DOWNLOAD_DESC'))
+                ->default($this->usualDownload()),
+            'folder'          => Input::text('folder')->label(Text::_('COM_JOOMCCK_FILES_FOLDER'))->help(Text::_('COM_JOOMCCK_FILES_FOLDER_DESC'))
+                ->max(60)->rule('pattern', '^[A-Za-z0-9_-][A-Za-z0-9_.-]*$', Text::_('COM_JOOMCCK_FILES_FOLDER_WRONG')),
+        ];
+    }
+
+    /** @return Input[] For fields with several files */
+    final protected function listSettings(): array
+    {
+        $sorts = [];
+
+        foreach (['manual', 'name', 'name_desc', 'newest', 'oldest', 'size', 'size_desc', 'hits_desc', 'hits'] as $sort) {
+            $sorts[$sort] = Text::_('COM_JOOMCCK_FILES_SORT_' . strtoupper($sort));
+        }
+
+        return [
+            Input::number('max')->label(Text::_('COM_JOOMCCK_FILES_MAX'))->help(Text::_('COM_JOOMCCK_FILES_MAX_DESC'))->min(0)->max(self::MOST)->default(0),
+            Input::toggle('titles', true)->label(Text::_('COM_JOOMCCK_FILES_TITLES')),
+            Input::toggle('texts')->label(Text::_('COM_JOOMCCK_FILES_TEXTS')),
+            Input::menu('sort')->label(Text::_('COM_JOOMCCK_FILES_SORT'))->required()->options($sorts)->default('manual'),
+            Input::toggle('author_removes', true)->label(Text::_('COM_JOOMCCK_FILES_AUTHOR_REMOVES'))->help(Text::_('COM_JOOMCCK_FILES_AUTHOR_REMOVES_DESC')),
+        ];
+    }
+
+    /**
+     * How large one of the sizes() is.
+     *
+     * @param string $size "list", "record" or "large"
+     *
+     * @return Input[]
+     */
+    final protected function sizeSettings(string $size, int $width, int $height, ?bool $isCut = null): array
+    {
+        $name = strtoupper($size);
+
+        return [
+            Input::number($size . '_width')->label(Text::_('COM_JOOMCCK_PICTURE_WIDTH_' . $name))->help(Text::_('COM_JOOMCCK_PICTURE_SIZE_DESC'))->min(0)->max(2560)->default($width),
+            Input::number($size . '_height')->label(Text::_('COM_JOOMCCK_PICTURE_HEIGHT_' . $name))->min(0)->max(2560)->default($height),
+            ...($isCut === null ? [] : [Input::toggle($size . '_crop', $isCut)->label(Text::_('COM_JOOMCCK_PICTURE_CROP_' . $name))->help(Text::_('COM_JOOMCCK_PICTURE_CROP_DESC'))]),
+        ];
+    }
+
+    final protected function qualitySetting(): Input
+    {
+        return Input::number('quality')->label(Text::_('COM_JOOMCCK_PICTURE_QUALITY'))->help(Text::_('COM_JOOMCCK_PICTURE_QUALITY_DESC'))->min(30)->max(100)->default(82);
+    }
+
+    /** Where people find the links to save the files. */
+    final protected function downloadsSetting(): Input
+    {
+        return Input::choice('downloads')->multiple()->label(Text::_('COM_JOOMCCK_FILES_DOWNLOADS'))->options($this->places());
+    }
+
+    /** @return array<string, string> */
+    final protected function places(): array
+    {
+        return ['list' => Text::_('COM_JOOMCCK_PLACE_LIST'), 'record' => Text::_('COM_JOOMCCK_PLACE_RECORD')];
     }
 
     public function input(FieldDefinition $field): Input

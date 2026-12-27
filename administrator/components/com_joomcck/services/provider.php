@@ -16,7 +16,6 @@ use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
 use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
-use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
@@ -28,6 +27,11 @@ use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
+use JoomCoder\Component\Joomcck\Administrator\Settings\AppSettings;
+use JoomCoder\Component\Joomcck\Administrator\Settings\CategorySettings;
+use JoomCoder\Component\Joomcck\Administrator\Settings\Choices;
+use JoomCoder\Component\Joomcck\Administrator\Settings\FieldSettings;
+use JoomCoder\Component\Joomcck\Administrator\Settings\TypeSettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 use Joomla\CMS\Component\Router\RouterFactoryInterface;
@@ -50,7 +54,6 @@ return new class () implements ServiceProviderInterface {
         $container->registerServiceProvider(new RouterFactory('\\JoomCoder\\Component\\Joomcck'));
 
         $container->share(Policy::class, static fn (Container $c) => new Policy($c->get(StructureRepository::class)));
-        $container->share(SchemaBuilder::class, static fn () => new SchemaBuilder());
         $container->share(
             FieldRegistry::class,
             static fn (Container $c) => new FieldRegistry($c->get(DispatcherInterface::class))
@@ -109,6 +112,20 @@ return new class () implements ServiceProviderInterface {
                 $c->get(TagChoice::class)
             )
         );
+        $container->share(
+            Choices::class,
+            static fn (Container $c) => new Choices($c->get(DatabaseInterface::class), $c->get(StructureRepository::class), $c->get(LayoutRenderer::class))
+        );
+        $container->share(
+            AppSettings::class,
+            static fn (Container $c) => new AppSettings($c->get(Choices::class), $c->get(LayoutRenderer::class), $c->get(ThemeRegistry::class))
+        );
+        $container->share(
+            TypeSettings::class,
+            static fn (Container $c) => new TypeSettings($c->get(DatabaseInterface::class), $c->get(StructureRepository::class), $c->get(Choices::class))
+        );
+        $container->share(FieldSettings::class, static fn (Container $c) => new FieldSettings($c->get(Choices::class)));
+        $container->share(CategorySettings::class, static fn (Container $c) => new CategorySettings($c->get(StructureRepository::class), $c->get(Choices::class)));
         $container->share(FileStore::class, static fn (Container $c) => new FileStore($c->get(DatabaseInterface::class)));
         $container->share(Pictures::class, static fn (Container $c) => new Pictures($c->get(FileStore::class)));
         $container->share(

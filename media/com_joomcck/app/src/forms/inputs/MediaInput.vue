@@ -1,16 +1,21 @@
 <script setup lang="ts">
-// Joomla's media manager, with a text for people who do not see the picture.
+// Joomla's media manager. The answer is the address of the picture, or with "alt" also a text for people who do not see it.
 import { computed, useTemplateRef } from 'vue';
 import { useDrawn } from '../drawn';
 import type { InputProps } from '../field';
 import { useForm } from '../state';
 
 const props = defineProps<InputProps>();
-const emit = defineEmits<{ 'update:modelValue': [value: Record<string, string>] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: string | Record<string, string>] }>();
 const form = useForm();
 const host = useTemplateRef<HTMLElement>('host');
-const value = computed(() => ({ imagefile: '', alt_text: '', ...(props.modelValue as Record<string, string> | undefined) }));
-const change = (part: Record<string, string>): void => emit('update:modelValue', { ...value.value, ...part });
+const hasText = props.input.props?.alt === true;
+const value = computed<Record<string, string>>(() => ({ imagefile: '', alt_text: '', ...(hasText ? props.modelValue : { imagefile: props.modelValue ?? '' }) }));
+
+function change(part: Record<string, string>): void {
+  const answer = { ...value.value, ...part };
+  emit('update:modelValue', hasText ? answer : answer.imagefile);
+}
 
 useDrawn(form, props.path, host, (element) => {
   const input = element.querySelector<HTMLInputElement>('input');
@@ -25,6 +30,8 @@ useDrawn(form, props.path, host, (element) => {
 
 <template>
   <div ref="host" />
-  <label class="jcck-label jcck-label-small" :for="`${attrs.id}-alt`">{{ form.text('alt') }}</label>
-  <input :id="`${attrs.id}-alt`" class="jcck-control" type="text" maxlength="190" :value="value.alt_text" @input="change({ alt_text: ($event.target as HTMLInputElement).value })">
+  <template v-if="hasText">
+    <label class="jcck-label jcck-label-small" :for="`${attrs.id}-alt`">{{ form.text('alt') }}</label>
+    <input :id="`${attrs.id}-alt`" class="jcck-control" type="text" maxlength="190" :value="value.alt_text" @input="change({ alt_text: ($event.target as HTMLInputElement).value })">
+  </template>
 </template>

@@ -2,15 +2,15 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import PageHead from '../components/PageHead.vue';
-import SchemaForm from '../components/SchemaForm.vue';
+import SettingsForm from '../components/SettingsForm.vue';
+import type { FormSchema } from '../forms/types';
 import { call, t } from '../lib/api';
 import { saveFile } from '../lib/file';
-import type { SchemaSet } from '../lib/form';
 import { useLoad } from '../lib/load';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
-const { data, error, reload } = useLoad(() => call<{ id: number; title: string; package: string; form: SchemaSet[] }>('apps.get', { id: Number(props.id) }));
+const { data, error, reload } = useLoad(() => call<{ id: number; title: string; package: string; form: FormSchema }>('apps.get', { id: Number(props.id) }));
 
 const problem = ref('');
 
@@ -41,6 +41,6 @@ async function save(values: Record<string, unknown>): Promise<void> {
     <button v-if="id !== '0'" type="button" class="jcck-btn" :title="t('SAVE_FIRST')" @click="exportApp">{{ t('EXPORT') }}</button>
   </PageHead>
   <p v-if="error || problem" role="alert" class="jcck-alert">{{ error || problem }}</p>
-  <p v-if="data?.package" class="jcck-help jcck:mb-4">{{ t('FROM_PACKAGE', data.package) }}</p>
-  <SchemaForm v-if="data" :sets="data.form" :save="save" />
+  <p v-if="data?.package" class="jcck-help jcck:mb-4!">{{ t('FROM_PACKAGE', data.package) }}</p>
+  <SettingsForm v-if="data" name="app" :form="data.form" :save="save" has-list />
 </template>

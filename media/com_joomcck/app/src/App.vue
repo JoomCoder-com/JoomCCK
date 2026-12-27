@@ -16,7 +16,7 @@ const on = 'jcck:bg-slate-900! jcck:text-white! jcck:dark:bg-slate-100! jcck:dar
 </script>
 
 <template>
-  <div class="jcck-app">
+  <div class="com-joomcck jcck-app">
     <nav v-if="pages.length > 1" class="jcck:mb-6 jcck:flex jcck:flex-wrap jcck:gap-1" :aria-label="t('NAV')">
       <RouterLink v-for="[path, label] in pages" :key="path" :to="path!" :class="[tab, route.path.startsWith(path!) && on]">{{ t(label!) }}</RouterLink>
     </nav>

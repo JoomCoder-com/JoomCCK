@@ -7,6 +7,7 @@ namespace {{namespace}};
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use Joomla\CMS\Language\Text;
 
 /**
  * A field type. JoomCCK does the rest around it: permissions, SQL, saving, search and escaping.
@@ -18,6 +19,14 @@ final class {{Class}} extends FieldType
     public function icon(): string
     {
         return 'pen';
+    }
+
+    /** What can be set for each field of this type. Read it with $field->params->get('maxlength'). */
+    public function settings(): array
+    {
+        return [
+            Input::number('maxlength')->label(Text::_('PLG_JOOMCCK_{{NAME}}_MAXLENGTH'))->min(1)->max(191)->default(100),
+        ];
     }
 
     /**

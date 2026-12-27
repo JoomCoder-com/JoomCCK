@@ -8,12 +8,14 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
-use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
+use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
+use JoomCoder\Component\Joomcck\Administrator\Settings\FieldSettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
-use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Table\Table;
 use Joomla\CMS\User\User;
 use Joomla\Registry\Registry;
 
@@ -35,13 +37,12 @@ final class FieldActions extends Actions
         $id   = (int) ($input['id'] ?? 0);
         $row  = $this->row('Field', $id);
         $type = $id > 0 ? (string) $row->field_type : (string) ($input['type'] ?? '');
-        $data = $id > 0 ? ['params' => (new Registry($row->params))->toArray()] + $this->columns($row) : [];
 
         return [
             'id'       => $id,
             'type'     => $type,
             'typeName' => $this->plugin($type)->title(),
-            'form'     => $this->schema($this->fieldForm($type), $data),
+            'form'     => $this->settings($type, $id, $row),
         ];
     }
 
@@ -56,10 +57,7 @@ final class FieldActions extends Actions
             throw new ApiError(404, Text::_('COM_JOOMCCK_ERROR_NOT_FOUND'));
         }
 
-        $data = $this->validated($this->fieldForm($type), (array) ($input['values'] ?? []));
-
-        $this->guardLevels($id > 0 ? $this->columns($row) : [], $data, $user);
-        $this->guardLevels($id > 0 ? (new Registry($row->params))->toArray() : [], (array) ($data['params'] ?? []), $user);
+        $data         = $this->checked($this->settings($type, $id, $row), (array) ($input['values'] ?? []), $user, $id === 0);
         $data['name'] = $this->name($typeId, $id, (string) ($data['name'] ?? $row->name), $data['label']);
 
         if ($id === 0) {
@@ -104,15 +102,11 @@ final class FieldActions extends Actions
             ?? throw new ApiError(404, Text::_('COM_JOOMCCK_ERROR_FIELD_TYPE'));
     }
 
-    private function fieldForm(string $type): Form
+    private function settings(string $type, int $id, Table $row): SettingsForm
     {
-        $form = $this->form('field');
+        $stored = $id > 0 ? ['params' => (new Registry($row->params))->toArray()] + $this->columns($row) : [];
 
-        foreach ($this->plugin($type)->settingsFiles() as $file) {
-            $form->loadFile($file);
-        }
-
-        return $form;
+        return new SettingsForm($this->container->get(FieldSettings::class)->form($this->plugin($type)), $stored);
     }
 
     /** The name used in layouts and URLs: lower case letters, digits and "_", unique in the type. */

@@ -53,6 +53,27 @@ final class Block implements \JsonSerializable
     }
 
     /**
+     * The same parts one step deeper: "size" becomes "params.size", also where something depends on it.
+     *
+     * @param array<int, self|Input> $parts
+     *
+     * @return array<int, self|Input>
+     */
+    public static function under(string $prefix, array $parts): array
+    {
+        return array_map(static function (self|Input $part) use ($prefix): self|Input {
+            if ($part instanceof Input) {
+                return $part->under($prefix);
+            }
+
+            $block        = new self($part->is, $part->props, self::under($prefix, $part->children));
+            $block->shown = $part->shown?->under($prefix);
+
+            return $block;
+        }, array_values($parts));
+    }
+
+    /**
      * An input is only named: the form holds all of them in one list.
      *
      * @param array<int, Block|Input> $parts

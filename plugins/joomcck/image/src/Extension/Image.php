@@ -9,11 +9,11 @@
 namespace JoomCoder\Plugin\Joomcck\Image\Extension;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
-use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\MediaPicture;
 use JoomCoder\Component\Joomcck\Administrator\Files\PictureSize;
+use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
@@ -44,15 +44,45 @@ final class Image extends FileField implements ReadsVersion6
         return 1;
     }
 
-    public function accessToDownload(FieldDefinition $field): int
+    protected function usualSize(): int
     {
-        return (int) $field->params->get('download_access', 0);
+        return 10;
     }
 
-    /** A single picture needs no order and no number of files, so the shared settings stay out. */
-    public function settingsFiles(): array
+    protected function usualDownload(): int
     {
-        return FieldType::settingsFiles();
+        return 0;
+    }
+
+    public function settings(): array
+    {
+        $upload = $this->uploadSettings();
+
+        return [
+            Block::box(
+                Text::_('COM_JOOMCCK_TAB_SETTINGS'),
+                Input::menu('source')->label(Text::_('PLG_JOOMCCK_IMAGE_SOURCE'))->help(Text::_('PLG_JOOMCCK_IMAGE_SOURCE_DESC'))->required()->options([
+                    'upload' => Text::_('PLG_JOOMCCK_IMAGE_UPLOAD'),
+                    'media'  => Text::_('PLG_JOOMCCK_IMAGE_MEDIA'),
+                    'folder' => Text::_('PLG_JOOMCCK_IMAGE_FOLDER'),
+                ])->default('upload'),
+                $upload['formats'],
+                $upload['max_size']->showWhen('source', 'upload'),
+                Input::text('directory')->label(Text::_('PLG_JOOMCCK_IMAGE_DIRECTORY'))->help(Text::_('PLG_JOOMCCK_IMAGE_DIRECTORY_DESC'))->max(190)->showWhen('source', 'media', 'folder'),
+                Input::toggle('subfolders')->label(Text::_('PLG_JOOMCCK_IMAGE_SUBFOLDERS'))->showWhen('source', 'folder'),
+                Input::toggle('titles')->label(Text::_('PLG_JOOMCCK_IMAGE_CAPTION'))->help(Text::_('PLG_JOOMCCK_IMAGE_CAPTION_DESC')),
+                Input::media('standard')->label(Text::_('PLG_JOOMCCK_IMAGE_STANDARD'))->help(Text::_('PLG_JOOMCCK_IMAGE_STANDARD_DESC')),
+                Input::choice('enlarge')->multiple()->label(Text::_('PLG_JOOMCCK_IMAGE_ENLARGE'))->help(Text::_('PLG_JOOMCCK_IMAGE_ENLARGE_DESC'))
+                    ->options($this->places())->default(['record']),
+                $upload['download_access']->showWhen('source', 'upload'),
+                $upload['folder']->showWhen('source', 'upload')
+            ),
+            Block::box(Text::_('COM_JOOMCCK_TAB_PICTURES'), ...[
+                ...$this->sizeSettings('list', 640, 420, true),
+                ...$this->sizeSettings('record', 1200, 0, false),
+                $this->qualitySetting(),
+            ]),
+        ];
     }
 
     public function sizes(FieldDefinition $field): array
@@ -77,7 +107,7 @@ final class Image extends FileField implements ReadsVersion6
     public function input(FieldDefinition $field): Input
     {
         return match ($this->source($field)) {
-            'media'  => Input::make('media')->with('folder', trim((string) $field->params->get('directory', ''), '/')),
+            'media'  => Input::media('', true)->with('folder', trim((string) $field->params->get('directory', ''), '/')),
             // A picture that was removed from the folder is still chosen: validate() says so.
             'folder' => Input::choice()->look('search')->options($this->options($field), true),
             default  => parent::input($field),

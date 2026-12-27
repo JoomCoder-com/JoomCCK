@@ -8,7 +8,6 @@
 	<namespace path="src">{{plugin}}</namespace>
 	<files>
 		<filename>app.json</filename>
-		<folder>forms</folder>
 		<folder>language</folder>
 		<folder>layouts</folder>
 		<folder plugin="{{name}}">services</folder>

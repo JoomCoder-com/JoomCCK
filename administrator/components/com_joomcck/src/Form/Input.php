@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Filter\InputFilter;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
@@ -47,6 +48,11 @@ final class Input implements \JsonSerializable
     private string $filter = 'text';
 
     private string $module = '';
+
+    /** What it starts with; null for nothing */
+    private mixed $default = null;
+
+    private bool $isLevel = false;
 
     /** @var array<string, mixed> What only this kind of input knows */
     private array $props = [];
@@ -111,6 +117,44 @@ final class Input implements \JsonSerializable
         return (new self('choice', $path))->look('buttons')->options(['1' => $yes ?: Text::_('JYES'), '0' => $no ?: Text::_('JNO')]);
     }
 
+    /** One of several options, in a menu that opens. */
+    public static function menu(string $path = ''): self
+    {
+        return self::choice($path)->look('select');
+    }
+
+    /** Yes or no, as a switch. It always has an answer. */
+    public static function toggle(string $path = '', bool $isOn = false): self
+    {
+        return self::yesNo($path)->look('switch')->required()->default($isOn);
+    }
+
+    /**
+     * Who can do something: one of the view levels of Joomla.
+     *
+     * @param int ...$more 0 offers "nobody" too, and -1 the author of a record
+     */
+    public static function level(string $path = '', int ...$more): self
+    {
+        $texts          = [0 => Text::_('COM_JOOMCCK_NOBODY'), -1 => Text::_('COM_JOOMCCK_AUTHOR')];
+        $input          = self::menu($path)->required()
+            ->options(array_intersect_key($texts, array_flip($more)) + array_column(HTMLHelper::_('access.assetgroups'), 'text', 'value'));
+        $input->isLevel = true;
+
+        return $input;
+    }
+
+    /**
+     * A picture of Joomla's media manager. The answer is its address, or with a text for people who don't see it two
+     * parts: "imagefile" and "alt_text".
+     */
+    public static function media(string $path = '', bool $withText = false): self
+    {
+        $input = (new self('media', $path))->with('alt', $withText);
+
+        return $withText ? $input->filter('data') : $input->rule('address');
+    }
+
     /** Joomla's editor. */
     public static function editor(string $path = ''): self
     {
@@ -164,6 +208,14 @@ final class Input implements \JsonSerializable
     public function placeholder(string $placeholder): self
     {
         $this->placeholder = $placeholder;
+
+        return $this;
+    }
+
+    /** What it starts with: a text or a number, or a list for several answers. */
+    public function default(mixed $value): self
+    {
+        $this->default = $value;
 
         return $this;
     }
@@ -260,7 +312,8 @@ final class Input implements \JsonSerializable
     /**
      * How answers are cleaned: "text" takes markup out, "html" keeps what is safe for everybody, "group-html" follows
      * the text filters of Joomla's user groups, "data" is for lists and named parts, "files" for uploads. "plain" is
-     * as typed: only for a field that checks the text itself, and escapes it wherever it is shown, as always.
+     * as typed: only for a field that checks the text itself, and escapes it wherever it is shown, as always. "spaces"
+     * is like "text" and keeps the spaces around it, for words that are put before or after something.
      */
     public function filter(string $filter): self
     {
@@ -278,6 +331,16 @@ final class Input implements \JsonSerializable
         return $input;
     }
 
+    /** One step deeper: "size" becomes "params.size", also where it depends on another answer. */
+    public function under(string $prefix): self
+    {
+        $input           = $this->at($prefix . '.' . $this->path);
+        $input->shown    = $this->shown?->under($prefix);
+        $input->required = $this->required instanceof Condition ? $this->required->under($prefix) : $this->required;
+
+        return $input;
+    }
+
     // ---- For the form
 
     public function path(): string
@@ -285,9 +348,26 @@ final class Input implements \JsonSerializable
         return $this->path;
     }
 
+    /** The id of the element on the page. */
+    public function id(): string
+    {
+        return 'jcck-' . strtr($this->path, '.', '-');
+    }
+
     public function condition(): ?Condition
     {
         return $this->shown;
+    }
+
+    public function start(): mixed
+    {
+        return self::plain($this->default);
+    }
+
+    /** Is the answer a view level? You can only give one you have yourself. */
+    public function isLevel(): bool
+    {
+        return $this->isLevel;
     }
 
     /** Something set by with(). */
@@ -304,6 +384,12 @@ final class Input implements \JsonSerializable
     public function moduleFile(): string
     {
         return $this->module;
+    }
+
+    /** Is it a list where one answer is expected? A form never sends that, but a program may. */
+    public function isMisshapen(mixed $raw): bool
+    {
+        return \is_array($raw) && !$this->isMultiple() && $this->filter !== 'data';
     }
 
     /** What was sent, in the shape and with the content this input can have. */
@@ -340,8 +426,38 @@ final class Input implements \JsonSerializable
             'html'           => InputFilter::getInstance([], [], 1, 1)->clean((string) $text, 'html'),
             'group-html'     => ComponentHelper::filterText((string) $text),
             'plain', 'files' => trim(mb_scrub((string) $text, 'UTF-8')),
+            'spaces'         => (string) InputFilter::getInstance()->clean((string) $text, 'string'),
             default          => self::cleanText($text),
         };
+    }
+
+    /** A stored value as the browser has it. A choice that is gone is no choice any more. */
+    public function known(mixed $stored): mixed
+    {
+        $value = $this->isMultiple ? array_values((array) $stored) : $stored;
+        $value = self::plain($value);
+
+        if ($this->options === null || $this->isOpen) {
+            return $value;
+        }
+
+        $known = array_column($this->options, 'value');
+
+        return $this->isMultiple ? array_values(array_intersect(array_filter($value, 'is_string'), $known)) : (\in_array($value, $known, true) ? $value : '');
+    }
+
+    /** An answer as the type it stands for: 12 and not "12". A number nobody filled in gets the one it starts with. */
+    public function typed(mixed $value): mixed
+    {
+        if ($this->is === 'number' && $value === '') {
+            return $this->default ?? '';
+        }
+
+        $isNumber = $this->is === 'number' || ($this->options !== null && $this->options !== []
+            && array_filter(array_column($this->options, 'value'), static fn (string $option) => (string) (int) $option !== $option) === []);
+        $cast     = static fn (mixed $one) => \is_string($one) && is_numeric($number = strtr($one, ',', '.')) ? $number + 0 : $one;
+
+        return !$isNumber ? $value : (\is_array($value) ? array_map($cast, $value) : $cast($value));
     }
 
     /** Checks an answer that clean() returned, and tells $answers what is wrong. */
@@ -385,6 +501,11 @@ final class Input implements \JsonSerializable
         return Text::sprintf('COM_JOOMCCK_ERROR_REQUIRED', $this->label);
     }
 
+    public function invalidText(): string
+    {
+        return Text::sprintf('JLIB_FORM_VALIDATE_FIELD_INVALID', $this->label);
+    }
+
     public function isRequired(Answers $answers): bool
     {
         return \is_bool($this->required) ? $this->required : $this->required->met($answers->get(...));
@@ -411,6 +532,17 @@ final class Input implements \JsonSerializable
             'props'       => $this->props,
             'inputs'      => array_combine(array_map(static fn (self $input) => $input->path(), $this->inputs), $this->inputs),
         ], static fn (mixed $value) => $value !== '' && $value !== false && $value !== null && $value !== []);
+    }
+
+    /** Numbers and switches as texts, as forms send them. */
+    private static function plain(mixed $value): mixed
+    {
+        return match (true) {
+            \is_array($value) => array_map(self::plain(...), $value),
+            \is_bool($value)  => $value ? '1' : '0',
+            \is_scalar($value) => (string) $value,
+            default           => $value,
+        };
     }
 
     /** What min() and max() are about. */

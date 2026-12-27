@@ -11,7 +11,6 @@
 	<description>PLG_JOOMCCK_AUDIO_XML_DESCRIPTION</description>
 	<namespace path="src">JoomCoder\Plugin\Joomcck\Audio</namespace>
 	<files>
-		<folder>forms</folder>
 		<folder>language</folder>
 		<folder>layouts</folder>
 		<folder plugin="audio">services</folder>

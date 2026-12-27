@@ -1,22 +1,35 @@
 /* The management app. Every utility is prefixed (jcck:flex) and there is no global reset, so Joomla's own
    styles stay as they are. Not in a cascade layer: Joomla's unlayered styles would always win over it. */
-@import "tailwindcss/theme" layer(theme) prefix(jcck);
+/* "inline": see site.css. */
+@import "tailwindcss/theme" layer(theme) theme(inline) prefix(jcck);
 @import "tailwindcss/utilities" prefix(jcck);
+@import "./forms/forms.css";
 
 @source "./**/*.vue";
 @custom-variant dark (&:where([data-bs-theme=dark] *, [data-color-scheme=dark] *));
 
 .jcck-app {
-  color: var(--jcck-color-slate-800);
+  --jcck-accent: #1d4ed8; --jcck-accent-text: #fff; --jcck-focus: #2563eb;
+  --jcck-text: #1e293b; --jcck-muted: #475569; --jcck-danger: #be123c;
+  --jcck-surface: #fff; --jcck-border: #e2e8f0;
+  --jcck-field: #fff; --jcck-field-text: #0f172a; --jcck-field-border: #76839a; --jcck-field-border-width: 1px;
+  --jcck-field-radius: 0.375rem; --jcck-field-height: 2.5rem; --jcck-field-padding: 0.4375rem 0.75rem; --jcck-field-shadow: none;
+  --jcck-field-columns: minmax(0, 5fr) minmax(0, 8fr); --jcck-form-width: 60rem; --jcck-label-weight: 500;
+  --jcck-radius: 0.5rem; --jcck-gap: 1.25rem; --jcck-spacing: 1.25rem; --jcck-box-shadow: none;
+  color: var(--jcck-text);
   &, & *, & ::before, & ::after { box-sizing: border-box; }
-  &:where([data-bs-theme=dark] *, [data-color-scheme=dark] *) { color: var(--jcck-color-slate-200); }
+  &:where([data-bs-theme=dark] *, [data-color-scheme=dark] *) {
+    --jcck-accent: #93b4ff; --jcck-accent-text: #0b1220; --jcck-focus: #93b4ff;
+    --jcck-text: #e2e8f0; --jcck-muted: #a3b0c2; --jcck-danger: #fda4af;
+    --jcck-surface: #0f172a; --jcck-border: #334155;
+    --jcck-field: #1e293b; --jcck-field-text: #f1f5f9; --jcck-field-border: #7c8ba1;
+  }
 }
 
 .jcck-app .jcck-panel { @apply jcck:mb-5 jcck:rounded-lg jcck:border jcck:border-solid jcck:border-slate-200 jcck:bg-white jcck:p-5 jcck:dark:border-slate-700 jcck:dark:bg-slate-900; }
 .jcck-app .jcck-panel-title { @apply jcck:mt-0 jcck:mb-4 jcck:text-base jcck:font-semibold; }
 .jcck-app .jcck-label { @apply jcck:mb-1 jcck:block jcck:text-sm jcck:font-medium; }
 .jcck-app .jcck-help { @apply jcck:mt-1 jcck:mb-0 jcck:text-sm jcck:text-slate-600 jcck:dark:text-slate-400; }
-.jcck-app .jcck-input { @apply jcck:block jcck:w-full jcck:rounded-md jcck:border jcck:border-solid jcck:border-slate-300 jcck:bg-white jcck:px-3 jcck:py-2 jcck:text-sm jcck:text-slate-900 jcck:dark:border-slate-600 jcck:dark:bg-slate-800 jcck:dark:text-slate-100; }
 .jcck-app .jcck-btn { @apply jcck:inline-flex jcck:cursor-pointer jcck:items-center jcck:justify-center jcck:gap-2 jcck:rounded-md jcck:border jcck:border-solid jcck:border-slate-300 jcck:bg-white jcck:px-4 jcck:py-2 jcck:text-sm jcck:font-medium jcck:text-slate-800 jcck:no-underline jcck:hover:bg-slate-50 jcck:disabled:cursor-default jcck:disabled:opacity-50 jcck:dark:border-slate-600 jcck:dark:bg-slate-800 jcck:dark:text-slate-100 jcck:dark:hover:bg-slate-700; }
 .jcck-app .jcck-btn-primary { @apply jcck:border-blue-700 jcck:bg-blue-700 jcck:text-white jcck:hover:bg-blue-800 jcck:dark:border-blue-600 jcck:dark:bg-blue-600 jcck:dark:hover:bg-blue-700; }
 .jcck-app .jcck-btn-small { @apply jcck:px-2.5 jcck:py-1; }
@@ -24,12 +37,29 @@
 .jcck-app .jcck-link { @apply jcck:text-blue-700 jcck:no-underline jcck:hover:underline jcck:dark:text-blue-300; }
 .jcck-app .jcck-link-btn { @apply jcck:cursor-pointer jcck:border-0 jcck:bg-transparent jcck:p-0 jcck:text-left jcck:font-medium jcck:text-blue-700 jcck:hover:underline jcck:dark:text-blue-300; }
 .jcck-app .jcck-alert { @apply jcck:mb-4 jcck:rounded-md jcck:border jcck:border-solid jcck:border-rose-300 jcck:bg-rose-50 jcck:px-4 jcck:py-3 jcck:text-sm jcck:text-rose-900 jcck:dark:border-rose-800 jcck:dark:bg-rose-950 jcck:dark:text-rose-100; }
-.jcck-app .jcck-switch { @apply jcck:relative jcck:m-0 jcck:h-6 jcck:w-11 jcck:shrink-0 jcck:cursor-pointer jcck:appearance-none jcck:rounded-full jcck:border-0 jcck:bg-slate-400 jcck:transition-colors jcck:checked:bg-blue-700 jcck:dark:bg-slate-600 jcck:dark:checked:bg-blue-500; }
-.jcck-app .jcck-switch::before { content: ""; @apply jcck:absolute jcck:top-0.5 jcck:left-0.5 jcck:size-5 jcck:rounded-full jcck:bg-white jcck:transition-transform; }
-.jcck-app .jcck-switch:checked::before { transform: translateX(1.25rem); }
 .jcck-app .jcck-table { @apply jcck:w-full jcck:text-sm; border-collapse: collapse; }
 .jcck-app .jcck-table :is(th, td) { @apply jcck:border-0 jcck:border-b jcck:border-solid jcck:border-slate-200 jcck:py-2 jcck:pr-4 jcck:text-left jcck:dark:border-slate-700; }
-.jcck-app .jcck-rows-list { @apply jcck:m-0 jcck:list-none jcck:rounded-lg jcck:border jcck:border-solid jcck:border-slate-200 jcck:bg-white jcck:p-0 jcck:dark:border-slate-700 jcck:dark:bg-slate-900; }
-.jcck-app .jcck-rows-list > li { @apply jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-3 jcck:px-4 jcck:py-3; }
-.jcck-app .jcck-rows-list > li + li { @apply jcck:border-0 jcck:border-t jcck:border-solid jcck:border-slate-200 jcck:dark:border-slate-700; }
-.jcck-app :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--jcck-color-blue-600); outline-offset: 2px; }
+.jcck-app .jcck-list { @apply jcck:m-0 jcck:list-none jcck:rounded-lg jcck:border jcck:border-solid jcck:border-slate-200 jcck:bg-white jcck:p-0 jcck:dark:border-slate-700 jcck:dark:bg-slate-900; }
+.jcck-app .jcck-list > li { @apply jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-3 jcck:px-4 jcck:py-3; }
+.jcck-app .jcck-list > li + li { @apply jcck:border-0 jcck:border-t jcck:border-solid jcck:border-slate-200 jcck:dark:border-slate-700; }
+
+/* Settings: the list of their parts beside them when there is room, and Save always in reach. */
+.jcck-app .jcck-settings { container: jcck-settings / inline-size; }
+.jcck-app .jcck-form { @apply jcck:mt-0; scroll-padding-block-end: 6rem; }
+.jcck-app .jcck-form > .jcck-form-box { @apply jcck:mb-5; }
+.jcck-app .jcck-form > .jcck-form-box > .jcck-form-title { @apply jcck:text-base jcck:font-semibold; outline-offset: 0.25rem; }
+.jcck-app .jcck-form :is(input, select, textarea, button, .jcck-form-title) { scroll-margin-block: 6rem; }
+.jcck-app .jcck-form :is(input[type="number"], select).jcck-control { max-inline-size: 24rem; }
+.jcck-app .jcck-form .jcck-label { @apply jcck:text-sm; }
+.jcck-app .jcck-savebar { @apply jcck:sticky jcck:bottom-0 jcck:z-10 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-3 jcck:rounded-t-lg jcck:border jcck:border-solid jcck:px-5 jcck:py-3; background: var(--jcck-surface); border-color: var(--jcck-border); box-shadow: 0 -6px 16px rgb(0 0 0 / 6%); }
+/* On a phone, the admin template has a bar of this height at the bottom. */
+@media (width < 48rem) { body.admin .jcck-app .jcck-savebar { bottom: 3.625rem; } }
+.jcck-app .jcck-saved { @apply jcck:text-sm jcck:text-emerald-700 jcck:dark:text-emerald-300; }
+.jcck-app .jcck-settings-list { display: none; }
+@container jcck-settings (width > 62rem) {
+  .jcck-app .jcck-settings-listed { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1.5rem; }
+  .jcck-app .jcck-settings-list { display: block; }
+}
+.jcck-app .jcck-settings-list ul { @apply jcck:sticky jcck:top-24 jcck:m-0 jcck:list-none jcck:p-0; }
+.jcck-app .jcck-settings-list button { @apply jcck:block jcck:w-full jcck:cursor-pointer jcck:rounded-md jcck:border-0 jcck:bg-transparent jcck:px-3 jcck:py-2 jcck:text-left jcck:text-sm; color: inherit; }
+.jcck-app .jcck-settings-list button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }

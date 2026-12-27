@@ -30,6 +30,7 @@ final class Form implements \JsonSerializable
         $this->blocks = array_values($blocks);
         $this->collect($this->blocks, [], $inputs);
         $this->inputs = $inputs;
+        $this->fill([]);
     }
 
     public function input(string $path): ?Input
@@ -37,10 +38,22 @@ final class Form implements \JsonSerializable
         return $this->inputs[$path] ?? null;
     }
 
-    /** @param array<string, mixed> $values */
+    /**
+     * What it starts with. Only what this form asks for counts, so nothing else gets to the browser.
+     *
+     * @param array<string, mixed> $values
+     */
     public function fill(array $values): self
     {
-        $this->values = $values;
+        $known = new Answers();
+
+        foreach ($this->inputs as $path => $input) {
+            if (($value = Answers::dig($values, $path) ?? $input->start()) !== null) {
+                $known->set($path, $value);
+            }
+        }
+
+        $this->values = $known->all();
 
         return $this;
     }

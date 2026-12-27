@@ -34,6 +34,13 @@ final class Date extends FieldType implements ReadsVersion6
         return Storage::Date;
     }
 
+    public function settings(): array
+    {
+        return [
+            Input::toggle('time')->label(Text::_('PLG_JOOMCCK_DATE_TIME')),
+        ];
+    }
+
     public function input(FieldDefinition $field): Input
     {
         return Input::date(withTime: $this->hasTime($field));

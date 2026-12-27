@@ -32,6 +32,7 @@ use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 use Joomla\CMS\Component\Router\RouterServiceInterface;
 use Joomla\CMS\Component\Router\RouterServiceTrait;
 use Joomla\CMS\Extension\MVCComponent;
+use Joomla\CMS\Language\Language;
 use Joomla\CMS\User\User;
 use Joomla\DI\Container;
 
@@ -50,6 +51,18 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function setServices(Container $services): void
     {
         $this->services = $services;
+    }
+
+    /**
+     * All texts, whatever side of the website this is: the management app runs on both, and forms are the same
+     * everywhere. An installed language pack goes before the English texts of the component.
+     */
+    public function loadTexts(Language $language): void
+    {
+        foreach ([JPATH_SITE, JPATH_ADMINISTRATOR] as $side) {
+            $language->load('com_joomcck', $side . '/components/com_joomcck');
+            $language->load('com_joomcck', $side);
+        }
     }
 
     public function policy(): Policy

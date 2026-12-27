@@ -9,10 +9,11 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Layout;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Form\Block;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\FileLayout;
 
 \defined('_JEXEC') or die;
@@ -68,9 +69,9 @@ final class LayoutRenderer
 
     /**
      * The styles of one kind an App can use, for example "list": every file list/style/<name>.php of the core, of its package and of
-     * the site templates. The XML next to it holds the name to show and the settings of the style.
+     * the site templates. A file <name>.settings.php next to it returns ["label" => ..., "settings" => [Input::..., ...]].
      *
-     * @return array<string, array{label: string, settings: \SimpleXMLElement|null}>
+     * @return array<string, array{name: string, label: string, settings: array<int, Block|Input>}>
      */
     public function styles(?AppDefinition $app, string $kind = 'list'): array
     {
@@ -91,17 +92,13 @@ final class LayoutRenderer
 
         foreach ($folders as $folder) {
             foreach (glob($folder . '/' . $kind . '/style/*.php') ?: [] as $file) {
-                $name = basename($file, '.php');
-                $file = $folder . '/' . $kind . '/style/' . $name . '.xml';
-                $xml  = is_file($file) ? simplexml_load_file($file) : false;
+                $name  = basename($file, '.php');
+                $file  = $folder . '/' . $kind . '/style/' . $name . '.settings.php';
+                $about = is_file($file) ? (static fn (): array => require $file)() : [];
 
-                // An override of the PHP alone keeps the name and settings of the original.
-                if ($this->isValid($name) && ($xml || !isset($styles[$name]))) {
-                    $label         = $xml ? (string) $xml['label'] : '';
-                    $styles[$name] = [
-                        'label'    => $label !== '' ? Text::_($label) : ucfirst(strtr($name, '_-', '  ')),
-                        'settings' => $xml && isset($xml->field) ? $xml : null,
-                    ];
+                // An override of the layout alone keeps the name and settings of the original.
+                if ($this->isValid($name) && ($about !== [] || !isset($styles[$name]))) {
+                    $styles[$name] = ['name' => $name] + $about + ['label' => ucfirst(strtr($name, '_-', '  ')), 'settings' => []];
                 }
             }
         }

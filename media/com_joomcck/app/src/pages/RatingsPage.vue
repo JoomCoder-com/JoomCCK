@@ -49,7 +49,7 @@ async function remove(): Promise<void> {
   <p v-if="error || problem" role="alert" class="jcck-alert">{{ error || problem }}</p>
 
   <form class="jcck:mb-4 jcck:flex jcck:gap-2" role="search" @submit.prevent="load(0)">
-    <input v-model="search" type="search" class="jcck-input jcck:max-w-xs" :placeholder="t('SEARCH')" :aria-label="t('SEARCH')">
+    <input v-model="search" type="search" class="jcck-control jcck:max-w-xs" :placeholder="t('SEARCH')" :aria-label="t('SEARCH')">
     <button type="submit" class="jcck-btn">{{ t('SEARCH') }}</button>
   </form>
 
@@ -65,7 +65,7 @@ async function remove(): Promise<void> {
   <p v-if="!data && !error" class="jcck-help">{{ t('LOADING') }}</p>
   <template v-else-if="data">
     <p v-if="!data.items.length" class="jcck-panel jcck-help jcck:py-10 jcck:text-center">{{ t(search ? 'NO_RATING_MATCH' : 'NO_RATINGS') }}</p>
-    <ul v-else class="jcck-rows-list">
+    <ul v-else class="jcck-list">
       <li v-for="row in data.items" :key="row.id" class="jcck:py-2!">
         <input type="checkbox" :checked="chosen.has(row.id)" :aria-label="t('CHOOSE_X', `${row.record.title}, ${row.person}`)" @change="choose(row.id, ($event.target as HTMLInputElement).checked)">
         <span class="jcck:grow">

@@ -11,6 +11,7 @@ const TRIES = [
   ['decimals', 2, ['1', '1.25', '1,25', '1.255', '1.250', '1,2500']], ['decimals', 0, ['1', '1.0', '1.5']],
   ['email', null, ['me@example.com', 'nobody', 'a@b', '@example.com', 'a b@example.com', 'me@']],
   ['link', null, ['https://example.com', 'http://example.com/a?b=c#d', 'https://example.com/caf\u00e9', 'https://b\u00fccher.example/', 'HTTPS://EXAMPLE.COM', 'javascript:alert(1)', 'data:text/html,x', 'ftp://example.com', 'https://example.com/a b', 'https://example.com/"onclick="x', 'https://example.com/<b>', 'example.com', '//example.com', 'https://', 'https:example.com', 'http:///x', 'java\nscript:alert(1)']],
+  ['address', null, ['images/a.jpg', '/images/my photo.jpg', 'images/a.jpg#joomlaImage://local-images/a.jpg?width=1&height=2', 'https://example.com/a.jpg', '10:20.jpg', 'javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', '//example.com/a.jpg', '\\\\example.com\\a.jpg', '/\\example.com', 'images/a".jpg', 'images/<b>.jpg', 'java\nscript:alert(1)', 'https://']],
   ['date', null, ['2027-02-28', '2027-02-29', '2028-02-29', '2027-2-8', '28.02.2027', '2027-13-01', '2027-02-28x']],
   ['moment', null, ['2027-02-28T10:30', '2027-02-29T10:30', '2027-02-28', '2027-02-28T10:30:00', '2027-02-28T25:00', '2027-02-28T10:75']],
   ['min_items', 2, [['a', 'b'], ['a'], ['a', ''], 'a']], ['max_items', 2, [['a', 'b'], ['a', 'b', 'c'], ['a', 'b', ''], [{ url: 'x' }, { url: 'y' }]]],

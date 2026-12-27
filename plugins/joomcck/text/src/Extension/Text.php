@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use Joomla\CMS\Language\Text as Words;
 use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
@@ -21,6 +22,14 @@ final class Text extends FieldType implements ReadsVersion6
     public function icon(): string
     {
         return 'font';
+    }
+
+    public function settings(): array
+    {
+        return [
+            Input::number('maxlength')->label(Words::_('PLG_JOOMCCK_TEXT_MAXLENGTH'))->min(1)->max(10000)->default(255),
+            Input::text('placeholder')->label(Words::_('PLG_JOOMCCK_TEXT_PLACEHOLDER')),
+        ];
     }
 
     public function input(FieldDefinition $field): Input

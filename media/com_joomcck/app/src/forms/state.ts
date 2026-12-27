@@ -63,6 +63,14 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
 
   const valueOf = (path: string): unknown => (shown.value[path] === false ? null : get(path));
 
+  /** Is it on the page now, so that a message can stand next to it? */
+  const isAsked = (path: string): boolean => path in inputs && inputs[path].is !== 'hidden' && shown.value[path] !== false;
+
+  /** Messages with no question on the page to stand next to. */
+  const general = computed(() => Object.entries(errors)
+    .filter(([path]) => !Object.keys(inputs).some((name) => isAsked(name) && (path === name || path.startsWith(`${name}.`))))
+    .flatMap(([, found]) => found));
+
   function isMet(condition: Condition | undefined): boolean {
     return !condition || met(condition, valueOf);
   }
@@ -118,9 +126,10 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
   }
 
   return {
-    settings, element, inputs, blocks, values, errors, message, isBusy, isRefused, waiting, shown,
-    get, set, isMet, isRequired, text, clear, check, checkAll, dropEmptyRows,
-    id: (path: string): string => `jcck-${path.replaceAll('.', '-')}`,
+    settings, element, inputs, blocks, values, errors, message, isBusy, isRefused, waiting, shown, general,
+    get, set, isAsked, isMet, isRequired, text, clear, check, checkAll, dropEmptyRows,
+    id: (path: string): string => `${settings.prefix ?? 'jcck'}-${path.replaceAll('.', '-')}`,
+    heading: `h${settings.heading ?? 2}`,
     beforeSend: (path: string, ask: BeforeSend): void => {
       before.set(path, ask);
       onScopeDispose(() => { if (before.get(path) === ask) before.delete(path); });

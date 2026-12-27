@@ -13,6 +13,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
@@ -27,6 +28,17 @@ final class Textarea extends FieldType implements ReadsVersion6
     public function storage(): Storage
     {
         return Storage::Text;
+    }
+
+    public function settings(): array
+    {
+        return [
+            Input::menu('format')->label(Text::_('PLG_JOOMCCK_TEXTAREA_FORMAT'))->required()
+                ->options(['plain' => Text::_('PLG_JOOMCCK_TEXTAREA_PLAIN'), 'html' => Text::_('PLG_JOOMCCK_TEXTAREA_HTML')])->default('plain'),
+            Input::number('rows')->label(Text::_('PLG_JOOMCCK_TEXTAREA_ROWS'))->min(2)->max(40)->default(5),
+            Input::number('excerpt')->label(Text::_('PLG_JOOMCCK_TEXTAREA_EXCERPT'))->help(Text::_('PLG_JOOMCCK_TEXTAREA_EXCERPT_DESC'))->min(0)->max(10000)->default(200),
+            Input::number('maxlength')->label(Text::_('PLG_JOOMCCK_TEXTAREA_MAXLENGTH'))->min(1)->max(1000000)->default(10000),
+        ];
     }
 
     public function input(FieldDefinition $field): Input

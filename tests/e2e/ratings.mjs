@@ -9,7 +9,7 @@ export default async function (w) {
   const [author1, author2, member, manager, admin] = await Promise.all(['author1', 'author2', 'member1', 'manager1', 'admin'].map((name) => w.person(name)));
   const made = await makeApp(`Rated ${stamp}`);
   const ids = { appId: made.data.id, typeId: made.data.types[0] };
-  const settings = (more = {}) => call('types.save', { id: ids.typeId, values: { title: `Rated ${stamp}`, state: '1', params: { submit_access: '1', autopublish: '1', review_edits: '0', default_access: '1', edit_own: '1', rating_access: '2', rating_mode: 'plain', ...more } } });
+  const settings = (more = {}) => call('types.save', { id: ids.typeId, values: { title: `Rated ${stamp}`, state: '1', params: { submit_access: '1', autopublish: '1', review_edits: '0', default_access: '1', edit_own: '1', rating_access: '2', rating_mode: 'plain', rating_lines: '', ...more } } });
   const saved = await settings();
   check('the settings of ratings are saved', saved.status === 200, saved.raw);
   const idOf = (page) => Number(page.url.match(/record\/(\d+)|[?&]id=(\d+)/)?.slice(1).find(Boolean) ?? 0);

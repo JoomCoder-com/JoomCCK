@@ -6,7 +6,7 @@ defineProps<{ general: string[] }>();
 const form = useForm();
 
 /** The questions with a message, in the order of the form, as links to them. */
-const wrong = computed(() => Object.entries(form.inputs).flatMap(([name, input]) => (name === 'version' ? [] : Object.keys(form.errors)
+const wrong = computed(() => Object.entries(form.inputs).flatMap(([name, input]) => (!form.isAsked(name) ? [] : Object.keys(form.errors)
   .filter((path) => path === name || path.startsWith(`${name}.`))
   .map((path) => ({ path, label: [input.label ?? name, input.inputs?.[path.split('.').pop()!]?.label].filter(Boolean).join(': ') })))));
 

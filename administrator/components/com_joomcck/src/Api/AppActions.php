@@ -10,13 +10,12 @@ namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
-use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
-use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
+use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
+use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Settings\AppSettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
-use Joomla\CMS\Form\Form;
-use Joomla\CMS\Language\Text;
+use Joomla\CMS\Table\Table;
 use Joomla\CMS\User\User;
 use Joomla\Registry\Registry;
 
@@ -55,24 +54,17 @@ final class AppActions extends Actions
 
     public function get(array $input, User $user): array
     {
-        $id   = (int) ($input['id'] ?? 0);
-        $row  = $this->row('App', $id);
-        $data = [];
-
-        if ($id > 0) {
-            $data           = $this->columns($row);
-            $data['params'] = (new Registry($row->params))->toArray();
-            $data['types']  = $this->structure()->app($id)->typeIds;
-        }
-
+        $id      = (int) ($input['id'] ?? 0);
+        $row     = $this->row('App', $id);
         $app     = $id > 0 ? $this->structure()->app($id) : null;
+        $data    = $app ? $this->stored($row, $app) : [];
         $package = $app ? $this->container->get(PackageRegistry::class)->get($app->package) : null;
 
         return [
             'id'      => $id,
             'title'   => (string) $row->title,
             'package' => $package?->title() ?? '',
-            'form'    => $this->schema($this->appForm($app, $app->typeIds ?? []), $data),
+            'form'    => $this->settings($app, $app->typeIds ?? [], $data),
         ];
     }
 
@@ -102,12 +94,11 @@ final class AppActions extends Actions
         $row    = $this->row('App', $id);
         $values = (array) ($input['values'] ?? []);
         $app    = $id > 0 ? $this->structure()->app($id) : null;
-        $types  = array_filter((array) ($values['types'] ?? []), 'is_scalar');
-        $types  = array_values(array_unique(array_filter(array_map('intval', $types))));
-        $data   = $this->validated($this->appForm($app, $types, $package), $values);
+        // The fields of the types decide what the App can be sorted by, so they are read before the rest.
+        $types  = \is_array($values['types'] ?? null) ? array_values(array_unique(array_map('intval', array_filter($values['types'], 'is_scalar')))) : $app->typeIds ?? [];
+        $data   = $this->checked($this->settings($app, $types, $id > 0 ? $this->stored($row, $app) : [], $package), $values, $user, $id === 0);
+        $types  = $data['types'];
         unset($data['types']);
-
-        $this->guardLevels($id > 0 ? ['access' => $row->access] : [], $data, $user);
 
         if ($id === 0) {
             $data['package'] = $package;
@@ -137,46 +128,19 @@ final class AppActions extends Actions
     }
 
     /**
-     * The settings form of an App. The XML holds what every App has; the list styles this App can use,
-     * their settings and the fields it can be sorted by are added here.
-     *
-     * @param int[] $typeIds
+     * @param int[]                $typeIds
+     * @param array<string, mixed> $stored
      */
-    private function appForm(?AppDefinition $app, array $typeIds, string $package = ''): Form
+    private function settings(?AppDefinition $app, array $typeIds, array $stored, string $package = ''): SettingsForm
     {
-        $form = $this->form('app');
-        $app ??= new AppDefinition(0, '', '', '', 1, 1, new Registry(), $typeIds, $package);
-        // The kind of style => the setting that chooses one, and where the settings of the styles are kept.
-        $this->addStyles($form, $app, 'list', 'list_layout', 'styles');
-        $this->addStyles($form, $app, 'categories', 'category_layout', 'category_styles');
-        $this->addSorts($form->getFieldXml('sort', 'params'), $typeIds);
+        $app = new AppDefinition($app->id ?? 0, $app->title ?? '', $app->alias ?? '', '', 1, 1, new Registry(), $typeIds, $app->package ?? $package);
 
-        foreach ($this->container->get(ThemeRegistry::class)->titles() as $name => $title) {
-            $this->addOption($form->getFieldXml('theme', 'params'), $name, $title);
-        }
-
-        return $form;
+        return new SettingsForm($this->container->get(AppSettings::class)->form($app), $stored);
     }
 
-    private function addStyles(Form $form, AppDefinition $app, string $kind, string $setting, string $group): void
+    private function stored(Table $row, AppDefinition $app): array
     {
-        $choice = $form->getFieldXml($setting, 'params');
-
-        foreach ($this->container->get(LayoutRenderer::class)->styles($app, $kind) as $name => $style) {
-            $this->addOption($choice, $name, $style['label']);
-
-            if ($style['settings'] !== null) {
-                $fields = '';
-
-                foreach ($style['settings']->field as $field) {
-                    $fields .= $field->asXML();
-                }
-
-                $form->load('<form><fields name="params"><fields name="' . $group . '"><fields name="' . $name . '"><fieldset name="' . $group . '_' . $name
-                    . '" label="' . htmlspecialchars($style['label'], ENT_XML1 | ENT_QUOTES)
-                    . '" showon="params.' . $setting . ':' . $name . '">' . $fields . '</fieldset></fields></fields></fields></form>');
-            }
-        }
+        return ['params' => $app->params->toArray(), 'types' => $app->typeIds] + $this->columns($row);
     }
 
     /** @param int[] $types */

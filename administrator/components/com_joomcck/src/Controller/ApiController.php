@@ -9,7 +9,6 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Controller;
 
 use JoomCoder\Component\Joomcck\Administrator\Api\ApiError;
-use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
@@ -55,12 +54,12 @@ class ApiController extends BaseController
         }
 
         try {
-            /** @var Kernel $kernel */
-            $kernel = $this->app->bootComponent('com_joomcck')->api();
+            $component = $this->app->bootComponent('com_joomcck');
+            $component->loadTexts($this->app->getLanguage());
 
-            return [200, ['data' => $kernel->run($body['action'], $body['data'] ?? [], $this->app->getIdentity())]];
+            return [200, ['data' => $component->api()->run($body['action'], $body['data'] ?? [], $this->app->getIdentity())]];
         } catch (ApiError $error) {
-            return [$error->getCode(), ['error' => $error->getMessage(), 'messages' => $error->messages]];
+            return [$error->getCode(), ['error' => $error->getMessage(), 'messages' => $error->messages, 'errors' => (object) $error->errors]];
         } catch (\Throwable $error) {
             Log::addLogger(['text_file' => 'com_joomcck.errors.php'], Log::ALL, ['com_joomcck']);
             Log::add($body['action'] . ': ' . $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine(), Log::ERROR, 'com_joomcck');

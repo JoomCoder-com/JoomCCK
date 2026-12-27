@@ -10,9 +10,9 @@ export default async function (w) {
   check('app script loads', js && (await boss.go(`http://localhost${js}`)).status === 200, js);
 
   const schema = await call('apps.get', { id: 0 });
-  check('App form is described from its XML', schema.data?.form?.some((set) => set.fields.some((f) => f.path === 'params.list_layout' && f.options.some((o) => o.value === 'table'))), schema.raw);
+  check('the app is told what to ask for an App', schema.data?.form?.inputs['params.list_layout'].options.some((option) => option.value === 'table'), schema.raw);
   const noTitle = await call('apps.save', { id: 0, values: { title: '' } });
-  check('App without a title is refused by the Joomla form', noTitle.status === 422, noTitle.raw);
+  check('an App without a title is refused', noTitle.status === 422, noTitle.raw);
 
 
   const empty = await makeApp(`Empty ${stamp}`);

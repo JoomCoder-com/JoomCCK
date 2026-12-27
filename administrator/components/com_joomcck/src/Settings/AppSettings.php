@@ -1,0 +1,132 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+namespace JoomCoder\Component\Joomcck\Administrator\Settings;
+
+use JoomCoder\Component\Joomcck\Administrator\Form\Block;
+use JoomCoder\Component\Joomcck\Administrator\Form\Form;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
+use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
+use Joomla\CMS\Language\Text;
+
+\defined('_JEXEC') or die;
+
+/** What the owner of an App can set. */
+final class AppSettings
+{
+    public function __construct(
+        private readonly Choices $choices,
+        private readonly LayoutRenderer $layouts,
+        private readonly ThemeRegistry $themes
+    ) {
+    }
+
+    public function form(AppDefinition $app): Form
+    {
+        return new Form(
+            Block::box(
+                Text::_('COM_JOOMCCK_TAB_GENERAL'),
+                Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255),
+                Input::text('alias')->label(Text::_('JFIELD_ALIAS_LABEL'))->help(Text::_('COM_JOOMCCK_APP_ALIAS_DESC'))->max(191),
+                Input::textarea('description', 3)->label(Text::_('JGLOBAL_DESCRIPTION'))->help(Text::_('COM_JOOMCCK_APP_DESCRIPTION_DESC'))->filter('html'),
+                Input::choice('types')->multiple()->label(Text::_('COM_JOOMCCK_CONTENT_TYPES'))->help(Text::_('COM_JOOMCCK_APP_TYPES_DESC'))->options($this->choices->types()),
+                Input::level('access')->label(Text::_('JFIELD_ACCESS_LABEL'))->default(1),
+                Input::menu('state')->label(Text::_('JSTATUS'))->required()->options($this->choices->states())->default(1)
+            ),
+            ...Block::under('params', [
+                Block::box(
+                    Text::_('COM_JOOMCCK_TAB_LIST'),
+                    Input::menu('list_layout')->label(Text::_('COM_JOOMCCK_LIST_LAYOUT'))->required()->options($this->choices->styles($app, 'list'))->default('cards'),
+                    Input::number('limit')->label(Text::_('COM_JOOMCCK_PER_PAGE'))->min(1)->max(100)->default(12),
+                    Input::menu('sort')->label(Text::_('COM_JOOMCCK_DEFAULT_SORT'))->required()->options($this->choices->sorts($app->typeIds))->default('newest'),
+                    Input::toggle('featured_first', true)->label(Text::_('COM_JOOMCCK_FEATURED_FIRST')),
+                    Input::toggle('show_search', true)->label(Text::_('COM_JOOMCCK_SHOW_SEARCH'))
+                ),
+                ...$this->styles($app, 'list', 'list_layout', 'styles'),
+                $this->look(),
+                $this->categories($app),
+                ...$this->styles($app, 'categories', 'category_layout', 'category_styles'),
+                Block::box(
+                    Text::_('COM_JOOMCCK_RATING'),
+                    Input::menu('show_rating')->label(Text::_('COM_JOOMCCK_SHOW_RATING'))->help(Text::_('COM_JOOMCCK_RATING_APP_DESC'))->required()->options($this->choices->places())->default('both')
+                ),
+                Block::box(
+                    Text::_('COM_JOOMCCK_TAGS'),
+                    Input::menu('show_tags')->label(Text::_('COM_JOOMCCK_SHOW_TAGS'))->help(Text::_('COM_JOOMCCK_TAGS_APP_DESC'))->required()->options($this->choices->places())->default('both'),
+                    Input::toggle('tag_filter')->label(Text::_('COM_JOOMCCK_TAG_FILTER'))
+                ),
+            ])
+        );
+    }
+
+    private function look(): Block
+    {
+        $same = ['' => Text::_('COM_JOOMCCK_LIKE_WEBSITE')];
+
+        return Block::box(
+            Text::_('COM_JOOMCCK_TAB_LOOK'),
+            Input::menu('theme')->label(Text::_('COM_JOOMCCK_THEME'))->help(Text::_('COM_JOOMCCK_THEME_DESC'))->options($same + $this->themes->titles())->default(''),
+            Input::menu('color_mode')->label(Text::_('COM_JOOMCCK_COLOR_MODE'))->help(Text::_('COM_JOOMCCK_COLOR_MODE_DESC'))->options($same + [
+                'template' => Text::_('COM_JOOMCCK_COLOR_TEMPLATE'),
+                'device'   => Text::_('COM_JOOMCCK_COLOR_DEVICE'),
+                'light'    => Text::_('COM_JOOMCCK_COLOR_LIGHT'),
+                'dark'     => Text::_('COM_JOOMCCK_COLOR_DARK'),
+            ])->default('')
+        );
+    }
+
+    private function categories(AppDefinition $app): Block
+    {
+        return Block::box(
+            Text::_('COM_JOOMCCK_CATEGORIES'),
+            Input::menu('home_records')->label(Text::_('COM_JOOMCCK_HOME_RECORDS'))->help(Text::_('COM_JOOMCCK_HOME_RECORDS_DESC'))->required()->options([
+                'all'  => Text::_('COM_JOOMCCK_HOME_ALL'),
+                'root' => Text::_('COM_JOOMCCK_HOME_ROOT'),
+                'none' => Text::_('COM_JOOMCCK_HOME_NONE'),
+            ])->default('all'),
+            Input::menu('category_records')->label(Text::_('COM_JOOMCCK_CATEGORY_SHOWS'))->required()->options([
+                'below' => Text::_('COM_JOOMCCK_RECORDS_BELOW'),
+                'own'   => Text::_('COM_JOOMCCK_RECORDS_OWN'),
+            ])->default('below'),
+            Input::menu('category_search')->label(Text::_('COM_JOOMCCK_CATEGORY_SEARCH'))->required()->options([
+                'category' => Text::_('COM_JOOMCCK_CATEGORY_SEARCH_HERE'),
+                'app'      => Text::_('COM_JOOMCCK_CATEGORY_SEARCH_APP'),
+            ])->default('category'),
+            Input::menu('show_categories')->label(Text::_('COM_JOOMCCK_SHOW_CATEGORIES'))->required()->options($this->choices->places())->default('both'),
+            Input::menu('record_address')->label(Text::_('COM_JOOMCCK_RECORD_ADDRESS'))->required()->options([
+                'short'    => Text::_('COM_JOOMCCK_RECORD_ADDRESS_SHORT'),
+                'category' => Text::_('COM_JOOMCCK_RECORD_ADDRESS_CATEGORY'),
+            ])->default('short'),
+            Input::menu('category_layout')->label(Text::_('COM_JOOMCCK_INDEX'))->required()
+                ->options(['none' => Text::_('COM_JOOMCCK_INDEX_NONE')] + $this->choices->styles($app, 'categories'))->default('index')
+        );
+    }
+
+    /**
+     * The settings of every style of one kind, each shown while that style is chosen.
+     *
+     * @param string $choice The setting that chooses the style
+     * @param string $group  Where their settings are kept
+     *
+     * @return Block[]
+     */
+    private function styles(AppDefinition $app, string $kind, string $choice, string $group): array
+    {
+        $boxes = [];
+
+        foreach ($this->layouts->styles($app, $kind) as $name => $style) {
+            if ($style['settings'] !== []) {
+                $boxes[] = Block::box($style['label'], ...Block::under($group . '.' . $name, $style['settings']))->showWhen($choice, $name);
+            }
+        }
+
+        return $boxes;
+    }
+}

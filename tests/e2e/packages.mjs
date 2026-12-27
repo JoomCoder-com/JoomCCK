@@ -1,4 +1,6 @@
 // App packages: an App with its own layout and field, and Apps as files.
+import { asked, boxOf } from '../lib/settings.mjs';
+
 export default async function (w) {
   const { check, clean, guest, call, submit, stamp } = w;
   const admin = await w.person('admin');
@@ -16,12 +18,12 @@ export default async function (w) {
   const type = await call('types.get', { id: app.typeId });
   check('with its fields in order', type.data?.fields.map((field) => field.name).join() === 'day,hours,place,price,about,website', type.raw);
   const settings = await call('apps.get', { id: app.appId });
-  const all = settings.data.form.flatMap((set) => set.fields.map((field) => ({ ...field, set })));
-  const style = all.find((field) => field.path === 'params.list_layout');
-  check('its list style can be chosen', style?.value === 'agenda' && style.options.some((option) => option.value === 'agenda' && option.label === 'Agenda'), JSON.stringify(style));
-  const months = all.find((field) => field.path === 'params.styles.agenda.months');
-  check('the settings of a style show only with that style', months?.set.showon[0]?.path === 'params.list_layout' && months.set.showon[0].values.join() === 'agenda', JSON.stringify(months));
-  check('an App can be sorted by its fields', all.find((field) => field.path === 'params.sort')?.value === 'day.asc');
+  const all = asked(settings.data.form);
+  const style = all['params.list_layout'];
+  check('its list style can be chosen', style?.value === 'agenda' && style.options.some((option) => option.value === 'agenda' && option.text === 'Agenda'), JSON.stringify(style));
+  const months = boxOf(settings.data.form, 'params.styles.agenda.months');
+  check('the settings of a style show only with that style', months?.when?.flat().join() === 'is,params.list_layout,agenda' && all['params.styles.agenda.months'].value === '1', JSON.stringify(months));
+  check('an App can be sorted by its fields', all['params.sort']?.value === 'day.asc');
   const other = await call('apps.get', { id: 0 });
   check('control: another App is not offered the style', !JSON.stringify(other.data).includes('agenda'));
 

@@ -74,6 +74,8 @@ final class CoreRule implements Rule
             'email'      => MailHelper::isEmailAddress($text),
             // Only web addresses: javascript: and data: links run code when someone clicks them.
             'link'       => self::isLink($text),
+            // The same, or a path on this website.
+            'address'    => self::isLink($text) || preg_match('~^(?![a-z][a-z0-9+.-]*:|[/\\\\]{2})[^\x00-\x1f<>"]+$~i', $text) === 1,
             'date'       => self::isDate($text, 'Y-m-d'),
             'moment'     => self::isDate(substr($text, 0, 16), 'Y-m-d\TH:i'),
             default      => throw new \LogicException('Unknown rule ' . $this->name),

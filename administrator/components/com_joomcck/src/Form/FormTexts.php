@@ -1,0 +1,68 @@
+<?php
+
+/**
+ * @package    JoomCCK
+ * @copyright  (C) 2012 JoomCoder <https://www.joomcoder.com>
+ * @license    GNU General Public License version 2 or later
+ */
+
+namespace JoomCoder\Component\Joomcck\Administrator\Form;
+
+use Joomla\CMS\Language\Text;
+
+\defined('_JEXEC') or die;
+
+/** The texts of the parts that draw a form, by the name they use for them. */
+final class FormTexts
+{
+    private const TEXTS = [
+        'add'      => 'COM_JOOMCCK_FORM_ADD',
+        'alt'      => 'COM_JOOMCCK_FORM_ALT',
+        'busy'     => 'COM_JOOMCCK_FORM_BUSY',
+        'cancel'   => 'JCANCEL',
+        'choose'   => 'COM_JOOMCCK_FORM_CHOOSE',
+        'chosen'   => 'COM_JOOMCCK_FORM_CHOSEN',
+        'clear'    => 'COM_JOOMCCK_FORM_CLEAR',
+        'down'     => 'COM_JOOMCCK_FORM_DOWN',
+        'empty'    => 'COM_JOOMCCK_FORM_EMPTY',
+        'entry'    => 'COM_JOOMCCK_FORM_ENTRY',
+        'failed'   => 'COM_JOOMCCK_FORM_FAILED',
+        'fill'     => 'COM_JOOMCCK_ERROR_REQUIRED',
+        'found'    => 'COM_JOOMCCK_FORM_FOUND',
+        'letters'  => 'COM_JOOMCCK_FORM_LETTERS',
+        'new'      => 'COM_JOOMCCK_FORM_NEW',
+        'none'     => 'COM_JOOMCCK_FORM_NONE',
+        'remove'   => 'COM_JOOMCCK_FORM_REMOVE',
+        'required' => 'COM_JOOMCCK_FORM_REQUIRED',
+        'save'     => 'JSAVE',
+        'search'   => 'COM_JOOMCCK_FORM_SEARCH',
+        'up'       => 'COM_JOOMCCK_FORM_UP',
+        'wrong'    => 'COM_JOOMCCK_FORM_WRONG',
+    ];
+
+    private const FILE_TEXTS = [
+        'fileLink'    => 'COM_JOOMCCK_FILE_ADD_LINK',
+        'fileCheck'   => 'COM_JOOMCCK_FILE_CHECK',
+        'fileOne'     => 'COM_JOOMCCK_FILE_CHOOSE',
+        'fileMany'    => 'COM_JOOMCCK_FILE_CHOOSE_MANY',
+        'fileDone'    => 'COM_JOOMCCK_FILE_DONE',
+        'fileDrop'    => 'COM_JOOMCCK_FILE_DROP',
+        'fileEnding'  => 'COM_JOOMCCK_FILE_ENDING',
+        'fileHint'    => 'COM_JOOMCCK_FILE_HINT',
+        'fileMost'    => 'COM_JOOMCCK_FILE_HINT_MOST',
+        'fileUrl'     => 'COM_JOOMCCK_FILE_LINK',
+        'fileFull'    => 'COM_JOOMCCK_FILE_MOST_REACHED',
+        'fileFailed'  => 'COM_JOOMCCK_FILE_NOT_ARRIVED',
+        'fileRemoved' => 'COM_JOOMCCK_FILE_REMOVED',
+        'fileText'    => 'COM_JOOMCCK_FILE_TEXT',
+        'fileTitle'   => 'COM_JOOMCCK_FILE_TITLE',
+        'fileLarge'   => 'COM_JOOMCCK_FILE_TOO_LARGE',
+        'fileWait'    => 'COM_JOOMCCK_FILE_WAIT',
+    ];
+
+    /** @return array<string, string> */
+    public static function all(bool $withFiles = false): array
+    {
+        return array_map(Text::_(...), self::TEXTS + ($withFiles ? self::FILE_TEXTS : []));
+    }
+}

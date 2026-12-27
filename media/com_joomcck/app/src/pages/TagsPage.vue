@@ -125,7 +125,7 @@ async function rename(): Promise<void> {
 
   <form v-if="open === 'add'" class="jcck-panel" @submit.prevent="add">
     <label for="jcck-tags" class="jcck-label">{{ t('TITLES') }}</label>
-    <textarea id="jcck-tags" ref="box" v-model="titles" rows="5" class="jcck-input" aria-describedby="jcck-tags-help" />
+    <textarea id="jcck-tags" ref="box" v-model="titles" rows="5" class="jcck-control" aria-describedby="jcck-tags-help" />
     <p id="jcck-tags-help" class="jcck-help jcck:mb-3!">{{ t('ADD_TAGS_HELP') }}</p>
     <div class="jcck:flex jcck:gap-2">
       <button type="submit" class="jcck-btn jcck-btn-primary" :disabled="busy || !titles.trim()">{{ t('ADD_TAGS') }}</button>
@@ -134,12 +134,12 @@ async function rename(): Promise<void> {
   </form>
 
   <form class="jcck:mb-4 jcck:flex jcck:flex-wrap jcck:gap-2" role="search" @submit.prevent="find">
-    <input v-model="search" type="search" class="jcck-input jcck:max-w-xs" :placeholder="t('SEARCH')" :aria-label="t('SEARCH')">
-    <select v-model="unused" class="jcck-input jcck:max-w-48" :aria-label="t('TAGS')" @change="find">
+    <input v-model="search" type="search" class="jcck-control jcck:max-w-xs" :placeholder="t('SEARCH')" :aria-label="t('SEARCH')">
+    <select v-model="unused" class="jcck-control jcck:max-w-48" :aria-label="t('TAGS')" @change="find">
       <option value="">{{ t('ALL_TAGS') }}</option>
       <option value="1">{{ t('UNUSED_TAGS') }}</option>
     </select>
-    <select v-model="sort" class="jcck-input jcck:max-w-48" :aria-label="t('SORT')" @change="find">
+    <select v-model="sort" class="jcck-control jcck:max-w-48" :aria-label="t('SORT')" @change="find">
       <option v-for="name in SORTS" :key="name" :value="name">{{ t(`SORT_${name.toUpperCase()}`) }}</option>
     </select>
     <button type="submit" class="jcck-btn">{{ t('SEARCH') }}</button>
@@ -154,7 +154,7 @@ async function rename(): Promise<void> {
     </div>
     <form v-if="open === 'merge'" class="jcck:mt-4" @submit.prevent="merge">
       <label for="jcck-into" class="jcck-label">{{ t('MERGE_INTO') }}</label>
-      <select id="jcck-into" v-model="into" class="jcck-input jcck:max-w-xs" aria-describedby="jcck-into-help">
+      <select id="jcck-into" v-model="into" class="jcck-control jcck:max-w-xs" aria-describedby="jcck-into-help">
         <option v-for="row in chosenRows" :key="row.id" :value="row.id">{{ row.title }}</option>
       </select>
       <p id="jcck-into-help" class="jcck-help jcck:mb-3!">{{ t('MERGE_HELP') }}</p>
@@ -172,11 +172,11 @@ async function rename(): Promise<void> {
   <p v-if="!data && !error" class="jcck-help">{{ t('LOADING') }}</p>
   <template v-else-if="data">
     <p v-if="!data.items.length" class="jcck-panel jcck-help jcck:py-10 jcck:text-center">{{ t(search || unused ? 'NO_TAG_MATCH' : 'NO_TAGS') }}</p>
-    <ul v-else class="jcck-rows-list" :aria-busy="busy">
+    <ul v-else class="jcck-list" :aria-busy="busy">
       <li v-for="row in data.items" :key="row.id" class="jcck:py-2!">
         <input type="checkbox" class="jcck-check" :checked="chosen.has(row.id)" :aria-label="t('CHOOSE_X', row.title)" @change="choose(row, ($event.target as HTMLInputElement).checked)">
         <form v-if="renaming?.id === row.id" class="jcck:flex jcck:grow jcck:gap-2" @submit.prevent="rename" @keydown.esc="renaming = null">
-          <input v-model="renaming.title" type="text" maxlength="100" class="jcck-input jcck:max-w-xs" :aria-label="t('RENAME_X', row.title)">
+          <input v-model="renaming.title" type="text" maxlength="100" class="jcck-control jcck:max-w-xs" :aria-label="t('RENAME_X', row.title)">
           <button type="submit" class="jcck-btn jcck-btn-small" :disabled="busy">{{ t('SAVE') }}</button>
           <button type="button" class="jcck-btn jcck-btn-small" @click="renaming = null">{{ t('CANCEL') }}</button>
         </form>

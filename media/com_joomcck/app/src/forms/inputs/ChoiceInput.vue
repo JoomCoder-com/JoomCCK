@@ -10,6 +10,7 @@ const form = useForm();
 
 const look = computed(() => lookOf(props.input));
 const options = computed(() => props.input.options ?? []);
+const hasBlank = computed(() => options.value.some((option) => option.value === ''));
 const isTree = computed(() => options.value.some((option) => option.level));
 const chosen = computed<string[]>(() => [props.modelValue ?? []].flat().map(String).filter((value) => value !== ''));
 const native = computed(() => {
@@ -29,9 +30,15 @@ function toggle(value: string, isOn: boolean): void {
 
 <template>
   <select v-if="look === 'select'" v-bind="attrs" class="jcck-control" :value="chosen[0] ?? ''" @change="choose([($event.target as HTMLSelectElement).value])" @blur="emit('blur')">
-    <option v-if="!attrs.required || !chosen.length" value="">{{ form.text('choose') }}</option>
+    <option v-if="!hasBlank && (!attrs.required || !chosen.length)" value="">{{ form.text('choose') }}</option>
     <option v-for="option in options" :key="option.value" :value="option.value" :disabled="option.closed">{{ '\u00a0\u00a0\u00a0'.repeat(option.level ?? 0) + option.text }}</option>
   </select>
+  <!-- Off is an answer too, so nobody has to switch it on. -->
+  <input
+    v-else-if="look === 'switch'" v-bind="{ ...attrs, required: undefined }" class="jcck-switch" type="checkbox" role="switch"
+    :checked="chosen[0] === '1'" @change="choose([($event.target as HTMLInputElement).checked ? '1' : '0'])"
+  >
+  <p v-else-if="!options.length" class="jcck-help">{{ form.text('empty') }}</p>
   <SearchBox v-else-if="look === 'search'" :input="input" :attrs="attrs" :options="options" :chosen="chosen" @choose="choose" @blur="emit('blur')" />
   <template v-else>
     <div class="jcck-choices" :class="[`jcck-choices-${look}`, { 'jcck-choices-tree': isTree }]">

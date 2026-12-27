@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Fields;
 
+use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Language\Text;
@@ -26,12 +27,10 @@ abstract class FieldType
 {
     /**
      * @param string $type         Its name, stored with every field of this type
-     * @param string $settingsFile The XML of its settings; the file may be missing
      * @param string $layoutFolder The folder that holds fields/<type>/output.php and filter.php, if it has any
      */
     final public function __construct(
         private readonly string $type,
-        private readonly string $settingsFile,
         private readonly string $layoutFolder
     ) {
     }
@@ -68,6 +67,17 @@ abstract class FieldType
      * required come from the settings of the field.
      */
     abstract public function input(FieldDefinition $field): Input;
+
+    /**
+     * What the owner of a field can set, next to what every field has: [Input::number('maxlength')->label(...)->default(100)].
+     * They come back as $field->params->get('maxlength'). Put them in boxes when there are many.
+     *
+     * @return array<int, Block|Input>
+     */
+    public function settings(): array
+    {
+        return [];
+    }
 
     /** @return array<string, string> value => label, for fields with a fixed choice. */
     public function options(FieldDefinition $field): array
@@ -178,12 +188,6 @@ abstract class FieldType
     final protected function unpack(string $value): array
     {
         return (array) json_decode($value, true);
-    }
-
-    /** @return string[] The XML files with its settings. A later one can change a setting of an earlier one. */
-    public function settingsFiles(): array
-    {
-        return is_file($this->settingsFile) ? [$this->settingsFile] : [];
     }
 
     final public function layoutFolder(): string

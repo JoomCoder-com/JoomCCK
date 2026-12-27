@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
@@ -26,6 +27,21 @@ final class Select extends FieldType implements ReadsVersion6
     public function isMultiple(FieldDefinition $field): bool
     {
         return (int) $field->params->get('multiple', 0) === 1;
+    }
+
+    public function settings(): array
+    {
+        return [
+            Input::textarea('options', 8)->label(Text::_('PLG_JOOMCCK_SELECT_OPTIONS'))->help(Text::_('PLG_JOOMCCK_SELECT_OPTIONS_DESC'))->required(),
+            Input::toggle('multiple')->label(Text::_('PLG_JOOMCCK_SELECT_MULTIPLE')),
+            Input::menu('look')->label(Text::_('PLG_JOOMCCK_SELECT_LOOK'))->required()->options([
+                'auto'    => Text::_('PLG_JOOMCCK_SELECT_LOOK_AUTO'),
+                'select'  => Text::_('PLG_JOOMCCK_SELECT_LOOK_MENU'),
+                'list'    => Text::_('PLG_JOOMCCK_SELECT_LOOK_LIST'),
+                'buttons' => Text::_('PLG_JOOMCCK_SELECT_LOOK_BUTTONS'),
+                'search'  => Text::_('PLG_JOOMCCK_SELECT_LOOK_SEARCH'),
+            ])->default('auto'),
+        ];
     }
 
     public function input(FieldDefinition $field): Input

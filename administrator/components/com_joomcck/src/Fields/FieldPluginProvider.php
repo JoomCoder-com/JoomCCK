@@ -30,10 +30,9 @@ final class FieldPluginProvider implements ServiceProviderInterface
     public function register(Container $container): void
     {
         $container->set(PluginInterface::class, function () {
-            $folder = JPATH_PLUGINS . '/joomcck/' . $this->element;
             $plugin = new FieldPlugin((array) PluginHelper::getPlugin('joomcck', $this->element));
             $plugin->setApplication(Factory::getApplication());
-            $plugin->setField(new $this->class($this->element, $folder . '/forms/settings.xml', $folder . '/layouts'));
+            $plugin->setField(new $this->class($this->element, JPATH_PLUGINS . '/joomcck/' . $this->element . '/layouts'));
 
             return $plugin;
         });

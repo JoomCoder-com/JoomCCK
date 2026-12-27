@@ -11,13 +11,11 @@ namespace JoomCoder\Component\Joomcck\Administrator\Api;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
-use JoomCoder\Component\Joomcck\Administrator\Form\SchemaBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Form\Form;
-use Joomla\CMS\Form\FormFactoryInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\Table\Table;
@@ -25,16 +23,12 @@ use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 use Joomla\DI\Container;
-use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
 
-/** What the actions share: forms from XML, validated saving, unique aliases. */
+/** What the actions share: checked settings, saving, unique aliases. */
 abstract class Actions
 {
-    /** Fields that hold one plain value; a list sent for one of them is refused. */
-    private const PLAIN = ['text', 'textarea', 'number', 'email', 'url', 'list', 'radio', 'accesslevel', 'media', 'contentlanguage'];
-
     protected readonly DatabaseInterface $db;
 
     public function __construct(protected readonly Container $container)
@@ -52,104 +46,37 @@ abstract class Actions
         return $this->container->get(MVCFactoryInterface::class)->createTable($name, 'Administrator');
     }
 
-    protected function form(string $name): Form
-    {
-        $form = $this->container->get(FormFactoryInterface::class)
-            ->createForm('com_joomcck.' . $name, ['control' => 'jform']);
-        $form->loadFile(JPATH_ADMINISTRATOR . '/components/com_joomcck/forms/' . $name . '.xml');
-
-        return $form;
-    }
-
-    protected function schema(Form $form, array $data): array
-    {
-        $form->bind($data);
-
-        return $this->container->get(SchemaBuilder::class)->describe($form);
-    }
-
-    protected function validated(Form $form, array $input): array
-    {
-        $registry = new Registry($input);
-
-        foreach ($form->getFieldset() as $field) {
-            $path = ($field->group ? $field->group . '.' : '') . $field->fieldname;
-
-            if (!$field->multiple && !\is_scalar($registry->get($path) ?? '') && \in_array(strtolower($field->type), self::PLAIN, true)) {
-                throw new ApiError(422, Text::sprintf('JLIB_FORM_VALIDATE_FIELD_INVALID', Text::_((string) $field->getAttribute('label'))));
-            }
-        }
-
-        $data = $form->filter($input);
-
-        if (!$form->validate($data)) {
-            $messages = array_map(
-                static fn ($error) => $error instanceof \Throwable ? $error->getMessage() : (string) $error,
-                $form->getErrors()
-            );
-
-            throw new ApiError(422, $messages[0] ?? '', $messages);
-        }
-
-        return $data;
-    }
-
     /**
-     * You can only give access you have yourself, and only change a level you are in: otherwise someone
-     * who builds Apps could open a field that was closed to them.
+     * The settings that were sent, checked. You can only give access you have yourself, and only change a level you are
+     * in: otherwise someone who builds Apps could open a field that was closed to them.
      *
-     * @param array<string, mixed> $old
-     * @param array<string, mixed> $new
+     * @param bool $isNew Nobody has decided anything about it yet
      */
-    protected function guardLevels(array $old, array $new, User $user): void
+    protected function checked(SettingsForm $form, array $sent, User $user, bool $isNew): array
     {
-        $policy = $this->container->get(Policy::class);
+        $answers = $form->change($sent);
+        $policy  = $this->container->get(Policy::class);
+        $wrong   = $answers->errors();
 
-        // Every setting with a view level is named like this, also those of field types: access, access_view, submit_access.
-        foreach (preg_grep('/^access(_|$)|_access$/', array_map('strval', array_keys($new + $old))) as $name) {
-            $before = isset($old[$name]) ? (int) $old[$name] : null;
-            $after  = isset($new[$name]) ? (int) $new[$name] : $before;
+        if ($wrong !== []) {
+            throw ApiError::inForm(422, $wrong);
+        }
 
-            if ($after === $before) {
-                continue;
-            }
+        foreach ($form->levels() as $path) {
+            $before = $isNew ? null : (int) $form->value($path);
+            $after  = (int) $answers->get($path);
 
             // Level 0 is "nobody", and -1 the author of a record: closing something gives no access away.
-            if (($after > 0 && !$policy->inLevel($user, $after)) || ($before !== null && !$policy->inLevel($user, $before))) {
-                throw new ApiError(403, Text::_('COM_JOOMCCK_ERROR_LEVEL'));
+            if ($after !== $before && (($after > 0 && !$policy->inLevel($user, $after)) || ($before > 0 && !$policy->inLevel($user, $before)))) {
+                $wrong[$path] = [Text::_('COM_JOOMCCK_ERROR_LEVEL')];
             }
         }
-    }
 
-    protected function addOption(\SimpleXMLElement $field, string $value, string $label): void
-    {
-        $option    = $field->addChild('option');
-        $option[0] = $label;
-        $option->addAttribute('value', $value);
-    }
-
-    /**
-     * The orders a list can have: those of every record, and the sortable fields of these types.
-     *
-     * @param int[] $typeIds
-     */
-    protected function addSorts(\SimpleXMLElement $sort, array $typeIds): void
-    {
-        foreach (['newest', 'oldest', 'title', 'rating'] as $name) {
-            $this->addOption($sort, $name, Text::_('COM_JOOMCCK_SORT_' . strtoupper($name)));
+        if ($wrong !== []) {
+            throw ApiError::inForm(403, $wrong);
         }
 
-        $known = [];
-
-        foreach ($typeIds as $typeId) {
-            foreach ($this->structure()->fieldsOf($typeId) as $field) {
-                if ($field->sortable && $field->state === 1 && !isset($known[$field->name])) {
-                    $known[$field->name] = true;
-                    $this->addOption($sort, $field->name . '.asc', Text::sprintf('COM_JOOMCCK_SORT_ASC', $field->label));
-                    $this->addOption($sort, $field->name . '.desc', Text::sprintf('COM_JOOMCCK_SORT_DESC', $field->label));
-                }
-            }
-        }
+        return $answers->all();
     }
 
     /** @return int[] The Apps in which this person looks after comments and ratings */

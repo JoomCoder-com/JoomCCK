@@ -9,8 +9,10 @@
 namespace JoomCoder\Component\Joomcck\Administrator\View\App;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Form\MediaPicker;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Form\FormFactoryInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Session\Session;
@@ -42,25 +44,20 @@ class HtmlView extends BaseHtmlView
         $this->getDocument()->getWebAssetManager()->usePreset('com_joomcck.app');
 
         if ($this->boot['structure']) {
-            $this->loadPicker();
+            // The app gets the picture field of Joomla as HTML later; its scripts and texts have to be here before that.
+            MediaPicker::html(Input::media('picture'));
         }
 
         parent::display($tpl);
     }
 
-    /** The app gets the picture field of Joomla as HTML later; its scripts and texts have to be on the page before that. */
-    private function loadPicker(): void
-    {
-        $form = Factory::getContainer()->get(FormFactoryInterface::class)->createForm('com_joomcck.category');
-        $form->loadFile(JPATH_ADMINISTRATOR . '/components/com_joomcck/forms/category.xml');
-        $form->getInput('image');
-    }
-
     /** Each client talks to its own API: a site page never calls the backend. */
     public static function bootData(): array
     {
-        $app    = Factory::getApplication();
-        $policy = $app->bootComponent('com_joomcck')->policy();
+        $app       = Factory::getApplication();
+        $component = $app->bootComponent('com_joomcck');
+        $policy    = $component->policy();
+        $component->loadTexts($app->getLanguage());
 
         return [
             'api'       => Uri::base(true) . '/index.php?option=com_joomcck&task=api.run&format=json',
@@ -70,17 +67,16 @@ class HtmlView extends BaseHtmlView
             'tags'      => $policy->can($app->getIdentity(), Ability::ManageTags),
             'comments'  => $policy->can($app->getIdentity(), Ability::ManageComments),
             'upgrade'   => $policy->can($app->getIdentity(), Ability::Upgrade)
-                ? $app->bootComponent('com_joomcck')->migrator()->state()
+                ? $component->migrator()->state()
                 : 'none',
             'strings'   => self::strings(),
+            'texts'     => FormTexts::all(),
         ];
     }
 
     /** The texts of the app, in the user's language. */
     private static function strings(): array
     {
-        Factory::getApplication()->getLanguage()->load('com_joomcck', JPATH_ADMINISTRATOR . '/components/com_joomcck');
-
         $file    = JPATH_ADMINISTRATOR . '/components/com_joomcck/language/en-GB/com_joomcck.ini';
         $strings = [];
 

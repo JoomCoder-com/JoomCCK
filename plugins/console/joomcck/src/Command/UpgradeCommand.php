@@ -32,10 +32,11 @@ final class UpgradeCommand extends AbstractCommand
 
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {
-        $io       = new SymfonyStyle($input, $output);
-        $language = Factory::getApplication()->getLanguage();
-        $language->load('com_joomcck', JPATH_ADMINISTRATOR . '/components/com_joomcck');
-        $migrator = Factory::getApplication()->bootComponent('com_joomcck')->migrator();
+        $io        = new SymfonyStyle($input, $output);
+        $language  = Factory::getApplication()->getLanguage();
+        $component = Factory::getApplication()->bootComponent('com_joomcck');
+        $component->loadTexts($language);
+        $migrator = $component->migrator();
         $state    = $migrator->state();
 
         if ($input->getOption('check')) {

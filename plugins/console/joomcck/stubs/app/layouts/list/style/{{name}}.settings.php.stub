@@ -1,0 +1,14 @@
+<?php
+
+\defined('_JEXEC') or die;
+
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use Joomla\CMS\Language\Text;
+
+/** What this layout is called and what can be set for it. The layout reads it with $ui->styleSetting('show_date'). */
+return [
+    'label'    => Text::_('PLG_JOOMCCKAPPS_{{NAME}}_STYLE'),
+    'settings' => [
+        Input::toggle('show_date')->label(Text::_('PLG_JOOMCCKAPPS_{{NAME}}_SHOW_DATE')),
+    ],
+];

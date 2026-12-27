@@ -22,7 +22,7 @@ use Joomla\Event\SubscriberInterface;
  *  app.json              its content types, fields and settings
  *  layouts/              its own layouts; a site template can still override each of them
  *  src/Field/Hours.php   its own field types, here "<package>_hours", usable in every App
- *  forms/fields/hours.xml, layouts/fields/<package>_hours/   the settings and layouts of that field
+ *  layouts/fields/<package>_hours/                          the layouts of that field
  *
  * A package that also reacts to events extends this class; see docs/apps.md.
  */
@@ -90,11 +90,7 @@ class AppPackage extends CMSPlugin implements SubscriberInterface
             $name  = strtolower(basename($file, '.php'));
 
             if (is_subclass_of($class, FieldType::class)) {
-                $event->add(new $class(
-                    $this->name() . '_' . $name,
-                    $this->folder() . '/forms/fields/' . $name . '.xml',
-                    $this->layoutFolder()
-                ));
+                $event->add(new $class($this->name() . '_' . $name, $this->layoutFolder()));
             }
         }
     }

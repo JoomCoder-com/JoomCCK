@@ -131,9 +131,9 @@ async function add(): Promise<void> {
 }
 
 const mark = (row: Row): string => over.value?.id !== row.id ? '' : {
-  before: 'jcck:shadow-[inset_0_2px_0_var(--jcck-color-blue-600)]',
+  before: 'jcck:shadow-[inset_0_2px_0_var(--jcck-focus)]',
   inside: 'jcck:bg-blue-50 jcck:dark:bg-blue-950',
-  after: 'jcck:shadow-[inset_0_-2px_0_var(--jcck-color-blue-600)]',
+  after: 'jcck:shadow-[inset_0_-2px_0_var(--jcck-focus)]',
 }[over.value.place];
 </script>
 
@@ -146,7 +146,7 @@ const mark = (row: Row): string => over.value?.id !== row.id ? '' : {
 
   <form v-if="addTo !== null" class="jcck-panel" @submit.prevent="add">
     <label for="jcck-titles" class="jcck-label">{{ addTo ? t('ADD_BELOW', byId.get(addTo)?.title ?? '') : t('TITLES') }}</label>
-    <textarea id="jcck-titles" ref="box" v-model="titles" rows="5" class="jcck-input" aria-describedby="jcck-titles-help" />
+    <textarea id="jcck-titles" ref="box" v-model="titles" rows="5" class="jcck-control" aria-describedby="jcck-titles-help" />
     <p id="jcck-titles-help" class="jcck-help jcck:mb-3!">{{ t('ADD_CATEGORIES_HELP') }}</p>
     <div class="jcck:flex jcck:gap-2">
       <button type="submit" class="jcck-btn jcck-btn-primary" :disabled="busy || !titles.trim()">{{ t('ADD_CATEGORIES') }}</button>
@@ -158,11 +158,11 @@ const mark = (row: Row): string => over.value?.id !== row.id ? '' : {
   <p v-else-if="data && !items.length" class="jcck-panel jcck-help jcck:py-10 jcck:text-center">{{ t('NO_CATEGORIES') }}</p>
   <template v-else-if="data">
     <div class="jcck:mb-3 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-3">
-      <input v-model="search" type="search" class="jcck-input jcck:max-w-xs" :placeholder="t('SEARCH')" :aria-label="t('SEARCH')">
+      <input v-model="search" type="search" class="jcck-control jcck:max-w-xs" :placeholder="t('SEARCH')" :aria-label="t('SEARCH')">
       <span class="jcck-help jcck:mt-0!">{{ t('CATEGORIES_HELP') }}</span>
     </div>
     <p v-if="!shown.length" class="jcck-help" role="status">{{ t('NO_MATCH') }}</p>
-    <ul v-else class="jcck-rows-list" :aria-busy="busy">
+    <ul v-else class="jcck-list" :aria-busy="busy">
       <li
         v-for="row in shown" :key="row.id" :draggable="!search && !busy" class="jcck:py-2!" :class="mark(row)" :style="{ paddingInlineStart: `${1 + row.level * 1.75}rem` }"
         @dragstart="dragged = row.id" @dragend="dragged = over = null" @dragover="dragOver($event, row)" @drop.prevent="drop(row)"

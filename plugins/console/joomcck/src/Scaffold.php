@@ -35,7 +35,7 @@ final class Scaffold
 
         return $withExamples ? $files : array_filter(
             $files,
-            static fn (string $path) => !preg_match('#^(layouts|forms|src/Field)/#', $path),
+            static fn (string $path) => !preg_match('#^(layouts|src/Field)/#', $path),
             ARRAY_FILTER_USE_KEY
         );
     }
@@ -56,7 +56,7 @@ final class Scaffold
         }
 
         // The manifest names these folders, so they are there even when they start empty.
-        foreach (['forms', 'layouts', 'language', 'services', 'src'] as $name) {
+        foreach (['layouts', 'language', 'services', 'src'] as $name) {
             $files[$name . '/index.html'] ??= '<!DOCTYPE html><title></title>' . "\n";
         }
 
@@ -83,10 +83,9 @@ final class Scaffold
         $replace   = ['{{namespace}}' => $namespace . '\\Field', '{{NAME}}' => strtoupper($type), '{{type}}' => $type, '{{script}}' => $media . '/' . $script];
         $stubs     = $this->stubs('field', $replace);
         $files     = [
-            'src/Field/' . $this->className() . '.php'       => $stubs['src/Extension/' . $this->className() . '.php'],
-            'forms/fields/' . $this->fileName() . '.xml'     => $stubs['forms/settings.xml'],
-            'layouts/fields/' . $type . '/output.php'        => $stubs['layouts/fields/' . $type . '/output.php'],
-            'media/' . $script                               => $stubs['media/input.js'],
+            'src/Field/' . $this->className() . '.php' => $stubs['src/Extension/' . $this->className() . '.php'],
+            'layouts/fields/' . $type . '/output.php'  => $stubs['layouts/fields/' . $type . '/output.php'],
+            'media/' . $script                         => $stubs['media/input.js'],
         ];
 
         foreach (array_keys($files) as $path) {
@@ -187,7 +186,7 @@ final class Scaffold
         return str_replace(' ', '', ucwords(strtr($this->name, '_', ' ')));
     }
 
-    /** The class name in lower case: that is how an App package finds the settings of a field. */
+    /** The class name in lower case: the name of the type ends with it. */
     private function fileName(): string
     {
         return strtolower($this->className());

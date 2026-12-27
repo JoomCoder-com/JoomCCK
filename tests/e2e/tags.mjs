@@ -12,7 +12,7 @@ export default async function (w) {
   const ids = { appId, typeId };
   const settings = (more = {}) => call('types.save', { id: typeId, values: { title: `Tagged ${stamp}`, state: '1', params: { submit_access: '1', autopublish: '1', review_edits: '0', default_access: '1', tags_access: '1', tags_add_access: '2', tags_new: '1', tags_max: '3', tags_size: 'records', tags_number: 'both', ...more } } });
   const saved = await settings();
-  check('the settings of tags are saved', saved.status === 200 && (await call('types.get', { id: typeId })).data.form.some((set) => set.name === 'tags' && set.fields.length === 6), saved.raw);
+  check('the settings of tags are saved', saved.status === 200 && (await call('types.get', { id: typeId })).data.form.values.params.tags_max === '3', saved.raw);
 
   const add = (who, title, tags, more = {}) => submit(ids, who, { title, tags: [tags].flat(), ...more });
   const idOf = (page) => Number(page.text.match(/name="id" value="(\d+)"/)?.[1] ?? page.text.match(/view=form&(?:amp;)?[^"]*?id=(\d+)/)?.[1] ?? 0);

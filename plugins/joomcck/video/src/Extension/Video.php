@@ -11,6 +11,8 @@ namespace JoomCoder\Plugin\Joomcck\Video\Extension;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
+use JoomCoder\Component\Joomcck\Administrator\Form\Block;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Plugin\Joomcck\Video\VideoLinks;
 use Joomla\CMS\Language\Text;
@@ -56,9 +58,40 @@ final class Video extends FileField implements ReadsVersion6
         return (int) $field->params->get($what === 'link' ? 'link_access' : 'upload_access', 1);
     }
 
-    public function accessToDownload(FieldDefinition $field): int
+    protected function usualSize(): int
     {
-        return (int) $field->params->get('download_access', 0);
+        return 500;
+    }
+
+    protected function usualDownload(): int
+    {
+        return 0;
+    }
+
+    public function settings(): array
+    {
+        return [
+            Block::box(Text::_('COM_JOOMCCK_TAB_SETTINGS'), ...[
+                ...array_values($this->uploadSettings()),
+                Input::level('upload_access', 0)->label(Text::_('PLG_JOOMCCK_VIDEO_UPLOAD_ACCESS'))->default(1),
+                Input::level('link_access', 0)->label(Text::_('PLG_JOOMCCK_VIDEO_LINK_ACCESS'))->help(Text::_('PLG_JOOMCCK_VIDEO_LINK_ACCESS_DESC'))->default(1),
+                Input::number('max_links')->label(Text::_('PLG_JOOMCCK_VIDEO_MAX_LINKS'))->min(0)->max(50)->default(5),
+                Input::choice('sites')->multiple()->label(Text::_('PLG_JOOMCCK_VIDEO_SITES'))->options([
+                    'youtube'     => 'YouTube',
+                    'vimeo'       => 'Vimeo',
+                    'dailymotion' => 'Dailymotion',
+                    'file'        => Text::_('PLG_JOOMCCK_VIDEO_FILE_LINK'),
+                ])->default(['youtube', 'vimeo']),
+                Input::textarea('hosts', 2)->label(Text::_('PLG_JOOMCCK_VIDEO_HOSTS'))->help(Text::_('PLG_JOOMCCK_VIDEO_HOSTS_DESC'))->max(2000),
+                ...$this->listSettings(),
+            ]),
+            Block::box(
+                Text::_('COM_JOOMCCK_TAB_LOOK'),
+                Input::menu('start')->label(Text::_('PLG_JOOMCCK_VIDEO_START'))->help(Text::_('PLG_JOOMCCK_VIDEO_START_DESC'))->required()
+                    ->options(['click' => Text::_('PLG_JOOMCCK_VIDEO_START_CLICK'), 'page' => Text::_('PLG_JOOMCCK_VIDEO_START_PAGE')])->default('click'),
+                $this->downloadsSetting()
+            ),
+        ];
     }
 
     protected function link(array $row, FieldDefinition $field): ?array

@@ -33,6 +33,19 @@ final class Html extends FieldType implements ReadsVersion6
         return Storage::Data;
     }
 
+    public function settings(): array
+    {
+        return [
+            Input::menu('allowed')->label(Text::_('PLG_JOOMCCK_HTML_ALLOWED'))->help(Text::_('PLG_JOOMCCK_HTML_ALLOWED_DESC'))->required()
+                ->options(['safe' => Text::_('PLG_JOOMCCK_HTML_SAFE'), 'joomla' => Text::_('PLG_JOOMCCK_HTML_JOOMLA')])->default('safe'),
+            Input::number('excerpt')->label(Text::_('PLG_JOOMCCK_HTML_EXCERPT'))->help(Text::_('PLG_JOOMCCK_HTML_EXCERPT_DESC'))->min(0)->max(10000)->default(200),
+            Input::number('maxlength')->label(Text::_('PLG_JOOMCCK_HTML_MAXLENGTH'))->min(1)->max(4000000)->default(100000),
+            Input::number('height')->label(Text::_('PLG_JOOMCCK_HTML_HEIGHT'))->min(100)->max(2000)->default(300),
+            Input::toggle('buttons')->label(Text::_('PLG_JOOMCCK_HTML_BUTTONS'))->help(Text::_('PLG_JOOMCCK_HTML_BUTTONS_DESC')),
+            Input::toggle('plugins')->label(Text::_('PLG_JOOMCCK_HTML_PLUGINS'))->help(Text::_('PLG_JOOMCCK_HTML_PLUGINS_DESC')),
+        ];
+    }
+
     public function input(FieldDefinition $field): Input
     {
         $limit = (int) $field->params->get('maxlength', 100000) ?: 100000;
