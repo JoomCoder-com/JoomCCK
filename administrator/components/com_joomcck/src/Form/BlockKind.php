@@ -8,6 +8,8 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
+
 \defined('_JEXEC') or die;
 
 /** Something people can put into a form: a box, tabs, a text, or one of your own. */
@@ -26,6 +28,8 @@ final class BlockKind
      * @param (\Closure(array): array)|null       $draw     Makes what the part gets from the settings, if that is not the same
      * @param string                              $module   The script that draws it, below the media folder:
      *                                                      "plg_joomcckapps_recipes/notice.js"
+     * @param string[]                            $uses     Where it can be: "form", and "filters" for a set of filters,
+     *                                                      where the layout filters/part/<name>.php draws it
      */
     public function __construct(
         public readonly string $name,
@@ -34,7 +38,8 @@ final class BlockKind
         public readonly string $holds = self::NOTHING,
         public readonly array $settings = [],
         private readonly ?\Closure $draw = null,
-        public readonly string $module = ''
+        public readonly string $module = '',
+        public readonly array $uses = [Arrangement::FORM]
     ) {
     }
 

@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Site\Model;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
+use JoomCoder\Component\Joomcck\Administrator\Filter\Chosen;
 use JoomCoder\Component\Joomcck\Administrator\Record\Criteria;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
@@ -23,6 +24,8 @@ class RecordsModel extends BaseDatabaseModel
 {
     private ?Criteria $criteria = null;
 
+    private ?Chosen $chosen = null;
+
     public function getApp(): AppDefinition
     {
         $cms = Factory::getApplication();
@@ -36,26 +39,50 @@ class RecordsModel extends BaseDatabaseModel
         return null;
     }
 
+    /** What the address asks for, as far as this person can filter by it. */
+    public function getChosen(): Chosen
+    {
+        if ($this->chosen === null) {
+            $cms      = Factory::getApplication();
+            $app      = $this->getApp();
+            $category = $this->getCategory();
+            $within   = $app->params->get('category_search', 'category') === 'app' ? null : $category;
+            $sent     = [];
+
+            foreach (['q', 'sort', 'tag', 'category', 'rating', 'filter'] as $name) {
+                // Every filter cleans its own part.
+                $sent[$name] = $cms->getInput()->get($name, null, 'raw');
+            }
+
+            $this->chosen = $cms->bootComponent('com_joomcck')->filters()->of($app, $cms->getIdentity(), $within)
+                ->chosen($sent, (string) ($category?->setting('sort') ?: $app->params->get('sort', 'newest')));
+        }
+
+        return $this->chosen;
+    }
+
     public function getCriteria(): Criteria
     {
         if ($this->criteria === null) {
             $input    = Factory::getApplication()->getInput();
             $app      = $this->getApp();
             $category = $this->getCategory();
-            $search   = (int) $app->params->get('show_search', 1) ? trim($input->getString('q', '')) : '';
-            $filters  = $input->get('filter', [], 'array');
+            $chosen   = $this->getChosen();
             $first    = $category?->setting('featured_first') ?? '';
-            $tags     = self::tagIds($input->getString('tag', ''));
 
             $this->criteria = new Criteria(
-                search: $search,
-                filters: $filters,
-                sort: $input->getCmd('sort', '') ?: (string) ($category?->setting('sort') ?: $app->params->get('sort', 'newest')),
+                search: (string) $chosen->get('search'),
+                filters: $chosen->fields(),
+                sort: $chosen->sort(),
                 start: max(0, $input->getInt('limitstart', $input->getInt('start', 0))),
                 limit: max(1, min(100, (int) $app->params->get('limit', 12))),
                 featuredFirst: (bool) ($first !== '' ? $first : $app->params->get('featured_first', 1)),
-                categories: $this->scope($app, $category, (new Criteria($search, $filters, tags: $tags))->isNarrowed()),
-                tags: $tags
+                categories: $this->scope($app, $category, $chosen->isNarrowed()),
+                tags: array_map('intval', $chosen->get('tag') ?? []),
+                anyTag: $chosen->match('tag') === 'any',
+                matchAll: $chosen->strict(),
+                chosen: array_map('intval', $chosen->get('category') ?? []),
+                stars: (int) ($chosen->get('rating')[0] ?? 0)
             );
         }
 
@@ -70,12 +97,6 @@ class RecordsModel extends BaseDatabaseModel
         return $cms->bootComponent('com_joomcck')->finder()->search($this->getApp(), $cms->getIdentity(), $this->getCriteria());
     }
 
-    /** @return int[] "12-new,7" is the tags 12 and 7 */
-    private static function tagIds(string $tags): array
-    {
-        return array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', $tags)), static fn (int $id) => $id > 0))), 0, 5);
-    }
-
     /** @return Tag[] The tags this list was asked for, as far as this person can see them */
     public function getTags(): array
     {
@@ -88,7 +109,7 @@ class RecordsModel extends BaseDatabaseModel
     public function hasList(): bool
     {
         return $this->getCategory() !== null
-            || $this->getCriteria()->isNarrowed()
+            || $this->getChosen()->isNarrowed()
             || $this->getApp()->params->get('home_records', 'all') !== 'none';
     }
 

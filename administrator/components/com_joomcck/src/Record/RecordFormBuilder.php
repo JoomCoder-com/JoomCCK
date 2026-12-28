@@ -17,7 +17,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Structure\FormDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -41,10 +41,10 @@ final class RecordFormBuilder
     }
 
     /**
-     * @param FormDefinition $form       Which form of the type; see FormChoice
+     * @param Arrangement $form       Which form of the type; see FormChoice
      * @param int            $categoryId The category a new record was started from
      */
-    public function build(AppDefinition $app, TypeDefinition $type, FormDefinition $form, ?Record $record, User $user, int $categoryId = 0): Form
+    public function build(AppDefinition $app, TypeDefinition $type, Arrangement $form, ?Record $record, User $user, int $categoryId = 0): Form
     {
         $values = ['title' => $record->title ?? '', 'version' => (string) ($record->version ?? '')];
         $inputs = ['title' => $this->titleInput()];

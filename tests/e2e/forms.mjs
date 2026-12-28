@@ -180,7 +180,7 @@ export default async function (w) {
   await call('forms.delete', { typeId, alias: quick });
   check('without its own form a group gets the main one', (await formFor(author)).form.blocks[0].is === 'steps' && await list() === `main,${linked}`);
   await call('forms.delete', { typeId, alias: 'main' });
-  check('the main form goes back to the standard', !(await get()).isChanged && (await formFor(member)).form.blocks[0].is === 'box' && Number(await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_forms WHERE type_id = ${typeId}`)) === 1);
+  check('the main form goes back to the standard', !(await get()).isChanged && (await formFor(member)).form.blocks[0].is === 'box' && Number(await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_arrangements WHERE kind = 'form' AND subject_id = ${typeId}`)) === 1);
 
   // ---- The page of the preview
   const preview = await guest.go(`index.php?option=com_joomcck&view=preview&tmpl=component&app_id=${appId}`);

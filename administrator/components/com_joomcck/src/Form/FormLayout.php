@@ -8,7 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
-use JoomCoder\Component\Joomcck\Administrator\Structure\FormDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
@@ -17,7 +17,7 @@ use Joomla\CMS\Language\Text;
  * Where the questions of a form are. It is stored as blocks inside each other, and checked here when it comes from
  * the form builder, from a file or from a program.
  */
-final class FormLayout
+class FormLayout
 {
     /** Who may publish gets these, together in a box of their own. */
     public const PUBLISHING = ['state', 'access', 'featured'];
@@ -33,6 +33,18 @@ final class FormLayout
     {
     }
 
+    /** @return array<string, BlockKind> The blocks that can be used here */
+    final public function kinds(): array
+    {
+        return array_filter($this->kinds->all(), fn (BlockKind $kind) => \in_array($this->use(), $kind->uses, true));
+    }
+
+    /** What it arranges, one of the kinds of Arrangement. */
+    protected function use(): string
+    {
+        return Arrangement::FORM;
+    }
+
     /**
      * The blocks with everything in its place. The main form has every question nobody took out, so a new field comes
      * by itself, where the others end. Other forms have what somebody put there, and always a title.
@@ -41,7 +53,7 @@ final class FormLayout
      *
      * @return array[]
      */
-    public function complete(FormDefinition $form, array $paths): array
+    public function complete(Arrangement $form, array $paths): array
     {
         $placed  = self::placed($form->blocks);
         $missing = array_values(array_diff($paths, $placed, $form->isMain() ? $form->unused : array_diff($paths, ['title'])));
@@ -80,7 +92,7 @@ final class FormLayout
      *
      * @return array<int, Block|Input>
      */
-    public function draw(FormDefinition $form, array $inputs, callable $valueOf, bool $isNew, ?callable $textOf = null): array
+    public function draw(Arrangement $form, array $inputs, callable $valueOf, bool $isNew, ?callable $textOf = null): array
     {
         $blocks = $this->complete($form, array_keys($inputs));
         $left   = array_intersect_key($inputs, array_flip(self::placed($blocks)));
@@ -277,6 +289,24 @@ final class FormLayout
         ];
     }
 
+    /** @return string[] Every question a stored arrangement is about, also in its rules */
+    public static function pathsIn(array $layout): array
+    {
+        $paths = [...self::placed($layout['blocks']), ...array_keys($layout['inputs']), ...$layout['unused']];
+        $look  = static function (array $of) use (&$look, &$paths): void {
+            foreach ($of as $name => $value) {
+                if (\in_array($name, ['when', 'required', 'lock'], true) && \is_array($value)) {
+                    array_push($paths, ...Condition::pathsIn($value));
+                } elseif (\is_array($value)) {
+                    $look($value);
+                }
+            }
+        };
+        $look([$layout['blocks'], $layout['inputs']]);
+
+        return array_values(array_unique($paths));
+    }
+
     /** @return string[] The questions in these blocks */
     public static function placed(array $blocks): array
     {
@@ -302,7 +332,7 @@ final class FormLayout
         }, $blocks);
     }
 
-    private static function question(string $path): array
+    protected static function question(string $path): array
     {
         return ['is' => 'input', 'path' => $path];
     }
@@ -311,8 +341,9 @@ final class FormLayout
      * Puts questions where the others end: into the last box or page with one, or into a new box.
      *
      * @param string[] $paths
+     * @param string[] $last  What stays behind them
      */
-    private static function add(array $blocks, array $paths): array
+    protected static function add(array $blocks, array $paths, array $last = self::PUBLISHING): array
     {
         if ($paths === []) {
             return $blocks;
@@ -323,12 +354,12 @@ final class FormLayout
         foreach (array_reverse(array_keys($blocks)) as $i) {
             $block = $blocks[$i];
 
-            if (array_diff(self::placed([$block]), self::PUBLISHING) === []) {
+            if (array_diff(self::placed([$block]), $last) === []) {
                 continue;
             }
 
             if (\in_array($block['is'], ['tabs', 'steps'], true)) {
-                $blocks[$i]['blocks'] = self::add($block['blocks'], $paths);
+                $blocks[$i]['blocks'] = self::add($block['blocks'], $paths, $last);
             } elseif (\in_array($block['is'], ['box', 'fold', 'page'], true)) {
                 $blocks[$i]['blocks'] = [...$block['blocks'], ...$new];
             } else {
@@ -360,13 +391,13 @@ final class FormLayout
                 continue;
             }
 
-            $kind     = $this->kinds->get($block['is']);
+            $kind     = $this->kinds()[$block['is']] ?? null;
             $when     = Condition::from($block['when'] ?? null, Condition::pathsIn($block['when'] ?? null))?->settled($isAsked, $valueOf) ?? true;
             $inside   = (array) ($block['blocks'] ?? []);
 
             // Without its plugin a block has no look of its own, but the questions in it are still asked.
             if ($kind === null) {
-                $kind   = $this->kinds->get('column');
+                $kind   = $this->kinds()['column'];
                 $block  = ['props' => []] + $block;
                 $inside = array_map(static fn (array $child) => $child['is'] === 'page' ? ['is' => 'box'] + $child : $child, $inside);
             }
@@ -393,7 +424,7 @@ final class FormLayout
     }
 
     /** @return Input|null Null when it is certain that nobody has to be asked */
-    private function refined(Input $input, array $change, callable $isAsked, callable $valueOf, callable $textOf): ?Input
+    protected function refined(Input $input, array $change, callable $isAsked, callable $valueOf, callable $textOf): ?Input
     {
         $input = $input->at($input->path());
         // True and false when it is certain already.
@@ -448,7 +479,7 @@ final class FormLayout
     private function readBlocks(array $sent, array $paths, array &$free, array &$errors, int &$count, int $depth, string $in = ''): array
     {
         $blocks  = [];
-        $inPages = $in !== '' && $this->kinds->get($in)?->holds === BlockKind::PAGES;
+        $inPages = $in !== '' && ($this->kinds()[$in] ?? null)?->holds === BlockKind::PAGES;
 
         foreach (array_filter($sent, 'is_array') as $block) {
             $is  = \is_string($block['is'] ?? null) ? $block['is'] : '';
@@ -469,7 +500,7 @@ final class FormLayout
                 continue;
             }
 
-            $kind = $this->kinds->get($is);
+            $kind = $this->kinds()[$is] ?? null;
 
             if ($kind === null) {
                 $errors[$key . '.is'] = [Text::sprintf('COM_JOOMCCK_LAYOUT_UNKNOWN', $is)];
@@ -509,7 +540,7 @@ final class FormLayout
     }
 
     /** @param array<string, Input> $inputs */
-    private function readChange(string $path, array $sent, array $paths, bool $isAlwaysAsked, array &$errors, array $inputs): array
+    protected function readChange(string $path, array $sent, array $paths, bool $isAlwaysAsked, array &$errors, array $inputs): array
     {
         // As it is stored, and so as it is in a file: yes, no, or the rule itself.
         $sent = match (true) {
@@ -561,7 +592,7 @@ final class FormLayout
      *
      * @param callable(array): (array|string) $read What the rule says, or what is wrong with it
      */
-    private function readRules(array $sent, string $path, string $name, array $others, array &$errors, callable $read): array
+    protected function readRules(array $sent, string $path, string $name, array $others, array &$errors, callable $read): array
     {
         $rules = [];
 
@@ -605,7 +636,7 @@ final class FormLayout
     }
 
     /** @return array{options: string[]}|string */
-    private static function readChoices(mixed $sent, ?Input $input): array|string
+    protected static function readChoices(mixed $sent, ?Input $input): array|string
     {
         $values = array_values(array_unique(array_map('strval', array_filter((array) $sent, 'is_scalar'))));
         $known  = $input?->choices();
@@ -615,7 +646,7 @@ final class FormLayout
     }
 
     /** @param string $key The block or question it belongs to */
-    private function readCondition(mixed $sent, array $paths, string $key, array &$errors, string $name = 'when', bool $isNeeded = false): ?Condition
+    protected function readCondition(mixed $sent, array $paths, string $key, array &$errors, string $name = 'when', bool $isNeeded = false): ?Condition
     {
         if (!$isNeeded && ($sent === null || $sent === [] || $sent === '')) {
             return null;

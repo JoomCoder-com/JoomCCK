@@ -21,11 +21,12 @@ document.addEventListener('click', (event) => {
   frame.focus();
 });
 
-for (const list of document.querySelectorAll<HTMLElement>('[data-jcck-playlist]')) {
+function prepare(list: HTMLElement): void {
   const player = list.querySelector('audio');
   const tracks = [...list.querySelectorAll<HTMLAnchorElement>('[data-jcck-track]')];
 
-  if (!player) continue;
+  if (!player || list.hasAttribute('data-ready')) return;
+  list.dataset.ready = '';
 
   const mark = (link: HTMLAnchorElement): void => {
     for (const track of tracks) track.removeAttribute('aria-current');
@@ -51,5 +52,10 @@ for (const list of document.querySelectorAll<HTMLElement>('[data-jcck-playlist]'
     if (following) play(following);
   });
 }
+
+const start = (): void => document.querySelectorAll<HTMLElement>('[data-jcck-playlist]').forEach(prepare);
+
+start();
+document.addEventListener('joomla:updated', start);
 
 export {};

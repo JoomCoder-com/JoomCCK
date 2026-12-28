@@ -119,6 +119,7 @@ export default async function (w) {
   };
   const is = async (url) => (await guest.go(new URL(url, w.base).href)).status;
   let url = await published();
+  for (let i = 0; i < 4 && await is(url) !== 200; i++) url = await published();
   check('control: a public picture has a public copy', url !== '' && await is(url) === 200, url);
   await call('records.state', { id, state: 0 });
   check('it goes when the record is closed', await is(url) === 404 && (await picture(guest, pic.id, 'record')).status === 404 && (await open(member, good.id)).status === 404, await is(url));

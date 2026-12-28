@@ -18,24 +18,66 @@
   border: 1px solid var(--jcck-border);
   box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
 }
-.com-joomcck .jcck-filters {
-  @apply jcck:mb-5 jcck:flex jcck:flex-wrap jcck:items-end jcck:gap-3 jcck:border jcck:border-solid jcck:p-4;
-  border-color: var(--jcck-border); border-radius: var(--jcck-radius);
-}
-.com-joomcck .jcck-filter { @apply jcck:min-w-40 jcck:flex-1; }
-.com-joomcck .jcck-filter label, .com-joomcck .jcck-filter legend { @apply jcck:mb-1 jcck:block jcck:text-sm; float: none; width: auto; }
-.com-joomcck .jcck-filter fieldset { @apply jcck:m-0 jcck:grid jcck:grid-cols-2 jcck:gap-2 jcck:border-0 jcck:p-0; }
-.com-joomcck .jcck-filter fieldset legend { grid-column: 1 / -1; }
-.com-joomcck .jcck-filter-range { @apply jcck:min-w-72; }
-.com-joomcck .jcck-filter-sort { @apply jcck:max-w-xs; }
-.com-joomcck .jcck-filter-actions { @apply jcck:flex jcck:gap-2; }
-.com-joomcck .jcck-filters-toggle { display: none; }
+/* Filters. They are forms, so they look like the forms of the theme; here is only what is different about them. */
+.com-joomcck .jcck-form.jcck-filters { @apply jcck:border jcck:border-solid; margin-block: 0 var(--jcck-gap); padding: var(--jcck-gap); max-width: none; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-filters :is(.jcck-filters-parts, .jcck-sheet .jcck-filters-rest) { display: grid; gap: var(--jcck-spacing); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: start; }
+.com-joomcck .jcck-filters :is(.jcck-filters-rest, .jcck-when) { display: contents; }
+.com-joomcck .jcck-filters :is(.jcck-form-box, .jcck-form-row, .jcck-form-column, .jcck-form-fold, .jcck-form-text, .jcck-form-line, .jcck-form-picture) { grid-column: 1 / -1; }
+.com-joomcck .jcck-filters .jcck-form-row > * { grid-column: auto; }
+.com-joomcck .jcck-filters .jcck-input { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.com-joomcck .jcck-filters .jcck-label { font-size: 0.875em; }
+.com-joomcck .jcck-filters-actions { @apply jcck:flex jcck:flex-wrap jcck:gap-2; align-self: end; }
+.com-joomcck .jcck-filters-actions .jcck-button { min-block-size: var(--jcck-field-height); }
+.com-joomcck .jcck-filters-clear:not(:has(a)) { display: none; }
+/* Every choice counts at once, so there is nothing to press. */
+.com-joomcck .jcck-filters[data-jcck-live] .jcck-filters-parts .jcck-filters-apply { display: none; }
+.com-joomcck .jcck-filters[data-jcck-live] .jcck-filters-parts .jcck-filters-actions:not(:has(a)) { display: none; }
+.com-joomcck .jcck-range { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); }
+.com-joomcck .jcck-range:has([type="date"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.com-joomcck .jcck-list-choices .jcck-choices { max-block-size: 17rem; overflow: auto; overscroll-behavior: contain; padding: 0.25rem; margin: -0.25rem; }
+.com-joomcck .jcck-list-choices .jcck-choice { min-block-size: 2.25rem; }
+.com-joomcck .jcck-list-choices .jcck-find { margin-block-end: 0.75rem; }
+.com-joomcck .jcck-choice:is([hidden], [data-out]) { display: none; }
+.com-joomcck .jcck-choices-stars { grid-template-columns: minmax(0, 1fr); }
+.com-joomcck .jcck-choices-stars .jcck-choice { min-block-size: 2.25rem; flex-wrap: wrap; column-gap: 0.625rem; }
+.com-joomcck .jcck-stars-up { @apply jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-menu { position: relative; }
+.com-joomcck .jcck-menu summary { @apply jcck:flex jcck:cursor-pointer jcck:list-none jcck:items-center jcck:gap-2; }
+.com-joomcck .jcck-menu summary::-webkit-details-marker { display: none; }
+.com-joomcck .jcck-menu summary::after { @apply jcck:ms-auto jcck:size-2 jcck:shrink-0 jcck:border-solid; content: ""; border-width: 0 2px 2px 0; border-color: currentColor; transform: translateY(-2px) rotate(45deg); }
+.com-joomcck .jcck-menu-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.com-joomcck .jcck-menu-box { @apply jcck:absolute jcck:z-20 jcck:mt-1 jcck:border jcck:border-solid jcck:p-3; inset-inline: 0; min-inline-size: min(16rem, 80vw); background: var(--jcck-surface); border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); box-shadow: 0 8px 24px rgb(0 0 0 / 15%); }
+.com-joomcck .jcck-filters-phone { display: none; }
 /* On a phone the filters wait behind a button, so the results come first. Without scripts they all show. */
 @media (max-width: 40rem) and (scripting: enabled) {
-  .com-joomcck .jcck-filters-toggle { display: inline-flex; }
-  .com-joomcck .jcck-filter { flex-basis: 100%; }
-  .com-joomcck .jcck-filters:not([data-open]) .jcck-filter:not(.jcck-filter-search) { display: none; }
+  .com-joomcck .jcck-filters[data-jcck-sheet] .jcck-filters-phone { @apply jcck:flex jcck:gap-2; }
+  .com-joomcck .jcck-filters[data-jcck-sheet] .jcck-filters-parts > .jcck-filters-rest { display: none; }
 }
+.com-joomcck .jcck-sheet { inline-size: 100vw; max-inline-size: none; max-block-size: 90dvh; margin: auto 0 0; padding: 0; border: 0; border-radius: 1rem 1rem 0 0; color: var(--jcck-text); background: var(--jcck-surface); }
+.com-joomcck .jcck-sheet[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
+.com-joomcck .jcck-sheet:modal { overscroll-behavior: contain; }
+.com-joomcck .jcck-sheet::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(0 0 0 / 50%); }
+.com-joomcck .jcck-sheet-title { @apply jcck:m-0 jcck:py-3 jcck:ps-4 jcck:text-xl; }
+.com-joomcck .jcck-sheet-close { @apply jcck:m-1 jcck:size-11 jcck:cursor-pointer jcck:border-0 jcck:bg-transparent jcck:text-2xl; color: inherit; }
+.com-joomcck .jcck-sheet-body { @apply jcck:px-4; grid-column: 1 / -1; overflow: auto; overscroll-behavior: contain; }
+.com-joomcck .jcck-sheet .jcck-menu-box { @apply jcck:static jcck:shadow-none; }
+.com-joomcck .jcck-sheet .jcck-filters-actions { @apply jcck:sticky jcck:bottom-0 jcck:py-3; background: inherit; grid-column: 1 / -1; background: var(--jcck-surface); border-block-start: 1px solid var(--jcck-border); }
+.com-joomcck .jcck-sheet .jcck-filters-apply { flex: 1; }
+@media (prefers-reduced-motion: no-preference) { .jcck-sheet[open] { animation: jcck-rise 0.2s ease-out; } @keyframes jcck-rise { from { transform: translateY(2rem); opacity: 0; } } }
+
+/* The list, and filters beside it where there is room. */
+.com-joomcck .jcck-columns { container: jcck-columns / inline-size; }
+.com-joomcck .jcck-columns-row { display: grid; column-gap: calc(var(--jcck-gap) * 1.5); grid-template-columns: minmax(0, 1fr); }
+@container jcck-columns (width > 46rem) {
+  .com-joomcck .jcck-columns-start { grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr); }
+  .com-joomcck .jcck-columns-end { grid-template-columns: minmax(0, 3fr) minmax(13rem, 1fr); }
+  .com-joomcck .jcck-columns-start-end { grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.5fr) minmax(12rem, 1fr); }
+  .com-joomcck .jcck-side-end { order: 1; }
+}
+.com-joomcck .jcck-main { min-width: 0; }
+.jcck-preview-narrow { max-width: 18rem; }
+.com-joomcck .jcck-main:focus { outline: none; }
+.com-joomcck .jcck-main[aria-busy="true"] { opacity: 0.6; transition: opacity 0.15s 0.15s; }
 .com-joomcck .jcck-count { @apply jcck:mb-3 jcck:text-sm; color: var(--jcck-muted); }
 .com-joomcck .jcck-cards { @apply jcck:grid; gap: var(--jcck-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
 .com-joomcck .jcck-cards[data-columns="1"] { grid-template-columns: minmax(0, 1fr); }
@@ -153,8 +195,10 @@
 .com-joomcck .jcck-tag-tools summary { @apply jcck:w-fit jcck:cursor-pointer jcck:text-sm; }
 .com-joomcck .jcck-tag-tools form { @apply jcck:mt-2 jcck:grid jcck:max-w-xl jcck:justify-items-start jcck:gap-3 jcck:border jcck:border-solid jcck:p-4; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-tag-input { @apply jcck:block jcck:w-full; }
-.com-joomcck .jcck-chosen { @apply jcck:mb-4; }
-.com-joomcck .jcck-chosen strong { overflow-wrap: anywhere; }
+.com-joomcck .jcck-chosen { @apply jcck:mb-4 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-x-4 jcck:gap-y-2; }
+.com-joomcck .jcck-chosen .jcck-picked { @apply jcck:m-0; }
+.com-joomcck .jcck-chosen .jcck-picked a { text-decoration: none; }
+.com-joomcck .jcck-chosen small { color: var(--jcck-muted); }
 
 /* Pictures. */
 .com-joomcck .jcck-picture { @apply jcck:m-0; }

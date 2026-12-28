@@ -8,7 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Site\View\Records;
 
-use JoomCoder\Component\Joomcck\Administrator\Record\Criteria;
+use JoomCoder\Component\Joomcck\Administrator\Filter\Chosen;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Site\Helper\Breadcrumbs;
@@ -32,14 +32,15 @@ class HtmlView extends BaseHtmlView
         $app      = $model->getApp();
         $category = $model->getCategory();
         $criteria = $model->getCriteria();
+        $chosen   = $model->getChosen();
         $listed   = $model->hasList();
         $result   = $listed ? $model->getResult() : ['items' => [], 'total' => 0];
         $tags     = $model->getTags();
-        $this->ui = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity(), $category);
+        $this->ui = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity(), $category, $this->address());
 
         $pagination = new Pagination($result['total'], $criteria->start, $criteria->limit);
 
-        foreach ($this->linkParams($criteria, $tags) as $name => $value) {
+        foreach ($this->linkParams($chosen) as $name => $value) {
             $pagination->setAdditionalUrlParam($name, $value);
         }
 
@@ -50,23 +51,22 @@ class HtmlView extends BaseHtmlView
             'listed'     => $listed,
             'records'    => $result['items'],
             'total'      => $result['total'],
-            'criteria'   => $criteria,
+            'chosen'     => $chosen,
             'tags'       => $tags,
             'pagination' => $pagination,
-        ];
+        ] + $this->extraData();
 
         $document = $this->getDocument();
         $menu     = $cms->getMenu()->getActive();
-        $own      = $menu?->component === 'com_joomcck' && ($menu->query['view'] ?? '') === $this->getName()
-            && (int) ($menu->query[$category ? 'id' : 'app_id'] ?? 0) === ($category ?? $app)->id;
-        $document->setTitle($own && $menu->getParams()->get('page_title') ? $menu->getParams()->get('page_title') : ($category ?? $app)->title);
+        $title    = $this->title();
+        $document->setTitle($this->isOwnPage($menu) && $menu->getParams()->get('page_title') ? $menu->getParams()->get('page_title') : $title);
 
         if ($category !== null) {
             $this->describe($category);
         }
 
         if ($tags !== []) {
-            $document->setTitle(implode(', ', array_map(static fn (Tag $tag) => $tag->title, $tags)) . ' - ' . ($category ?? $app)->title);
+            $document->setTitle(implode(', ', array_map(static fn (Tag $tag) => $tag->title, $tags)) . ' - ' . $title);
         }
 
         if (\count($tags) === 1 && $criteria->start === 0) {
@@ -98,47 +98,50 @@ class HtmlView extends BaseHtmlView
         }
     }
 
-    /**
-     * What a page link carries: this App, and the search, order and filters it really has. Joomla decodes
-     * the address once while it builds the link, so the values are encoded here first.
-     *
-     * @param Tag[] $tags
-     */
-    private function linkParams(Criteria $criteria, array $tags): array
+    /** What else the layout of the page needs. */
+    protected function extraData(): array
     {
-        $app    = $this->ui->app;
-        $params = ['option' => 'com_joomcck', 'view' => 'records', 'app_id' => $app->id . ':' . $app->alias];
+        return [];
+    }
 
-        if ($category = $this->ui->category) {
-            $params = ['view' => 'category', 'id' => $category->id . ':' . $category->alias] + $params;
-        }
+    /** The address of the page when it is not that of the App or category. */
+    protected function address(): string
+    {
+        return '';
+    }
 
-        $sorts  = ['newest', 'oldest', 'title'];
+    protected function title(): string
+    {
+        return ($this->ui->category ?? $this->ui->app)->title;
+    }
 
-        foreach ($this->ui->sortable() as $field) {
-            array_push($sorts, $field->name . '.asc', $field->name . '.desc');
-        }
+    /** Is the menu item that is open there for just this page? */
+    protected function isOwnPage(?object $menu): bool
+    {
+        $category = $this->ui->category;
 
-        if ($criteria->search !== '') {
-            $params['q'] = rawurlencode($criteria->search);
-        }
+        return $menu?->component === 'com_joomcck' && ($menu->query['view'] ?? '') === $this->getName()
+            && (int) ($menu->query[$category ? 'id' : 'app_id'] ?? 0) === ($category ?? $this->ui->app)->id;
+    }
 
-        if ($tags !== []) {
-            $params['tag'] = rawurlencode(implode(',', array_map(static fn (Tag $tag) => $tag->slug(), $tags)));
-        }
+    /** @return array<string, string> What leads to this page, without any choices */
+    protected function pageParams(): array
+    {
+        $app = $this->ui->app;
 
-        if (\in_array($criteria->sort, $sorts, true) && $criteria->sort !== ($category?->setting('sort') ?: $app->params->get('sort', 'newest'))) {
-            $params['sort'] = $criteria->sort;
-        }
+        return ($category = $this->ui->category)
+            ? ['view' => 'category', 'id' => $category->id . ':' . $category->alias, 'app_id' => $app->id . ':' . $app->alias]
+            : ['view' => 'records', 'app_id' => $app->id . ':' . $app->alias];
+    }
 
-        foreach ($this->ui->filters() as $field) {
-            foreach (array_filter((array) ($criteria->filters[$field->name] ?? []), 'is_scalar') as $key => $part) {
-                if ((string) $part !== '') {
-                    $params['filter'][$field->name][$key] = rawurlencode((string) $part);
-                }
-            }
-        }
+    /** What the link to another page carries. Joomla decodes an address once while it builds it, so this is encoded first. */
+    private function linkParams(Chosen $chosen): array
+    {
+        $query = $chosen->query();
+        array_walk_recursive($query, static function (string &$value): void {
+            $value = rawurlencode($value);
+        });
 
-        return $params;
+        return ['option' => 'com_joomcck'] + $this->pageParams() + $query;
     }
 }

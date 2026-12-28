@@ -449,6 +449,11 @@ final class Input implements \JsonSerializable
         return $this->label;
     }
 
+    public function placeholderText(): string
+    {
+        return $this->placeholder;
+    }
+
     public function helpText(): string
     {
         return $this->help;

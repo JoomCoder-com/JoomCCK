@@ -26,8 +26,8 @@ final class StructureRepository
     /** @var array<int, FieldDefinition[]> */
     private array $fields = [];
 
-    /** @var array<int, FormDefinition[]> */
-    private array $forms = [];
+    /** @var array<string, array<int, Arrangement[]>> By kind and subject */
+    private array $arrangements = [];
 
     /** @var array<int, CategoryTree> */
     private array $trees = [];
@@ -164,23 +164,48 @@ final class StructureRepository
         return null;
     }
 
-    /** @return FormDefinition[] The forms of a type in their order, also those that are off; the main form comes first */
+    /** @return Arrangement[] The forms of a type in their order, also those that are off; the main form comes first */
     public function formsOf(int $typeId): array
     {
-        if (!isset($this->forms[$typeId])) {
+        return $this->arrangements(Arrangement::FORM, $typeId);
+    }
+
+    public function form(int $typeId, string $alias): ?Arrangement
+    {
+        return $this->arrangement(Arrangement::FORM, $typeId, $alias);
+    }
+
+    /** @return Arrangement[] The same for the sets of filters of an App */
+    public function filterSetsOf(int $appId): array
+    {
+        return $this->arrangements(Arrangement::FILTERS, $appId);
+    }
+
+    public function filterSet(int $appId, string $alias): ?Arrangement
+    {
+        return $this->arrangement(Arrangement::FILTERS, $appId, $alias);
+    }
+
+    /** @return Arrangement[] The main one first, also when nobody has changed it */
+    public function arrangements(string $kind, int $subjectId): array
+    {
+        if (!isset($this->arrangements[$kind][$subjectId])) {
             $query = $this->db->createQuery()
                 ->select('*')
-                ->from($this->db->quoteName('#__joomcck_forms'))
-                ->where($this->db->quoteName('type_id') . ' = :type')
+                ->from($this->db->quoteName('#__joomcck_arrangements'))
+                ->where($this->db->quoteName('kind') . ' = :kind')
+                ->where($this->db->quoteName('subject_id') . ' = :subject')
                 ->order($this->db->quoteName('ordering') . ', ' . $this->db->quoteName('id'))
-                ->bind(':type', $typeId, ParameterType::INTEGER);
-            $forms = [FormDefinition::MAIN => FormDefinition::main($typeId)];
+                ->bind(':kind', $kind)
+                ->bind(':subject', $subjectId, ParameterType::INTEGER);
+            $found = [Arrangement::MAIN => Arrangement::blank($kind, $subjectId)];
 
             foreach ($this->db->setQuery($query)->loadObjectList() ?: [] as $row) {
-                $layout = (array) json_decode((string) $row->layout, true);
-                $forms[$row->alias] = new FormDefinition(
+                $layout             = (array) json_decode((string) $row->layout, true);
+                $found[$row->alias] = new Arrangement(
                     (int) $row->id,
-                    (int) $row->type_id,
+                    $kind,
+                    $subjectId,
                     (string) $row->title,
                     (string) $row->alias,
                     (int) $row->state,
@@ -191,17 +216,17 @@ final class StructureRepository
                 );
             }
 
-            $this->forms[$typeId] = array_values($forms);
+            $this->arrangements[$kind][$subjectId] = array_values($found);
         }
 
-        return $this->forms[$typeId];
+        return $this->arrangements[$kind][$subjectId];
     }
 
-    public function form(int $typeId, string $alias): ?FormDefinition
+    public function arrangement(string $kind, int $subjectId, string $alias): ?Arrangement
     {
-        foreach ($this->formsOf($typeId) as $form) {
-            if ($form->alias === $alias) {
-                return $form;
+        foreach ($this->arrangements($kind, $subjectId) as $one) {
+            if ($one->alias === $alias) {
+                return $one;
             }
         }
 
@@ -274,7 +299,7 @@ final class StructureRepository
     /** Forget what was read, after the structure changed. */
     public function reset(): void
     {
-        $this->apps = $this->types = $this->fields = $this->forms = $this->trees = [];
+        $this->apps = $this->types = $this->fields = $this->arrangements = $this->trees = [];
         $this->appIds = null;
     }
 

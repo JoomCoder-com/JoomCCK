@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
+use Joomla\CMS\Uri\Uri;
 
 \defined('_JEXEC') or die;
 
@@ -24,6 +25,9 @@ class HtmlView extends BaseHtmlView
     /** What the parts of a form say, in the language of the website. */
     protected string $texts = '';
 
+    /** For a set of filters: where this page gets its HTML. */
+    protected string $address = '';
+
     public function display($tpl = null)
     {
         $cms       = Factory::getApplication();
@@ -31,11 +35,16 @@ class HtmlView extends BaseHtmlView
         $document  = $this->getDocument();
 
         $component->loadTexts($cms->getLanguage());
-        $this->texts = json_encode(FormTexts::all(true), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $this->address = Uri::root() . 'index.php?option=com_joomcck&task=preview.filters&format=raw';
+        $this->texts   = json_encode(FormTexts::all(true), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $document->setTitle(Text::_('COM_JOOMCCK_PREVIEW'));
         $document->setMetaData('robots', 'noindex, nofollow');
         $component->themes()->apply($document, $component->structure()->app($cms->getInput()->getInt('app_id', 0)));
-        $document->getWebAssetManager()->useScript('com_joomcck.site')->useScript('@joomcck/vue')->useScript('@joomcck/forms');
+        $document->getWebAssetManager()->useScript('com_joomcck.site');
+
+        if ($this->getLayout() !== 'filters') {
+            $document->getWebAssetManager()->useScript('@joomcck/vue')->useScript('@joomcck/forms');
+        }
 
         parent::display($tpl);
     }

@@ -7,8 +7,10 @@ export default async function (w) {
   const { check, clean, guest, call, makeApp, submit, stamp, visitor } = w;
   const [author1, author2, member, admin] = await Promise.all(['author1', 'author2', 'member1', 'admin'].map((name) => w.person(name)));
   const word = (name) => `${name} ${stamp}`;
-  const made = await makeApp(`Tagged ${stamp}`, { limit: '1', tag_filter: '1' });
+  const made = await makeApp(`Tagged ${stamp}`, { limit: '1' });
   const [appId, typeId] = [made.data.id, made.data.types[0]];
+  const filters = await call('filters.save', { appId, values: { state: '1' }, layout: { blocks: ['search', 'tag', 'sort'].map((path) => ({ is: 'input', path })) } });
+  check('the filters can have the tags', filters.status === 200, filters.raw);
   const ids = { appId, typeId };
   const settings = (more = {}) => call('types.save', { id: typeId, values: { title: `Tagged ${stamp}`, state: '1', params: { submit_access: '1', autopublish: '1', review_edits: '0', default_access: '1', tags_access: '1', tags_add_access: '2', tags_new: '1', tags_max: '3', tags_size: 'records', tags_number: 'both', ...more } } });
   const saved = await settings();
@@ -43,7 +45,7 @@ export default async function (w) {
   const tagId = Number(joomla.url.match(/tag=(\d+)-joomla/)?.[1] ?? 0);
   const open = (who, tag, more = '') => who.go(link(`view=records&app_id=${appId}&tag=${tag}${more}`));
   const page = await guest.go(joomla.url);
-  check('its link opens the records with it', page.text.includes('2 results') && new RegExp(`Tag:\\s*<strong>${word('Joomla')}</strong>`).test(page.text) && page.text.includes(`<title>${word('Joomla')} - Tagged`), page.text.match(/<title>[^<]*/)?.[0]);
+  check('its link opens the records with it', page.text.includes('2 results') && new RegExp(`<small>Tag:</small>\\s*${word('Joomla')}`).test(page.text.replace(/\s+/g, ' ')) && page.text.includes(`<title>${word('Joomla')} - Tagged`), page.text.match(/<title>[^<]*/)?.[0]);
   const next = decode(page.text.match(/<a[^>]*href="([^"]*(?:start|limitstart)=1[^"]*)"/)?.[1] ?? '');
   const two = await guest.go(new URL(next || '/', w.base).href);
   check('the next page keeps the tag', next.includes(`tag=${tagId}`) && two.text.includes('2 results') && names(two.text).length > 0, next);
@@ -112,8 +114,9 @@ export default async function (w) {
   check('others are refused', (await change(member, secondId, { 'tags[]': 'x' })).status === 403);
   await settings({ tags_access: '6' });
   const shut = await guest.go(link(`view=record&id=${secondId}`));
-  const [shutList, shutSearch] = [await open(guest, tagId), await guest.go(link(`view=records&app_id=${appId}&q=joomla+${stamp}`))];
-  check('people who may not see tags do not find them either', !shut.text.includes('jcck-tag') && !shutList.text.includes(word('Joomla')) && shutList.text.includes('No results') && shutSearch.text.includes('No results'), shutList.text.match(/\d+ results?|No results/)?.[0]);
+  const [shutList, noList, shutSearch] = [await open(guest, tagId), await open(guest, 999999), await guest.go(link(`view=records&app_id=${appId}&q=joomla+${stamp}`))];
+  const number = (page) => page.text.match(/\d+ results?|No results/)?.[0];
+  check('people who may not see tags do not find them either', !shut.text.includes('jcck-tag') && !shutList.text.includes(word('Joomla')) && number(shutList) === number(noList) && shutSearch.text.includes('No results'), `${number(shutList)}, ${number(noList)}, ${number(shutSearch)}`);
   const unseen = await submit(ids, author1, { title: 'Second', tags: [word('Sly')] }, link(`view=form&id=${secondId}`));
   await settings({ tags_access: '0' });
   const none = await admin.go(link(`view=record&id=${secondId}`));

@@ -14,6 +14,7 @@
 	<blockChildUninstall>true</blockChildUninstall>
 	<files folder="packages">
 		<file type="component" id="com_joomcck">com_joomcck.zip</file>
+		<file type="module" client="site" id="mod_joomcck_filters">mod_joomcck_filters.zip</file>
 		<file type="plugin" group="joomcck" id="audio">plg_joomcck_audio.zip</file>
 		<file type="plugin" group="joomcck" id="boolean">plg_joomcck_boolean.zip</file>
 		<file type="plugin" group="joomcck" id="date">plg_joomcck_date.zip</file>

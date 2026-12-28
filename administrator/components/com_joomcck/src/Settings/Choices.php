@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
+use Joomla\CMS\Helper\UserGroupsHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\Database\DatabaseInterface;
 
@@ -82,5 +83,15 @@ final class Choices
         }
 
         return $sorts;
+    }
+
+    /** @return array[] The user groups as a tree */
+    public function groups(): array
+    {
+        return array_values(array_map(static fn (object $group) => [
+            'value' => (string) $group->id,
+            'text'  => $group->title,
+            'level' => (int) $group->level,
+        ], UserGroupsHelper::getInstance()->getAll()));
     }
 }

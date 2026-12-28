@@ -16,6 +16,9 @@ use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
 use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
+use JoomCoder\Component\Joomcck\Administrator\Filter\FilterChoice;
+use JoomCoder\Component\Joomcck\Administrator\Filter\FilterLayouts;
+use JoomCoder\Component\Joomcck\Administrator\Filter\Filters;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
@@ -145,6 +148,23 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function formChoice(): FormChoice
     {
         return $this->services->get(FormChoice::class);
+    }
+
+    /** What the lists of an App can be narrowed by. */
+    public function filters(): Filters
+    {
+        return $this->services->get(Filters::class);
+    }
+
+    /** Which sets of filters somebody gets. */
+    public function filterChoice(): FilterChoice
+    {
+        return $this->services->get(FilterChoice::class);
+    }
+
+    public function filterLayouts(): FilterLayouts
+    {
+        return $this->services->get(FilterLayouts::class);
     }
 
     public function layouts(): LayoutRenderer

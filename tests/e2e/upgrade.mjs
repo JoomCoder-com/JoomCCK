@@ -95,7 +95,7 @@ export default async function (w) {
     check('a record has the tags it showed, with who added them', linked === `1:2:0:2020-06-07|1:1:${owner}:2020-06-07|2:1:0:2020-06-07`, linked);
     check('the rules about them stay', oldType.tags_access === 1 && oldType.tags_add_access === 3 && oldType.tags_new === 1 && oldType.tags_max === 7 && oldType.tags_size === 'records' && oldType.tags_number === 'hits', JSON.stringify(oldType));
     const thing = params(await one('types', 900002));
-    check('no tags stay no tags', thing.tags_access === 0 && thing.tags_add_access === 2 && params(homes).show_tags === 'record' && params(homes).tag_filter === 0, JSON.stringify(thing));
+    check('no tags stay no tags', thing.tags_access === 0 && thing.tags_add_access === 2 && params(homes).show_tags === 'record' && await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_arrangements WHERE kind='filters' AND subject_id IN (900001,900002)") === '0', JSON.stringify(thing));
 
     // ---- Ratings
     const votes = await sql(site, "SELECT GROUP_CONCAT(CONCAT(record_id - 900000, ':', line, ':', value, ':', user_id, ':', LENGTH(address), ':', DATE(created)) ORDER BY record_id, line, user_id SEPARATOR '|') FROM jc7_joomcck_votes WHERE record_id BETWEEN 900001 AND 900020");

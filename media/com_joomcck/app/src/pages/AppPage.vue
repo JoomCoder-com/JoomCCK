@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import ArrangementList, { type Row } from '../builder/ArrangementList.vue';
 import PageHead from '../components/PageHead.vue';
 import SettingsForm from '../components/SettingsForm.vue';
 import type { FormSchema } from '../forms/types';
@@ -10,7 +11,14 @@ import { useLoad } from '../lib/load';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
-const { data, error, reload } = useLoad(() => call<{ id: number; title: string; package: string; form: FormSchema }>('apps.get', { id: Number(props.id) }));
+const load = () => call<{ id: number; title: string; package: string; form: FormSchema; filters: Row[] }>('apps.get', { id: Number(props.id) });
+const { data, error, reload } = useLoad(load);
+
+/** Only the list: what someone changed in the settings is not saved yet, and stays. */
+async function reloadFilters(): Promise<void> {
+  const { filters } = await load();
+  if (data.value) data.value.filters = filters;
+}
 
 const problem = ref('');
 
@@ -42,5 +50,6 @@ async function save(values: Record<string, unknown>): Promise<void> {
   </PageHead>
   <p v-if="error || problem" role="alert" class="jcck-alert">{{ error || problem }}</p>
   <p v-if="data?.package" class="jcck-help jcck:mb-4!">{{ t('FROM_PACKAGE', data.package) }}</p>
+  <ArrangementList v-if="data && id !== '0'" :id="Number(id)" kind="filters" :rows="data.filters" :reload="reloadFilters" />
   <SettingsForm v-if="data" name="app" :form="data.form" :save="save" has-list />
 </template>

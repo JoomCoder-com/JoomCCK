@@ -10,7 +10,7 @@ export async function categoryApp(w, title) {
   const app = await makeApp(`${title} ${stamp}`);
   const ids = { appId: app.data.id, typeId: app.data.types[0] };
   const type = (params = {}) => call('types.save', { id: ids.typeId, values: { title: `Cat ${stamp}`, state: '1', params: { submit_access: '2', autopublish: '1', review_edits: '0', default_access: '1', categories_max: '2', category_access: '1', category_required: '1', categories_limit: '', ...params } } });
-  const setApp = (params = {}) => call('apps.save', { id: ids.appId, values: { title: `${title} ${stamp}`, access: '1', state: '1', types: [String(ids.typeId)], params: { list_layout: 'rows', limit: '12', sort: 'title', show_search: '1', ...params } } });
+  const setApp = (params = {}) => call('apps.save', { id: ids.appId, values: { title: `${title} ${stamp}`, access: '1', state: '1', types: [String(ids.typeId)], params: { list_layout: 'rows', limit: '12', sort: 'title', ...params } } });
   await type();
   const added = await call('categories.add', { appId: ids.appId, parentId: 0, titles: 'News\n- Tips & tricks\n-- Deep\n\nHouses\n- Flats\n--- Lofts\nSecret' });
   const cat = Object.fromEntries((added.data?.items ?? []).map((row) => [row.title.split(' ')[0].toLowerCase(), row.id]));

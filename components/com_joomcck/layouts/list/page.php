@@ -14,7 +14,7 @@ use Joomla\CMS\Language\Text;
  * The start page of an App, or the page of one of its categories.
  *
  * @var \Joomla\CMS\Layout\FileLayout $this
- * @var array{ui: \JoomCoder\Component\Joomcck\Site\Helper\Ui, app: \JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition, category: \JoomCoder\Component\Joomcck\Administrator\Structure\Category|null, listed: bool, records: array, total: int, criteria: \JoomCoder\Component\Joomcck\Administrator\Record\Criteria, pagination: \Joomla\CMS\Pagination\Pagination} $displayData
+ * @var array{ui: \JoomCoder\Component\Joomcck\Site\Helper\Ui, app: \JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition, category: \JoomCoder\Component\Joomcck\Administrator\Structure\Category|null, listed: bool, records: array, total: int, chosen: \JoomCoder\Component\Joomcck\Administrator\Filter\Chosen, pagination: \Joomla\CMS\Pagination\Pagination} $displayData
  */
 ['ui' => $ui, 'app' => $app, 'category' => $category, 'listed' => $listed] = $displayData;
 
@@ -49,10 +49,5 @@ $parent = $category ? $ui->above($category) : null;
         <?php echo $ui->render('categories.style.' . $index, $displayData); ?>
     <?php endif; ?>
 
-    <?php echo $ui->render('list.tags', $displayData); ?>
-    <?php echo $ui->render('list.filters', $displayData); ?>
-
-    <?php if ($listed) : ?>
-        <?php echo $ui->render('list.results', $displayData); ?>
-    <?php endif; ?>
+    <?php echo $ui->render('list.body', $displayData); ?>
 </div>

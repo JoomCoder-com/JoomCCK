@@ -23,6 +23,9 @@ final class ValueFilter
     /** @var array<string, mixed> Bound by reference, so they have to live as long as the query. */
     private array $bound = [];
 
+    /** @var string[] */
+    private array $conditions = [];
+
     public function __construct(
         private readonly DatabaseInterface $db,
         private readonly QueryInterface $query,
@@ -64,6 +67,8 @@ final class ValueFilter
 
         foreach (['>=' => $min, '<=' => $max] as $operator => $limit) {
             if ($this->isLimit($limit)) {
+                // "Until the 10th" is until its last second.
+                $limit        = $operator === '<=' && $this->storage === Storage::Date && \strlen($limit) === 10 ? $limit . ' 23:59:59' : $limit;
                 $conditions[] = $column . ' ' . $operator . ' ' . $this->bind($limit);
             }
         }
@@ -71,6 +76,12 @@ final class ValueFilter
         if ($conditions !== []) {
             $this->exists(implode(' AND ', $conditions));
         }
+    }
+
+    /** All of it as one condition, or '' when nothing was asked. */
+    public function condition(): string
+    {
+        return implode(' AND ', $this->conditions);
     }
 
     private function isLimit(string $limit): bool
@@ -82,12 +93,11 @@ final class ValueFilter
 
     private function exists(string $condition): void
     {
-        $this->query->where(
+        $this->conditions[] =
             'EXISTS (SELECT 1 FROM ' . $this->db->quoteName('#__joomcck_values', 'v')
             . ' WHERE ' . $this->column('record_id') . ' = ' . $this->db->quoteName('r.id')
             . ' AND ' . $this->column('field_id') . ' = ' . $this->field->id
-            . ' AND ' . $condition . ')'
-        );
+            . ' AND ' . $condition . ')';
     }
 
     private function column(string $name): string

@@ -1,24 +1,28 @@
 <script setup lang="ts">
-// The form builder: the parts of a form on the left, the form itself on the right.
+// The builder, for forms and for sets of filters: the parts on the left, how the website shows them on the right.
 import { computed, nextTick, onMounted, onScopeDispose, provide, ref, shallowRef, toRaw, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import * as model from '../builder/arrangement';
 import type { Arrangement, Kind, Part, Place, Question } from '../builder/arrangement';
 import { BUILDER } from '../builder/context';
 import { useDrag } from '../builder/drag';
-import FormPreview, { type Drawn } from '../builder/FormPreview.vue';
+import NewFilter from '../builder/NewFilter.vue';
 import PartList from '../builder/PartList.vue';
+import PreviewFrame from '../builder/PreviewFrame.vue';
 import PageHead from '../components/PageHead.vue';
 import SettingsBlocks from '../components/SettingsBlocks.vue';
 import { ready, refuse } from '../forms/send';
+import type { PreviewMessage, PreviewPage } from '../forms/preview';
 import { createForm, type FormState } from '../forms/state';
 import type { BlockSchema, Errors, FormSchema } from '../forms/types';
 import { ApiError, call, formTexts, t } from '../lib/api';
 import { useLoad } from '../lib/load';
 import { useUnsaved } from '../lib/unsaved';
+import type { FilterMessage } from '../site/filter-messages';
 
 interface Loaded {
-  type: { id: number; title: string };
+  /** The content type a form is for, or the App of the filters */
+  subject: { id: number; title: string };
   title: string;
   alias: string;
   isMain: boolean;
@@ -31,12 +35,19 @@ interface Loaded {
   questions: Question[];
   kinds: Kind[];
   apps: { id: number; title: string; alias: string }[];
+  /** Only for filters: the fields one filter can be made for */
+  fields?: { name: string; label: string; kind: string }[];
 }
 
-const props = defineProps<{ id: string; alias: string }>();
+const props = defineProps<{ kind: 'forms' | 'filters'; id: string; alias: string }>();
 const router = useRouter();
-const typeId = Number(props.id);
-const { data, error, reload } = useLoad(() => call<Loaded>('forms.get', { typeId, alias: props.alias }));
+const isForm = props.kind === 'forms';
+const subject = isForm ? { typeId: Number(props.id) } : { appId: Number(props.id) };
+const back = `/${isForm ? 'types' : 'apps'}/${props.id}`;
+const words = isForm
+  ? { parent: 'TYPES', whole: 'THE_FORM', parts: 'PARTS', who: 'FORM_WHO', unused: 'NOT_USED', unusedHelp: 'NOT_USED_HELP', reset: 'RESET_FORM', delete: 'DELETE_FORM' }
+  : { parent: 'APPS', whole: 'THE_FILTERS', parts: 'PARTS_FILTERS', who: 'FILTERS_WHO', unused: 'NOT_FILTERS', unusedHelp: 'NOT_FILTERS_HELP', reset: 'RESET_FILTERS', delete: 'DELETE_FILTERS' };
+const { data, error, reload } = useLoad(() => call<Loaded>(`${props.kind}.get`, { ...subject, alias: props.alias }));
 
 // ---- What is arranged, with its past
 const past = shallowRef<Arrangement[]>([]);
@@ -118,7 +129,7 @@ onScopeDispose(() => clearTimeout(telling));
 
 function titleOf(key: string): string {
   const found = key === '' ? null : model.find(form.value.blocks, key);
-  return found ? nameOf(found.part) : t('THE_FORM');
+  return found ? nameOf(found.part) : t(words.whole);
 }
 
 function nameOf(part: Part): string {
@@ -221,6 +232,18 @@ async function addQuestion({ path }: Question): Promise<void> {
   await choose(path, true);
 }
 
+/** One filter for several fields: it is there as soon as somebody uses it. */
+async function combine(fields: string[]): Promise<void> {
+  const question = await call<Question>('filters.combine', { ...subject, fields });
+
+  if (!(question.path in questions)) {
+    questions[question.path] = question;
+    data.value!.questions.push(question);
+  }
+  if (model.find(form.value.blocks, question.path)) await choose(question.path, true);
+  else await addQuestion(question);
+}
+
 function addPage(key: string): void {
   const found = model.find(form.value.blocks, key);
   if (!found) return;
@@ -268,7 +291,8 @@ provide(BUILDER, {
 
 // ---- The preview
 const appId = ref(0);
-const drawn = shallowRef<Drawn | null>(null);
+const drawn = shallowRef<PreviewMessage | FilterMessage | null>(null);
+const previewUrl = `index.php?option=com_joomcck&view=preview${isForm ? '' : '&layout=filters'}`;
 const chosenPart = computed(() => ({
   part: chosen.value,
   path: chosen.value in questions ? chosen.value : ([...model.all(model.find(form.value.blocks, chosen.value)?.part.blocks ?? [])].find(({ path }) => path)?.path ?? ''),
@@ -281,9 +305,10 @@ async function draw(): Promise<void> {
 
   try {
     // A rule somebody is still making does not count yet.
-    const answer = await call<Omit<Drawn, 'alias'>>('forms.draw', { typeId, alias: props.alias, appId: appId.value, layout: model.toSend(model.finished(form.value), data.value?.questions ?? []) });
+    const answer = await call<PreviewPage & { sealed: string }>(`${props.kind}.draw`, { ...subject, alias: props.alias, appId: appId.value, layout: model.toSend(model.finished(form.value), data.value?.questions ?? []) });
     if (mine !== latest) return;
-    drawn.value = { ...answer, alias: data.value?.apps.find(({ id }) => id === appId.value)?.alias ?? '' };
+    const alias = data.value?.apps.find(({ id }) => id === appId.value)?.alias ?? '';
+    drawn.value = isForm ? { type: 'jcck-draw', page: answer, alias } : { type: 'jcck-filters', sealed: answer.sealed, alias, isNarrow: isNarrow.value };
     errors.value = {};
     notDrawn.value = '';
   } catch (reason) {
@@ -291,7 +316,10 @@ async function draw(): Promise<void> {
   }
 }
 
-watch([form, appId], () => {
+/** Beside a list there is less room. */
+const isNarrow = computed(() => ['start', 'end'].includes(String((settings.value?.values.params as { place?: string } | undefined)?.place ?? '')));
+
+watch([form, appId, isNarrow], () => {
   clearTimeout(wait);
   wait = window.setTimeout(() => void draw(), 350);
 });
@@ -332,8 +360,8 @@ async function save(): Promise<void> {
     }
 
     const sent = form.value;
-    const answer = await call<{ alias: string; version: string }>('forms.save', {
-      typeId, alias: props.alias, version: data.value.version, values: settings.value?.values ?? {}, layout: model.toSend(sent, data.value.questions),
+    const answer = await call<{ alias: string; version: string }>(`${props.kind}.save`, {
+      ...subject, alias: props.alias, version: data.value.version, values: settings.value?.values ?? {}, layout: model.toSend(sent, data.value.questions),
     });
     data.value.version = answer.version;
     data.value.isChanged = true;
@@ -341,7 +369,7 @@ async function save(): Promise<void> {
     savedSettings = JSON.stringify(settings.value?.values);
     errors.value = {};
     isSaved.value = true;
-    if (answer.alias !== props.alias) await router.replace(`/types/${typeId}/forms/${answer.alias}`);
+    if (answer.alias !== props.alias) await router.replace(`${back}/${props.kind}/${answer.alias}`);
   } catch (reason) {
     const wrong = reason as ApiError;
     isOld.value = wrong.status === 409;
@@ -370,12 +398,12 @@ async function takeAway(): Promise<void> {
   isBusy.value = true;
 
   try {
-    await call('forms.delete', { typeId, alias: props.alias });
+    await call(`${props.kind}.delete`, { ...subject, alias: props.alias });
     savedAt.value = form.value;
     savedSettings = JSON.stringify(settings.value?.values);
     isAsking.value = false;
     if (data.value?.isMain) await reload();
-    else await router.push(`/types/${typeId}`);
+    else await router.push(back);
   } catch (reason) {
     problem.value = (reason as Error).message;
   } finally {
@@ -385,19 +413,19 @@ async function takeAway(): Promise<void> {
 </script>
 
 <template>
-  <PageHead :title="data?.title || t('LOADING')" :back="`/types/${id}`" :back-label="data?.type.title || t('TYPES')" />
+  <PageHead :title="data?.title || t('LOADING')" :back="back" :back-label="data?.subject.title || t(words.parent)" />
   <p v-if="error || problem || notDrawn" role="alert" class="jcck-alert">
     {{ error || problem || notDrawn }} <button v-if="isOld" type="button" class="jcck-link-btn" @click="loadAgain">{{ t('LOAD_AGAIN') }}</button>
   </p>
 
   <template v-if="data">
-    <details v-if="!data.isMain" ref="details" class="jcck-panel jcck-form-who">
-      <summary>{{ t('FORM_WHO') }}</summary>
+    <details v-if="!data.isMain || !isForm" ref="details" class="jcck-panel jcck-form-who">
+      <summary>{{ t(words.who) }}</summary>
       <form ref="settingsForm" class="jcck-form jcck:pt-4" novalidate @submit.prevent="save" @input="isSaved = false" @change="isSaved = false"><SettingsBlocks v-if="settings" :form="settings" /></form>
     </details>
 
     <div class="jcck-builder">
-      <section :aria-label="t('PARTS')">
+      <section :aria-label="t(words.parts)">
         <div class="jcck-builder-bar">
           <button ref="addButton" type="button" class="jcck-btn" :aria-expanded="picking" aria-controls="jcck-palette" @click="picking = !picking">{{ t('ADD_PART') }}</button>
           <button type="button" class="jcck-btn" :aria-disabled="at === 0 || undefined" @click="travel(-1)">{{ t('UNDO') }}</button>
@@ -417,8 +445,8 @@ async function takeAway(): Promise<void> {
         </div>
 
         <section v-if="unused.length" class="jcck-panel jcck:mt-5" aria-labelledby="jcck-unused">
-          <h3 id="jcck-unused" class="jcck-panel-title jcck:mb-1!">{{ t('NOT_USED') }}</h3>
-          <p class="jcck-help jcck:mb-3!">{{ t('NOT_USED_HELP') }}</p>
+          <h3 id="jcck-unused" class="jcck-panel-title jcck:mb-1!">{{ t(words.unused) }}</h3>
+          <p class="jcck-help jcck:mb-3!">{{ t(words.unusedHelp) }}</p>
           <ul class="jcck-list">
             <li v-for="question in unused" :key="question.path" class="jcck:py-2!">
               <span class="jcck:grow">
@@ -429,20 +457,21 @@ async function takeAway(): Promise<void> {
             </li>
           </ul>
         </section>
+        <NewFilter v-if="data.fields" :fields="data.fields" :make="combine" />
       </section>
 
-      <FormPreview v-model:app="appId" :page="drawn" :apps="data.apps" :chosen="chosenPart" @pick="pick" />
+      <PreviewFrame v-model:app="appId" :address="previewUrl" :page="drawn" :apps="data.apps" :chosen="chosenPart" @pick="pick" />
     </div>
 
     <div class="jcck-savebar">
       <button type="button" class="jcck-btn jcck-btn-primary" :aria-disabled="isBusy || undefined" @click="save">{{ t(isBusy ? 'SAVING' : 'SAVE') }}</button>
       <span role="status" class="jcck-saved jcck:grow">{{ isSaved ? t('SAVED') : '' }}</span>
       <template v-if="isAsking">
-        <span>{{ t(data.isMain ? 'RESET_FORM_ASK' : 'DELETE_FORM_ASK') }}</span>
-        <button type="button" class="jcck-btn" @click="takeAway">{{ t(data.isMain ? 'RESET_FORM' : 'DELETE') }}</button>
+        <span>{{ t(`${data.isMain ? words.reset : words.delete}_ASK`) }}</span>
+        <button type="button" class="jcck-btn" @click="takeAway">{{ t(data.isMain ? words.reset : 'DELETE') }}</button>
         <button type="button" class="jcck-btn" @click="isAsking = false">{{ t('KEEP') }}</button>
       </template>
-      <button v-else-if="data.isChanged" type="button" class="jcck-btn" @click="isAsking = true">{{ t(data.isMain ? 'RESET_FORM' : 'DELETE_FORM') }}</button>
+      <button v-else-if="data.isChanged" type="button" class="jcck-btn" @click="isAsking = true">{{ t(data.isMain ? words.reset : words.delete) }}</button>
     </div>
   </template>
 </template>

@@ -32,6 +32,7 @@ class Router extends RouterView
         $this->registerView($records);
         $this->registerView((new RouterViewConfiguration('category'))->setKey('id')->setParent($records, 'app_id'));
         $this->registerView((new RouterViewConfiguration('record'))->setKey('id')->setParent($records, 'app_id'));
+        $this->registerView(new RouterViewConfiguration('search'));
         $this->registerView(new RouterViewConfiguration('form'));
         $this->registerView(new RouterViewConfiguration('manage'));
         $this->registerView(new RouterViewConfiguration('preview'));
@@ -40,6 +41,7 @@ class Router extends RouterView
 
         $this->attachRule(new Version6Rule());
         $this->attachRule(new MenuRules($this));
+        $this->attachRule(new SearchRule($this));
         $this->attachRule(new AppRule($this));
         $this->attachRule(new StandardRules($this));
         $this->attachRule(new NomenuRules($this));

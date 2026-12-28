@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="module" client="site" method="upgrade">
+	<name>mod_joomcck_filters</name>
+	<author>JoomCoder</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2012 JoomCoder</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorEmail>support@joomcoder.com</authorEmail>
+	<authorUrl>https://www.joomcoder.com</authorUrl>
+	<version>##VERSION##</version>
+	<description>MOD_JOOMCCK_FILTERS_XML_DESCRIPTION</description>
+	<namespace path="src">JoomCoder\Module\JoomcckFilters</namespace>
+	<files>
+		<folder module="mod_joomcck_filters">services</folder>
+		<folder>language</folder>
+		<folder>src</folder>
+		<folder>tmpl</folder>
+	</files>
+	<config>
+		<fields name="params">
+			<fieldset name="basic" addfieldprefix="JoomCoder\Component\Joomcck\Administrator\Field">
+				<field name="app_id" type="app" label="MOD_JOOMCCK_FILTERS_APP" required="true" />
+				<field name="set" type="filterset" label="MOD_JOOMCCK_FILTERS_SET" description="MOD_JOOMCCK_FILTERS_SET_DESC" default="main" required="true" />
+				<field name="target" type="list" label="MOD_JOOMCCK_FILTERS_TARGET" default="app" validate="options">
+					<option value="app">MOD_JOOMCCK_FILTERS_TARGET_APP</option>
+					<option value="search">MOD_JOOMCCK_FILTERS_TARGET_SEARCH</option>
+				</field>
+			</fieldset>
+			<fieldset name="advanced">
+				<field name="layout" type="modulelayout" label="JFIELD_ALT_LAYOUT_LABEL" class="form-select" validate="moduleLayout" />
+				<field name="moduleclass_sfx" type="textarea" label="COM_MODULES_FIELD_MODULECLASS_SFX_LABEL" rows="3" validate="CssIdentifier" />
+			</fieldset>
+		</fields>
+	</config>
+</extension>

@@ -77,6 +77,7 @@ final class FieldActions extends Actions
             // The forms of the type know a field by its name.
             if ($id > 0 && $before !== $data['name']) {
                 (new FormActions($this->container))->rename($typeId, 'fields.' . $before, 'fields.' . $data['name']);
+                (new FilterActions($this->container))->rename($typeId, $before, $data['name']);
             }
 
             return ['id' => $saved];

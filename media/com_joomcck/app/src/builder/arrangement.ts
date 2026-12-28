@@ -38,6 +38,8 @@ export interface Question {
   choices: Option[];
   isMultiple: boolean;
   fillsWith: 'text' | 'choice' | '';
+  /** Can something fill it in by itself? Not a filter: people choose there. */
+  canFill: boolean;
   /** Can its answer stand in a text? */
   hasText: boolean;
   form: FormSchema;

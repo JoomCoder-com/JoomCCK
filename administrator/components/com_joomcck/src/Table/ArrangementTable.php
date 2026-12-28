@@ -14,10 +14,10 @@ use Joomla\Event\DispatcherInterface;
 
 \defined('_JEXEC') or die;
 
-class FormTable extends Table
+class ArrangementTable extends Table
 {
     public function __construct(DatabaseInterface $db, ?DispatcherInterface $dispatcher = null)
     {
-        parent::__construct('#__joomcck_forms', 'id', $db, $dispatcher);
+        parent::__construct('#__joomcck_arrangements', 'id', $db, $dispatcher);
     }
 }

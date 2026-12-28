@@ -9,7 +9,6 @@
       "sort": "day.asc",
       "limit": 20,
       "featured_first": 0,
-      "show_search": 1,
       "styles": { "agenda": { "months": 1, "date_field": "day" } }
     }
   },

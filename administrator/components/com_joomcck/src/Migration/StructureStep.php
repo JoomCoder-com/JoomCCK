@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
@@ -257,13 +258,27 @@ final class StructureStep implements Step
                 'limit'          => min(100, max(1, (int) $this->source->template('list', $style)->get('tmpl_core.item_limit_default', 20))),
                 'sort'           => self::SORTS[$order] ?? 'newest',
                 'featured_first' => (int) $params->get('general.featured_first', 0),
-                'show_search'    => 1,
                 'show_rating'    => $this->showsRating($params, $style),
                 // Its lists never showed them.
                 'show_tags'      => 'record',
-                'tag_filter'     => (int) ((int) $this->source->template('markup', (string) $params->get('general.tmpl_markup', 'default'))->get('filters.filter_tags', 0) > 0),
             ] + $this->categoryPages((int) $old->id, $params, $title),
         ]);
+
+        // The filters are where we put them, and a filter by tag only comes when somebody wants one.
+        if ((int) $this->source->template('markup', (string) $params->get('general.tmpl_markup', 'default'))->get('filters.filter_tags', 0) > 0) {
+            $now    = Factory::getDate()->toSql();
+            $blocks = array_map(static fn (string $path) => ['is' => 'input', 'path' => $path], ['search', 'tag', 'sort']);
+            $row    = (object) [
+                'kind'       => Arrangement::FILTERS,
+                'subject_id' => (int) $old->id,
+                'alias'      => Arrangement::MAIN,
+                'layout'     => json_encode(['blocks' => $blocks, 'inputs' => (object) [], 'unused' => []], JSON_THROW_ON_ERROR),
+                'params'     => '{}',
+                'created'    => $now,
+                'modified'   => $now,
+            ];
+            $this->db->insertObject('#__joomcck_arrangements', $row);
+        }
 
         $types = array_map('intval', array_filter((array) $params->get('general.type', []), 'is_scalar'));
 

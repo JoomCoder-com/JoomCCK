@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\PluginHelper;
@@ -16,7 +17,7 @@ use Joomla\Event\DispatcherInterface;
 
 \defined('_JEXEC') or die;
 
-/** The blocks people can use in the form builder: ours, and those of plugins. */
+/** The blocks people can use in the builder: ours, and those of plugins. */
 final class BlockKinds
 {
     /** @var array<string, BlockKind>|null */
@@ -53,32 +54,34 @@ final class BlockKinds
     {
         $title  = static fn (): Input => Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->max(255);
         $widths = ['' => 'COM_JOOMCCK_BLOCK_WIDTHS_SAME', '2-1' => '2 : 1', '1-2' => '1 : 2', '3-1' => '3 : 1', '1-3' => '1 : 3', '2-1-1' => '2 : 1 : 1', '1-2-1' => '1 : 2 : 1', '1-1-2' => '1 : 1 : 2'];
+        $both   = [Arrangement::FORM, Arrangement::FILTERS];
         $kinds  = [
-            new BlockKind('box', Text::_('COM_JOOMCCK_BLOCK_BOX'), 'square', BlockKind::PARTS, [$title()]),
+            new BlockKind('box', Text::_('COM_JOOMCCK_BLOCK_BOX'), 'square', BlockKind::PARTS, [$title()], uses: $both),
             new BlockKind('row', Text::_('COM_JOOMCCK_BLOCK_ROW'), 'table-columns', BlockKind::PARTS, [
                 Input::menu('widths')->label(Text::_('COM_JOOMCCK_BLOCK_WIDTHS'))->help(Text::_('COM_JOOMCCK_BLOCK_WIDTHS_DESC'))->options(array_map(Text::_(...), $widths))->default(''),
-            ]),
-            new BlockKind('column', Text::_('COM_JOOMCCK_BLOCK_COLUMN'), 'grip-lines', BlockKind::PARTS),
+            ], uses: $both),
+            new BlockKind('column', Text::_('COM_JOOMCCK_BLOCK_COLUMN'), 'grip-lines', BlockKind::PARTS, uses: $both),
             new BlockKind('tabs', Text::_('COM_JOOMCCK_BLOCK_TABS'), 'folder', BlockKind::PAGES),
             new BlockKind('steps', Text::_('COM_JOOMCCK_BLOCK_STEPS'), 'list-ol', BlockKind::PAGES),
             new BlockKind('page', Text::_('COM_JOOMCCK_BLOCK_PAGE'), 'file', BlockKind::PARTS, [$title()->required()]),
             new BlockKind('fold', Text::_('COM_JOOMCCK_BLOCK_FOLD'), 'chevron-down', BlockKind::PARTS, [
                 $title()->required(),
                 Input::toggle('open')->label(Text::_('COM_JOOMCCK_BLOCK_OPEN')),
-            ]),
+            ], uses: $both),
             new BlockKind('text', Text::_('COM_JOOMCCK_BLOCK_TEXT'), 'align-left', BlockKind::NOTHING, [
                 $title(),
                 Input::textarea('html', 4)->label(Text::_('COM_JOOMCCK_BLOCK_TEXT'))->help(Text::_('COM_JOOMCCK_BLOCK_TEXT_DESC'))->filter('group-html'),
-            ]),
+            ], uses: $both),
             new BlockKind(
                 'picture',
                 Text::_('COM_JOOMCCK_BLOCK_PICTURE'),
                 'image',
                 BlockKind::NOTHING,
                 [Input::media('picture', true)->label(Text::_('COM_JOOMCCK_BLOCK_PICTURE'))],
-                self::picture(...)
+                self::picture(...),
+                uses: $both
             ),
-            new BlockKind('line', Text::_('COM_JOOMCCK_BLOCK_LINE'), 'minus'),
+            new BlockKind('line', Text::_('COM_JOOMCCK_BLOCK_LINE'), 'minus', uses: $both),
         ];
 
         return array_column($kinds, null, 'name');

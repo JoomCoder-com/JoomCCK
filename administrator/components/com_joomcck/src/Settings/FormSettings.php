@@ -11,9 +11,8 @@ namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
-use JoomCoder\Component\Joomcck\Administrator\Structure\FormDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
-use Joomla\CMS\Helper\UserGroupsHelper;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
@@ -25,7 +24,7 @@ final class FormSettings
     {
     }
 
-    public function form(FormDefinition $form): Form
+    public function form(Arrangement $form): Form
     {
         // Everybody else gets the main form, so there is nothing to choose.
         if ($form->isMain()) {
@@ -51,21 +50,11 @@ final class FormSettings
                         'new'  => Text::_('COM_JOOMCCK_FORM_USES_NEW'),
                         'edit' => Text::_('COM_JOOMCCK_FORM_USES_EDIT'),
                     ])->default(''),
-                    Input::choice('groups')->multiple()->look('search')->label(Text::_('COM_JOOMCCK_FORM_GROUPS'))->help(Text::_('COM_JOOMCCK_FORM_GROUPS_DESC'))->options(self::groups()),
-                    Input::choice('apps')->multiple()->look('search')->label(Text::_('COM_JOOMCCK_FORM_APPS'))->help(Text::_('COM_JOOMCCK_FORM_APPS_DESC'))->options($this->apps($form->typeId)),
+                    Input::choice('groups')->multiple()->look('search')->label(Text::_('COM_JOOMCCK_FORM_GROUPS'))->help(Text::_('COM_JOOMCCK_FORM_GROUPS_DESC'))->options($this->choices->groups()),
+                    Input::choice('apps')->multiple()->look('search')->label(Text::_('COM_JOOMCCK_FORM_APPS'))->help(Text::_('COM_JOOMCCK_FORM_APPS_DESC'))->options($this->apps($form->subjectId)),
                 ])
             )
         );
-    }
-
-    /** @return array[] The user groups as a tree */
-    private static function groups(): array
-    {
-        return array_values(array_map(static fn (object $group) => [
-            'value' => (string) $group->id,
-            'text'  => $group->title,
-            'level' => (int) $group->level,
-        ], UserGroupsHelper::getInstance()->getAll()));
     }
 
     /** @return array<int, string> The Apps with this content type */

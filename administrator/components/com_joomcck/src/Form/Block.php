@@ -120,6 +120,23 @@ final class Block implements \JsonSerializable
         return $this;
     }
 
+    /** The part that draws it, for example "box" */
+    public function kind(): string
+    {
+        return $this->is;
+    }
+
+    /** @return array<string, mixed> */
+    public function props(): array
+    {
+        return $this->props;
+    }
+
+    public function key(): string
+    {
+        return $this->key;
+    }
+
     public function condition(): ?Condition
     {
         return $this->shown;

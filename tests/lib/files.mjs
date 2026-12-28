@@ -1,4 +1,6 @@
 // Small real files for the tests, made here so that nothing has to be downloaded.
+import { rmdirSync, rmSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 
 const number = (value, size = 4) => { const bytes = Buffer.alloc(size); bytes.writeUIntBE(value, 0, size); return bytes; };
@@ -50,4 +52,10 @@ export function sizeOf(bytes) {
   if (kind === 'VP8 ') return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
   if (kind === 'VP8L') { const bits = bytes.readUInt32LE(21); return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1]; }
   return kind === 'VP8X' ? [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1] : [];
+}
+
+/** Removes what a test put into the template of a site, and the folders above it as far as they are empty. */
+export function removeOverride(path) {
+  rmSync(path, { recursive: true, force: true });
+  for (let folder = dirname(path); /com_joomcck/.test(folder); folder = dirname(folder)) try { rmdirSync(folder); } catch { return; }
 }

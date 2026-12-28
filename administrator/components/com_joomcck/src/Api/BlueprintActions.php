@@ -103,7 +103,7 @@ final class BlueprintActions extends Actions
                     'access_edit' => $field->accessEdit,
                     'params'      => $field->params->toArray(),
                 ]), $this->exportable($typeId)),
-                'forms'       => (new FormActions($this->container))->export($type, $app->id),
+                'forms'       => (new FormActions($this->container))->export($typeId, $app->id),
             ];
         }
 
@@ -117,6 +117,7 @@ final class BlueprintActions extends Actions
             ]),
             'types'      => $types,
             'categories' => $this->categories($app),
+            'filters'    => (new FilterActions($this->container))->export($app->id),
         ];
     }
 
@@ -185,6 +186,10 @@ final class BlueprintActions extends Actions
             $app     = $this->knownStyle($this->ownLevels($blueprint['app']), $package);
             $created = $apps->write(['values' => ['types' => $typeIds] + $app + ['state' => 1]], $user, $package);
             $this->buildCategories($created['id'], array_filter((array) ($blueprint['categories'] ?? []), 'is_array'), $types, $typeIds, $user);
+
+            foreach (array_filter((array) ($blueprint['filters'] ?? []), 'is_array') as $set) {
+                $this->noteGroup((new FilterActions($this->container))->import($created['id'], $set, $user), $set);
+            }
 
             return $created;
         });
@@ -283,14 +288,18 @@ final class BlueprintActions extends Actions
         }
 
         foreach (array_filter((array) ($type['forms'] ?? []), 'is_array') as $form) {
-            $strange = (new FormActions($this->container))->import($typeId, $form, $user);
-
-            if ($strange !== null) {
-                $this->notes[] = Text::sprintf('COM_JOOMCCK_IMPORT_UNKNOWN_GROUP', $strange, \is_string($form['title'] ?? null) ? $form['title'] : '');
-            }
+            $this->noteGroup((new FormActions($this->container))->import($typeId, $form, $user), $form);
         }
 
         return $typeId;
+    }
+
+    /** @param string|null $group One this site does not have @param array $for The form or set of filters that names it */
+    private function noteGroup(?string $group, array $for): void
+    {
+        if ($group !== null) {
+            $this->notes[] = Text::sprintf('COM_JOOMCCK_IMPORT_UNKNOWN_GROUP', $group, \is_string($for['title'] ?? null) ? $for['title'] : '');
+        }
     }
 
     /** Say everything that is missing at once, before anything is made. */

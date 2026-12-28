@@ -1,12 +1,20 @@
 <script setup lang="ts">
-// The form in a page of the website, so with its template, its theme and its own parts.
+// What somebody builds in a page of the website, so with its template, its theme and its own parts.
 import { computed, onMounted, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
-import type { PreviewMessage, PreviewPage } from '../forms/preview';
+import type { PreviewMessage } from '../forms/preview';
+import type { FilterMessage } from '../site/filter-messages';
 import { siteUrl, t } from '../lib/api';
 
-export interface Drawn extends PreviewPage { alias: string }
+type Message = PreviewMessage | FilterMessage;
 
-const { page, apps, chosen } = defineProps<{ page: Drawn | null; apps: { id: number; title: string }[]; chosen: { part: string; path: string } }>();
+const { address: path, page, apps, chosen } = defineProps<{
+  /** The page of the website that can show it */
+  address: string;
+  /** What that page is told, every time something changes */
+  page: Message | null;
+  apps: { id: number; title: string }[];
+  chosen: { part: string; path: string };
+}>();
 const appId = defineModel<number>('app', { required: true });
 const emit = defineEmits<{ pick: [part: string] }>();
 
@@ -17,12 +25,12 @@ const isReady = ref(false);
 const isLate = ref(false);
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
 const stage = useTemplateRef<HTMLElement>('stage');
-const address = computed(() => siteUrl(`index.php?option=com_joomcck&view=preview&tmpl=component&app_id=${appId.value}`));
+const address = computed(() => siteUrl(`${path}&tmpl=component&app_id=${appId.value}`));
 const scale = computed(() => Math.min(1, room.value / width.value));
 const observer = new ResizeObserver(([entry]) => { room.value = entry!.contentRect.width; });
 let timer = 0;
 
-function say(message: PreviewMessage): void {
+function say(message: Message): void {
   frame.value?.contentWindow?.postMessage(message, location.origin);
 }
 
@@ -34,8 +42,7 @@ function wait(): void {
 
 function draw(): void {
   if (!isReady.value || !page) return;
-  const { alias, ...rest } = JSON.parse(JSON.stringify(page)) as Drawn;
-  say({ type: 'jcck-draw', page: rest, alias });
+  say(JSON.parse(JSON.stringify(page)) as Message);
   mark();
 }
 
@@ -43,7 +50,7 @@ function mark(): void {
   say({ type: 'jcck-show', ...chosen });
 }
 
-function hear({ origin, source, data }: MessageEvent<PreviewMessage>): void {
+function hear({ origin, source, data }: MessageEvent<Message>): void {
   if (origin !== location.origin || source !== frame.value?.contentWindow) return;
   if (data.type === 'jcck-pick') emit('pick', data.part);
   if (data.type === 'jcck-ready') {

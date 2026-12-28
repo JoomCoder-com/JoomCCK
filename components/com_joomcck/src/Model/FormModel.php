@@ -12,7 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Structure\FormDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
@@ -67,7 +67,7 @@ class FormModel extends BaseDatabaseModel
     }
 
     /** The form this person gets. A link or a menu item can ask for another one. */
-    public function getDefinition(): FormDefinition
+    public function getDefinition(): Arrangement
     {
         $cms                   = Factory::getApplication();
         [$app, $type, $record] = $this->getSubject();

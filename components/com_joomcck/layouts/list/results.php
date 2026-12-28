@@ -15,7 +15,7 @@ use Joomla\CMS\Language\Text;
 /** @var array $displayData */
 ['ui' => $ui, 'records' => $records, 'total' => $total, 'pagination' => $pagination] = $displayData;
 ?>
-<p class="jcck-count" role="status"><?php echo Text::plural('COM_JOOMCCK_N_RECORDS', $total); ?></p>
+<p class="jcck-count"><?php echo Text::plural('COM_JOOMCCK_N_RECORDS', $total); ?></p>
 
 <?php if ($records === []) : ?>
     <?php echo $ui->render('list.empty', $displayData); ?>

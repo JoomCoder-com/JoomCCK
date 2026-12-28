@@ -11,6 +11,5 @@
 use Joomla\CMS\Language\Text;
 
 /** @var array $displayData */
-$criteria = $displayData['criteria'];
 ?>
-<p class="jcck-empty"><?php echo Text::_($criteria->isNarrowed() ? 'COM_JOOMCCK_EMPTY_FILTERED' : 'COM_JOOMCCK_EMPTY'); ?></p>
+<p class="jcck-empty"><?php echo Text::_($displayData['chosen']->isNarrowed() ? 'COM_JOOMCCK_EMPTY_FILTERED' : 'COM_JOOMCCK_EMPTY'); ?></p>

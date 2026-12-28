@@ -90,7 +90,7 @@ function setRequiredWhen(condition: Condition | null): void {
     <SettingsBlocks v-if="state" :form="state" />
     <ConditionEditor v-if="isRequiredWhen" :id="`${id}-required-when`" :label="t('REQUIRED_WHEN')" :condition="requiredWhen" :questions="others" :errors="mistakes('required_when')" is-needed @change="setRequiredWhen" />
     <ConditionEditor v-if="isLockedWhen" :id="`${id}-lock-when`" :label="t('LOCKED_WHEN')" :condition="lockWhen" :questions="others" :errors="mistakes('lock_when')" is-needed @change="setLockWhen" />
-    <AnswerRules v-if="question?.fillsWith" :id="`${id}-fill`" kind="fill" :question="question" :rules="fill" :questions="others" :errors="mistakes" @change="setRules('fill', $event)" />
+    <AnswerRules v-if="question?.fillsWith && question.canFill" :id="`${id}-fill`" kind="fill" :question="question" :rules="fill" :questions="others" :errors="mistakes" @change="setRules('fill', $event)" />
     <AnswerRules v-if="question?.fillsWith === 'choice'" :id="`${id}-only`" kind="only" :question="question" :rules="only" :questions="others" :errors="mistakes" @change="setRules('only', $event)" />
     <ConditionEditor v-if="!question?.isAlways" :id="`${id}-when`" :label="t('SHOWN')" :condition="when" :questions="others" :errors="mistakes('when')" @change="setWhen" />
     <p v-for="mistake in mistakes('is')" :key="mistake" class="jcck-error">{{ mistake }}</p>

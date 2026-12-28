@@ -118,7 +118,7 @@
 .com-joomcck .jcck-search { position: relative; }
 .com-joomcck .jcck-picked { @apply jcck:mt-0 jcck:mb-2 jcck:flex jcck:list-none jcck:flex-wrap jcck:gap-2 jcck:p-0; }
 .com-joomcck .jcck-picked li { @apply jcck:inline-flex jcck:items-center jcck:gap-1 jcck:border jcck:border-solid jcck:ps-3; border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); overflow-wrap: anywhere; }
-.com-joomcck .jcck-picked button { @apply jcck:grid jcck:size-9 jcck:cursor-pointer jcck:place-items-center jcck:border-0 jcck:bg-transparent jcck:p-0 jcck:text-lg; color: inherit; }
+.com-joomcck .jcck-picked :is(button, li > a) { @apply jcck:grid jcck:size-9 jcck:cursor-pointer jcck:place-items-center jcck:border-0 jcck:bg-transparent jcck:p-0 jcck:text-lg; color: inherit; }
 .com-joomcck .jcck-options { @apply jcck:absolute jcck:inset-x-0 jcck:z-20 jcck:mt-1 jcck:mb-0 jcck:list-none jcck:overflow-auto jcck:border jcck:border-solid jcck:p-1; max-block-size: 18rem; color: var(--jcck-field-text); background: var(--jcck-surface); border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
 .com-joomcck .jcck-options li { @apply jcck:cursor-pointer jcck:px-3 jcck:py-2; border-radius: calc(var(--jcck-field-radius) / 1.5); }
 .com-joomcck .jcck-options li:hover { background: color-mix(in srgb, currentColor 8%, transparent); }

@@ -47,7 +47,7 @@ final class AppSettings
                     Input::number('limit')->label(Text::_('COM_JOOMCCK_PER_PAGE'))->min(1)->max(100)->default(12),
                     Input::menu('sort')->label(Text::_('COM_JOOMCCK_DEFAULT_SORT'))->required()->options($this->choices->sorts($app->typeIds))->default('newest'),
                     Input::toggle('featured_first', true)->label(Text::_('COM_JOOMCCK_FEATURED_FIRST')),
-                    Input::toggle('show_search', true)->label(Text::_('COM_JOOMCCK_SHOW_SEARCH'))
+                    Input::toggle('show_chosen', true)->label(Text::_('COM_JOOMCCK_SHOW_CHOSEN'))->help(Text::_('COM_JOOMCCK_SHOW_CHOSEN_DESC'))
                 ),
                 ...$this->styles($app, 'list', 'list_layout', 'styles'),
                 $this->look(),
@@ -59,8 +59,7 @@ final class AppSettings
                 ),
                 Block::box(
                     Text::_('COM_JOOMCCK_TAGS'),
-                    Input::menu('show_tags')->label(Text::_('COM_JOOMCCK_SHOW_TAGS'))->help(Text::_('COM_JOOMCCK_TAGS_APP_DESC'))->required()->options($this->choices->places())->default('both'),
-                    Input::toggle('tag_filter')->label(Text::_('COM_JOOMCCK_TAG_FILTER'))
+                    Input::menu('show_tags')->label(Text::_('COM_JOOMCCK_SHOW_TAGS'))->help(Text::_('COM_JOOMCCK_TAGS_APP_DESC'))->required()->options($this->choices->places())->default('both')
                 ),
             ])
         );

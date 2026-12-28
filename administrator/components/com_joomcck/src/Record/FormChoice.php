@@ -10,7 +10,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
-use JoomCoder\Component\Joomcck\Administrator\Structure\FormDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Language\Text;
@@ -31,7 +31,7 @@ final class FormChoice
      *
      * @param string $wanted The alias of a form somebody asked for
      */
-    public function of(AppDefinition $app, TypeDefinition $type, bool $isNew, User $user, string $wanted = ''): FormDefinition
+    public function of(AppDefinition $app, TypeDefinition $type, bool $isNew, User $user, string $wanted = ''): Arrangement
     {
         $forms = $this->structure->formsOf($type->id);
         $own   = $forms[0];
@@ -60,12 +60,12 @@ final class FormChoice
         return $form;
     }
 
-    private function isByLink(FormDefinition $form): bool
+    private function isByLink(Arrangement $form): bool
     {
         return (int) $form->params->get('by_link', 0) === 1;
     }
 
-    private function fits(FormDefinition $form, AppDefinition $app, bool $isNew, User $user): bool
+    private function fits(Arrangement $form, AppDefinition $app, bool $isNew, User $user): bool
     {
         $apps   = array_map('intval', (array) $form->params->get('apps', []));
         $groups = array_map('intval', (array) $form->params->get('groups', []));

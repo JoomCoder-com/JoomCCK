@@ -12,14 +12,17 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
-use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
+use JoomCoder\Component\Joomcck\Administrator\Filter\Chosen;
+use JoomCoder\Component\Joomcck\Administrator\Filter\Filter;
+use JoomCoder\Component\Joomcck\Administrator\Filter\FilterLayout;
 use JoomCoder\Component\Joomcck\Administrator\Record\RatingLine;
 use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Administrator\Structure\CategoryTree;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
@@ -28,7 +31,6 @@ use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\HTML\HTMLHelper;
-use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
@@ -57,7 +59,9 @@ final class Ui
         public readonly AppDefinition $app,
         public readonly User $user,
         /** The category of this page, if it is one */
-        public readonly ?Category $category = null
+        public readonly ?Category $category = null,
+        /** The address of the list, when it is not that of the category or the App */
+        private readonly string $page = ''
     ) {
     }
 
@@ -109,18 +113,7 @@ final class Ui
     /** The categories of this App that this person can open, in the language of the page. */
     public function categories(): CategoryTree
     {
-        if ($this->categories === null) {
-            $tree = $this->component->policy()->viewableCategories($this->user, $this->app);
-
-            if (Multilanguage::isEnabled()) {
-                $here = Factory::getApplication()->getLanguage()->getTag();
-                $tree = $tree->only(static fn (Category $category) => \in_array($category->language, ['*', $here], true));
-            }
-
-            $this->categories = $tree;
-        }
-
-        return $this->categories;
+        return $this->categories ??= $this->component->filters()->categories($this->app, $this->user);
     }
 
     /** @return Category[] The categories of a record, the main one first */
@@ -213,29 +206,10 @@ final class Ui
         return array_map(static fn (float $log) => $span > 0 ? 1 + (int) round(4 * ($log - $low) / $span) : 1, $logs);
     }
 
-    /** @return Tag[] For the filter of the list, by title; empty when the App has no such filter */
-    public function tagFilter(): array
-    {
-        if ((int) $this->app->params->get('tag_filter', 0) !== 1) {
-            return [];
-        }
-
-        $tags = $this->component->finder()->tags($this->app, $this->user, limit: 500);
-        usort($tags, static fn (Tag $a, Tag $b) => strnatcasecmp($a->title, $b->title));
-
-        return $tags;
-    }
-
     /** Do ratings show here: "list" or "record"? */
     public function showsRating(Record $record, string $place = 'record'): bool
     {
-        return \in_array($this->app->params->get('show_rating', 'both'), ['both', $place], true) && $this->isRated($record->typeId);
-    }
-
-    /** Can people sort the list by rating? Only when a content type of the App has ratings. */
-    public function sortsByRating(): bool
-    {
-        return $this->app->params->get('show_rating', 'both') !== 'none' && array_filter($this->app->typeIds, $this->isRated(...)) !== [];
+        return \in_array($this->app->params->get('show_rating', 'both'), ['both', $place], true) && $this->component->filters()->isRated($this->type($record));
     }
 
     /** @return RatingLine[] The result of every line of a type with several, like "Price"; empty when it has one rating */
@@ -289,11 +263,6 @@ final class Ui
     public function isKnown(): bool
     {
         return (int) $this->user->id > 0;
-    }
-
-    private function isRated(int $typeId): bool
-    {
-        return (int) $this->component->structure()->type($typeId)?->params->get('rating_access', 0) !== 0;
     }
 
     public function canTag(Record $record): bool
@@ -514,40 +483,47 @@ final class Ui
             ->registerAndUseStyle('joomcck.' . strtr($file, '/', '.'), $file, ['version' => 'auto']);
     }
 
-    /** The filter control of one field. */
-    public function filter(FieldDefinition $field, mixed $value): string
+    /**
+     * The sets of filters at one place of this page: "above", "start" or "end".
+     *
+     * @return FilterForm[] Print them with render()
+     */
+    public function filterForms(string $place, Chosen $chosen): array
     {
-        $plugin = $this->component->fields()->get($field->fieldType);
-        $kind   = $plugin?->filterKind($field) ?? '';
+        $sets = $this->component->filterChoice()->at($place, $this->app, $this->category !== null, $this->user);
 
-        if ($kind === '') {
-            return '';
+        return array_values(array_filter(array_map(fn (Arrangement $set) => $this->filterForm($set, $chosen), $sets)));
+    }
+
+    /**
+     * One set of filters, or null when nothing in it is for this person.
+     *
+     * @param string $url     The list it is for, when that is not the one on this page
+     * @param bool   $isDraft For the preview of the builder
+     */
+    public function filterForm(Arrangement $set, Chosen $chosen, string $url = '', bool $isDraft = false): ?FilterForm
+    {
+        $layout = $this->component->filterLayouts()->of($this->app);
+        $inputs = [];
+
+        foreach (FilterLayout::placed($layout->complete($set, array_keys($chosen->filters->all()))) as $path) {
+            $filter = $chosen->filters->get($path);
+
+            // A menu without choices helps nobody: there are no tags yet, for example.
+            if ($filter !== null && ($filter->kind !== Filter::CHOICE || $filter->choices() !== [])) {
+                $inputs[$path] = $filter->input();
+            }
         }
 
-        return $this->component->layouts()->renderFirst(
-            ['fields.' . $field->fieldType . '.filter', 'fields.base.filter'],
-            [
-                'ui'      => $this,
-                'field'   => $field,
-                'kind'    => $kind,
-                'options' => $plugin->options($field),
-                'type'    => $plugin->storage() === Storage::Number ? 'number' : 'date',
-                'value'   => $value,
-            ],
-            $this->app
-        );
+        $parts = $layout->draw($set, $inputs, $chosen->get(...), true);
+
+        return $parts === [] ? null : new FilterForm($this, $set, $chosen, $parts, $url ?: $this->listUrl(), $isDraft);
     }
 
-    /** @return FieldDefinition[] */
-    public function filters(): array
+    /** The address of the list with these choices. @param string $url Another list than the one on this page */
+    public function address(Chosen $chosen, string $url = ''): string
     {
-        return array_values(array_filter($this->viewable(), static fn (FieldDefinition $field) => $field->filterable));
-    }
-
-    /** @return FieldDefinition[] */
-    public function sortable(): array
-    {
-        return array_values(array_filter($this->viewable(), static fn (FieldDefinition $field) => $field->sortable));
+        return RouteHelper::with($url ?: $this->listUrl(), $chosen->query());
     }
 
     /** The address of a record, or without one the start page of the App. */
@@ -556,10 +532,10 @@ final class Ui
         return $record ? RouteHelper::record($record, $this->app) : RouteHelper::records($this->app);
     }
 
-    /** The address of this list: its category, or the App. */
+    /** The address of this list without any choices: its category, the App, or a search page. */
     public function listUrl(): string
     {
-        return $this->category ? RouteHelper::category($this->category, $this->app) : RouteHelper::records($this->app);
+        return $this->page ?: ($this->category ? RouteHelper::category($this->category, $this->app) : RouteHelper::records($this->app));
     }
 
     public function editUrl(Record $record): string

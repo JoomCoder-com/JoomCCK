@@ -69,7 +69,7 @@ export default async function (w) {
     const drawer = await guest.go(new URL(own.parts?.[`${app}_notice`] ?? '/none', w.base).href);
     check('the website draws it with its script', same(own.form.blocks[0], { is: `${app}_notice`, props: { text: 'Mind the step', strong: 1 } }) && drawer.text.includes('role="note"'), JSON.stringify([own.form.blocks[0], own.parts]));
     // Without the plugin: a form with an own box and own tabs around questions.
-    await sql(site, `UPDATE jc7_joomcck_forms SET layout = REPLACE(REPLACE(layout, '"is":"box"', '"is":"gone_tabs"'), '{"is":"input","path":"title"}', '{"is":"page","props":{"title":"One"},"blocks":[{"is":"input","path":"title"}]}') WHERE type_id = ${ids.typeId}`);
+    await sql(site, `UPDATE jc7_joomcck_arrangements SET layout = REPLACE(REPLACE(layout, '"is":"box"', '"is":"gone_tabs"'), '{"is":"input","path":"title"}', '{"is":"page","props":{"title":"One"},"blocks":[{"is":"input","path":"title"}]}') WHERE kind = 'form' AND subject_id = ${ids.typeId}`);
     writeFileSync(provider, before);
     const left = w.formIn(await admin.go(formUrl)).form;
     check('without the plugin the questions stay', left.blocks[0].is === 'column' && left.blocks[0].blocks[0].is === 'box' && left.blocks[0].blocks[0].blocks[0].path === 'title' && 'fields.mine' in left.inputs, JSON.stringify(left.blocks));

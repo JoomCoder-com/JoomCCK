@@ -14,10 +14,15 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 final class Criteria
 {
     /**
-     * @param array<string, mixed> $filters Field name => value
+     * @param array<string, mixed> $filters Field name => value: words, a list of choices, or "min" and "max". One value for
+     *                                      several fields is under all their names: "city,region"; one of them has to fit.
      * @param int[]|null           $states  Null for every state, also the trash. Nobody gets states they may not see.
      * @param int[]|null           $categories Only records in one of these. [] for records without a category
      * @param int[]                $tags       Only records that have all of these tags
+     * @param bool                 $anyTag     One of the tags is enough
+     * @param string[]             $matchAll   The filters where a record needs all of the choices, by name
+     * @param int[]                $chosen     And also in one of these categories or below it: what somebody chose on the page
+     * @param int                  $stars      Only records with at least so many stars
      */
     public function __construct(
         public readonly string $search = '',
@@ -28,14 +33,18 @@ final class Criteria
         public readonly bool $featuredFirst = false,
         public readonly ?array $states = [1, 0],
         public readonly ?array $categories = null,
-        public readonly array $tags = []
+        public readonly array $tags = [],
+        public readonly bool $anyTag = false,
+        public readonly array $matchAll = [],
+        public readonly array $chosen = [],
+        public readonly int $stars = 0
     ) {
     }
 
     /** Did somebody search or filter? */
     public function isNarrowed(): bool
     {
-        return $this->search !== '' || $this->tags !== [] || $this->filled() > 0;
+        return $this->search !== '' || $this->tags !== [] || $this->chosen !== [] || $this->stars > 0 || $this->filled() > 0;
     }
 
     /** How many fields are used as a filter. */

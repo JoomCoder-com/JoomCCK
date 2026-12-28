@@ -701,8 +701,9 @@ async function tags() {
   const page = await open({ width: 1280, height: 900 });
   await login(page);
   const w = await world(site, results, 'bt');
-  const made = (await w.makeApp(`Notes ${stamp}`, { tag_filter: '1' })).data;
+  const made = (await w.makeApp(`Notes ${stamp}`)).data;
   const [appId, typeId] = [made.id, made.types[0]];
+  await w.call('filters.save', { appId, values: { state: '1' }, layout: { blocks: ['search', 'tag', 'sort'].map((path) => ({ is: 'input', path })) } });
   await w.call('types.save', { id: typeId, values: { title: `Note ${stamp}`, state: '1', params: { submit_access: '2', autopublish: '1', tags_access: '1', tags_size: 'records', tags_number: 'both', rating_access: '2', rating_own: '1', rating_lines: 'Price\nService' } } });
   const front = await page.context().newPage();
   listen(front);
@@ -887,7 +888,7 @@ async function builder() {
 
   // ---- Out of the form, and back into tabs
   await row('fields.website').locator('.jcck-part-name').click();
-  await page.getByRole('button', { name: 'Take out of this form' }).click();
+  await page.getByRole('button', { name: 'Take out' }).click();
   await field('fields.website').waitFor({ state: 'detached' });
   await add('Tabs');
   await page.getByRole('button', { name: 'Add Website' }).click();
@@ -1177,6 +1178,190 @@ async function answers() {
   check('the record has it all', /Flat in Sale/.test(await site2.locator('.jcck-record').innerText()) && /900/.test(await site2.locator('.jcck-record').innerText()), (await site2.locator('.jcck-record').innerText()).slice(0, 200));
 }
 
+/** Sets of filters: built in the management app, used on the website, on a phone, and without scripts. */
+async function filters() {
+  const w = await world(site, results, 'bf');
+  const ids = await w.homes('Search');
+  const { appId, typeId } = ids;
+  await w.call('types.save', { id: typeId, values: { title: `Home ${stamp}`, state: '1', params: { submit_access: '2', autopublish: '1', default_access: '1', categories_max: '2', category_access: '1', category_required: '0', rating_access: '1' } } });
+  for (const args of [['select', 'Region', {}, { options: 'n | North\ns | South\ne | East' }], ['select', 'Second region', {}, { options: 'n | North\ns | South\ne | East' }], ['select', 'Colour', {}, { options: Array.from({ length: 14 }, (_, i) => `c${i} | Colour ${i}`).join('\n'), multiple: '1' }]]) await w.field(typeId, ...args);
+  const cat = Object.fromEntries((await w.call('categories.add', { appId, parentId: 0, titles: 'Coast\n- Beach\nHills' })).data.items.map((row) => [row.title.toLowerCase(), String(row.id)]));
+  const author = await w.person('author1');
+  const homes = [['Villa', 'n', 500, 'beach'], ['Studio', 's', 90, 'hills'], ['Loft', 'e', 200, 'coast'], ['Cabin', 'n', 60, 'hills'], ['Tower', 's', 800, 'coast']];
+  await Promise.all(homes.map(([title, region, price, category], i) => w.submit(ids, author, w.home(`${title} ${w.stamp}`, { 'fields.region': region, 'fields.price': String(price), 'fields.kind': ['flat'], 'fields.colour': [`c${i}`], categories: [cat[category]] }))));
+  const settings = (await w.call('apps.get', { id: appId })).data.form.values;
+  await w.call('apps.save', { id: appId, values: { ...settings, params: { ...settings.params, limit: '3', sort: 'title' } } });
+
+  // ---- Building one
+  const page = await open({ width: 1500, height: 1000 });
+  await login(page);
+  await page.goto(`${admin}#/apps/${appId}`);
+  await page.getByRole('heading', { name: 'Filters', exact: true }).waitFor();
+  await look(page, 'app-filters', APP);
+  await page.getByRole('link', { name: 'Main filters' }).click();
+  const row = (path) => page.locator(`[data-part="${path}"] .jcck-part-row`).first();
+  const preview = page.frameLocator('.jcck-preview iframe');
+  const drawn = (path) => preview.locator(`[data-jcck-key="${path}"]`);
+  await drawn('fields.region').waitFor();
+  check('the builder shows the filters as the website does', await drawn('fields.region').getByRole('combobox').isVisible() && await drawn('search').getByRole('searchbox').isVisible() && await page.getByRole('heading', { name: 'Not in this set' }).isVisible());
+  await look(page, 'filters-builder', APP);
+  await row('fields.region').locator('.jcck-part-name').click();
+  await page.getByLabel('Look', { exact: true }).selectOption({ label: 'Buttons' });
+  await page.getByRole('switch', { name: 'People can choose several' }).or(page.getByLabel('People can choose several')).first().click();
+  await preview.locator('.jcck-choices-buttons input[type="checkbox"]').first().waitFor({ state: 'attached' });
+  check('a look and several choices show at once', await drawn('fields.region').locator('input[type="checkbox"]').count() === 3);
+  check('nothing about filling in or locking', await page.getByText('Filled in with').count() === 0 && await page.getByText('Locked').count() === 0);
+  await page.locator('.jcck-part-name[aria-expanded="true"]').click();
+  await page.getByText('One filter for several fields').click();
+  await page.getByLabel('Region', { exact: true }).check();
+  check('only fields that fit can share one', await page.getByLabel('City', { exact: true }).isDisabled() && await page.getByLabel('Second region').isEnabled());
+  await page.getByLabel('Second region').check();
+  await look(page, 'filters-combine', APP);
+  await page.getByRole('button', { name: 'Add this filter' }).click();
+  await drawn('fields.region,second_region').waitFor();
+  check('one filter for several fields', (await row('fields.region,second_region').innerText()).includes('Region, Second region'));
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await drawn('fields.region,second_region').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Add Category' }).click();
+  await drawn('category').waitFor();
+  await row('fields.price').locator('.jcck-part-name').click();
+  await page.getByRole('button', { name: 'Only when' }).click();
+  await page.getByLabel('Question').selectOption({ label: 'Category' });
+  await page.locator('.jcck-rule-choices').getByText('Coast').click();
+  await drawn('fields.price').waitFor({ state: 'hidden' });
+  await drawn('category').getByRole('combobox').selectOption({ label: 'Coast' });
+  await drawn('fields.price').waitFor();
+  check('rules can be tried out in the preview', true);
+  await drawn('fields.city').getByRole('textbox').click();
+  await page.waitForTimeout(200);
+  check('a click in the preview opens the filter', await row('fields.city').locator('.jcck-part-name').getAttribute('aria-expanded') === 'true');
+  await page.getByText('Where it is, who gets it, and how it works').click();
+  await page.getByLabel('When a choice counts').selectOption({ label: 'At once' });
+  await page.getByLabel('Place', { exact: true }).selectOption({ label: 'Left of the list' });
+  await page.waitForTimeout(700);
+  check('beside the list there is less room', await preview.locator('.jcck-page').evaluate((element) => element.offsetWidth) <= 320);
+  await look(page, 'filters-where', APP);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.jcck-saved', { hasText: 'Saved' }).waitFor();
+  const stored = (await w.call('filters.get', { appId })).data;
+  check('it is saved', stored.settings.values.params.place === 'start' && stored.settings.values.params.apply === 'live' && stored.layout.inputs['fields.region'].look === 'buttons', JSON.stringify(stored.settings.values));
+
+  // ---- Another set, for a search page
+  await page.goto(`${admin}#/apps/${appId}`);
+  await page.getByRole('button', { name: 'New set of filters' }).click();
+  await page.keyboard.type('Quick');
+  await page.getByLabel('Start with').selectOption('');
+  await page.getByRole('button', { name: 'Create set' }).click();
+  await drawn('search').waitFor();
+  check('a new set starts with the words', page.url().endsWith('/filters/quick') && await page.locator('.jcck-part').count() === 1, page.url());
+  await page.getByRole('button', { name: 'Delete this set' }).click();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await page.getByRole('button', { name: 'New set of filters' }).waitFor();
+  check('and is deleted', await page.getByRole('link', { name: 'Quick' }).count() === 0);
+
+  // ---- On the website: every choice counts at once
+  const input = (path) => ({ is: 'input', path });
+  const inputs = { 'fields.region': { look: 'buttons', several: '1' }, 'fields.colour': { several: '1' }, category: { look: 'list' }, 'fields.price': { when: ['is', 'category', [cat.coast]] } };
+  const set = (params, more = inputs) => w.call('filters.save', { appId, values: { state: '1', params: { place: 'start', pages: '', groups: [], apply: 'live', sheet: '1', ...params } }, layout: { blocks: ['search', 'fields.region', 'fields.colour', 'category', 'fields.price', 'rating', 'sort'].map(input), inputs: { ...more, rating: { look: 'stars' } }, unused: ['fields.city', 'fields.about', 'fields.garden', 'fields.free_from', 'fields.kind', 'fields.secret', 'fields.contact', 'fields.website', 'fields.second_region'] } });
+  check('a set for the website', (await set({})).status === 200);
+  const front = await open({ width: 1300, height: 950 });
+  let loads = 0;
+  front.on('load', () => { loads += 1; });
+  const url = `${base}/${ids.listUrl}`;
+  await front.goto(url);
+  await front.locator('form[data-jcck-live]').waitFor();
+  const titles = () => front.locator('[data-jcck-results] .jcck-card-title').allInnerTexts().then((all) => all.map((text) => text.split(' ')[0]).join());
+  const until = async (wanted) => { await front.waitForFunction((text) => [...document.querySelectorAll('[data-jcck-results] .jcck-card-title')].map((one) => one.textContent.trim().split(' ')[0]).join() === text, wanted, { timeout: 5000 }).catch(() => {}); return await titles() === wanted; };
+  check('the filters stand beside the list', await front.evaluate(() => document.querySelector('.jcck-side-start').getBoundingClientRect().right <= document.querySelector('.jcck-main').getBoundingClientRect().left) && await titles() === 'Cabin,Loft,Studio', await titles());
+  check('nothing to press', await front.getByRole('button', { name: 'Show results' }).isHidden() && await front.getByLabel('Price: From').isHidden());
+  await look(front, 'filters-side', '.com-joomcck');
+  const [before, form] = [loads, front.locator('form[data-jcck-filters]')];
+  await form.getByText('North', { exact: true }).click();
+  check('a choice counts at once', await until('Cabin,Villa') && loads === before && front.url().includes('filter[region]=n'), `${await titles()} ${front.url()}`);
+  check('screen readers hear how many there are', await front.locator('.com-joomcck p[role="status"]').innerText() === '2 results', await front.locator('.com-joomcck p[role="status"]').innerText());
+  await form.getByText('South', { exact: true }).click();
+  check('and another one with it', await until('Cabin,Studio,Tower') && await front.locator('.jcck-chosen li').count() === 2, await titles());
+  await front.goBack();
+  check('Back goes one choice back', await until('Cabin,Villa') && await form.getByRole('checkbox', { name: 'North' }).isChecked() && !(await form.getByRole('checkbox', { name: 'South' }).isChecked()) && loads === before, await titles());
+  await front.goForward();
+  check('and Forward again', await until('Cabin,Studio,Tower') && await form.getByRole('checkbox', { name: 'South' }).isChecked());
+  await front.locator('.jcck-pagination a, .pagination a').filter({ hasText: '2' }).first().click();
+  check('the pages of the list come at once too', await until('Villa') && loads === before && /start=3/.test(front.url()), `${await titles()} ${front.url()} ${loads - before}`);
+  await front.locator('.jcck-chosen').getByRole('link', { name: 'Remove Region: South' }).click();
+  check('what is chosen can be taken back, and starts at the first page', await until('Cabin,Villa') && !front.url().includes('start=') && !(await form.getByRole('checkbox', { name: 'South' }).isChecked()), front.url());
+  check('the focus is not lost', await front.evaluate(() => document.activeElement?.matches('[data-jcck-results]')));
+  await form.getByText('Coast', { exact: true }).click();
+  await until('');
+  await front.getByLabel('Price: From').waitFor();
+  check('a filter comes with a choice', await until('Villa'), await titles());
+  await look(front, 'filters-chosen', '.com-joomcck');
+  await front.locator('.jcck-chosen').getByRole('link', { name: 'Clear all' }).click();
+  check('everything goes at once', await until('Cabin,Loft,Studio') && await front.getByLabel('Price: From').isHidden() && !front.url().includes('filter'), front.url());
+  const words = form.getByRole('searchbox', { name: 'Search', exact: true });
+  await words.pressSequentially('villa', { delay: 60 });
+  check('words are looked for while people type', await until('Villa') && await front.evaluate(() => document.activeElement.type) === 'search' && await words.inputValue() === 'villa', await titles());
+  await words.fill('');
+  await until('Cabin,Loft,Studio');
+  await form.locator('.jcck-menu summary').click();
+  const box = form.locator('.jcck-menu-box');
+  await box.getByRole('searchbox').fill('11');
+  check('a long list can be searched', await box.locator('.jcck-choice:visible').count() === 1);
+  await box.getByRole('searchbox').fill('');
+  await box.getByText('Colour 0', { exact: true }).click();
+  await box.getByText('Colour 1', { exact: true }).click();
+  check('a menu with several choices says what is chosen', await until('Studio,Villa') && await form.locator('.jcck-menu-text').innerText() === 'Colour 0, Colour 1' && await box.isVisible(), await form.locator('.jcck-menu-text').innerText());
+  await look(front, 'filters-menu', '.com-joomcck');
+  await front.keyboard.press('Escape');
+  check('and Escape closes it', await box.isHidden() && await front.evaluate(() => document.activeElement.tagName) === 'SUMMARY');
+  await form.getByLabel('Sort by').selectOption({ label: 'Newest first' });
+  await front.waitForFunction(() => location.search.includes('sort=newest'));
+  const shared = await open({ width: 1300, height: 950 });
+  await shared.goto(front.url());
+  check('the address can be shared', await shared.locator('.jcck-card').count() === 2 && await shared.getByLabel('Sort by').inputValue() === 'newest');
+
+  // ---- On a phone
+  await front.setViewportSize({ width: 390, height: 780 });
+  await front.goto(url);
+  await front.locator('.jcck-filters-open').waitFor();
+  check('on a phone the list comes first', await front.locator('.jcck-card').first().evaluate((card) => card.getBoundingClientRect().top < innerHeight) && await form.getByText('North', { exact: true }).isHidden());
+  await look(front, 'phone-filters', '.com-joomcck');
+  await front.getByRole('button', { name: 'Filters', exact: true }).click();
+  const sheet = front.getByRole('dialog', { name: 'Filters' });
+  await sheet.waitFor();
+  await sheet.getByText('North', { exact: true }).click();
+  check('behind the filters the list follows', await until('Cabin,Villa') && await sheet.isVisible(), await titles());
+  await look(front, 'phone-filters-open', '.com-joomcck');
+  await sheet.getByRole('button', { name: 'Show results' }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  check('the button says how many are in use', await front.getByRole('button', { name: 'Filters (1)' }).isVisible() && await front.evaluate(() => document.activeElement.className).then((name) => name.includes('jcck-filters-open')));
+  await front.getByRole('button', { name: 'Filters (1)' }).click();
+  await sheet.waitFor();
+  await front.mouse.click(190, 20);
+  await sheet.waitFor({ state: 'hidden' });
+  check('a click beside it closes it, and the choice stays', await form.locator('input[value="n"]').first().isChecked());
+
+  // ---- With a button, in the dark, and without scripts
+  await set({ apply: 'button', place: 'above' });
+  const night = await open({ width: 1300, height: 950 }, 'dark');
+  await night.goto(url);
+  await night.evaluate(() => { document.documentElement.dataset.colorScheme = 'dark'; document.documentElement.dataset.bsTheme = 'dark'; });
+  await look(night, 'dark-filters', '.com-joomcck');
+  await night.getByText('North', { exact: true }).click();
+  await night.waitForTimeout(700);
+  check('with a button nothing happens before it', !night.url().includes('filter'));
+  await Promise.all([night.waitForURL(/filter/), night.getByRole('button', { name: 'Show results' }).click()]);
+  check('the address holds only what is chosen', decodeURIComponent(new URL(night.url()).search) === '?filter[region]=n', night.url());
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto(url);
+  check('without scripts every filter is there', await plain.getByText('North', { exact: true }).isVisible() && await plain.locator('.jcck-filters-open').isHidden());
+  await plain.getByText('North', { exact: true }).click();
+  await plain.getByRole('button', { name: 'Show results' }).click();
+  await plain.waitForLoadState();
+  check('and works', await plain.locator('.jcck-card').count() === 2, plain.url());
+  if (pictures) await plain.screenshot({ path: `${pictures}/filters-plain.png` }).catch(() => {});
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -1193,7 +1378,7 @@ async function dark(page, eventsId) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples, builder, answers };
+  const parts = { categories, media, tags, forms, examples, builder, answers, filters };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   if (only.length) {

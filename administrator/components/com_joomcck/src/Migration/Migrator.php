@@ -225,6 +225,8 @@ final class Migrator
             $this->remove('fields', 'type_id', 'types');
             $this->remove('app_types', 'app_id', 'sections');
             $this->remove('app_types', 'type_id', 'types');
+            $this->remove('arrangements', 'subject_id', 'types', " AND kind = 'form'");
+            $this->remove('arrangements', 'subject_id', 'sections', " AND kind = 'filters'");
 
             // Categories are gone with their App: by number, one that was made here could be the old root.
             foreach (array_diff($this->copies(), ['categories']) as $old => $new) {
@@ -439,12 +441,12 @@ final class Migrator
         return $finished;
     }
 
-    private function remove(string $table, string $column, string $old): void
+    private function remove(string $table, string $column, string $old, string $and = ''): void
     {
         $this->db->setQuery(
             'DELETE FROM ' . $this->db->quoteName('#__joomcck_' . $table)
             . ' WHERE ' . $this->db->quoteName($column) . ' IN (SELECT ' . $this->db->quoteName('id')
-            . ' FROM ' . $this->db->quoteName('#__js_res_' . $old) . ')'
+            . ' FROM ' . $this->db->quoteName('#__js_res_' . $old) . ')' . $and
         )->execute();
     }
 }

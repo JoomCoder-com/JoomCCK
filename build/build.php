@@ -79,11 +79,15 @@ foreach (array_unique(array_merge(glob('plugins/joomcck*/*', GLOB_ONLYDIR), glob
     $parts[] = pack_zip("$dist/plg_" . basename(dirname($plugin)) . '_' . basename($plugin) . '.zip', [$plugin => ''], $version);
 }
 
-// Every plugin in the tree ships, and the package names no other.
-preg_match_all('/>(plg_\w+\.zip)</', file_get_contents('pkg_joomcck.xml'), $named);
-$built = array_values(array_filter(array_map('basename', $parts), static fn (string $name) => str_starts_with($name, 'plg_')));
+foreach (glob('modules/mod_joomcck*', GLOB_ONLYDIR) as $module) {
+    $parts[] = pack_zip("$dist/" . basename($module) . '.zip', [$module => ''], $version);
+}
+
+// Every plugin and module in the tree ships, and the package names no other.
+preg_match_all('/>((?:plg|mod)_\w+\.zip)</', file_get_contents('pkg_joomcck.xml'), $named);
+$built = array_values(array_filter(array_map('basename', $parts), static fn (string $name) => !str_starts_with($name, 'com_')));
 $wrong = array_merge(array_diff($named[1], $built), array_diff($built, $named[1]));
-$wrong === [] || exit('pkg_joomcck.xml and plugins/ differ: ' . implode(', ', $wrong) . "\n");
+$wrong === [] || exit('pkg_joomcck.xml and plugins/ or modules/ differ: ' . implode(', ', $wrong) . "\n");
 
 $sources = ['pkg_joomcck.xml' => 'pkg_joomcck.xml', 'script.php' => 'script.php', 'language/en-GB/pkg_joomcck.sys.ini' => 'language/en-GB/pkg_joomcck.sys.ini'];
 

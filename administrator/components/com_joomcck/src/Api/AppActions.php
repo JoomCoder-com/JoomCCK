@@ -65,6 +65,7 @@ final class AppActions extends Actions
             'title'   => (string) $row->title,
             'package' => $package?->title() ?? '',
             'form'    => $this->settings($app, $app->typeIds ?? [], $data),
+            'filters' => $app ? (new FilterActions($this->container))->rows($id) : [],
         ];
     }
 

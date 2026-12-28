@@ -29,6 +29,9 @@ use Joomla\Database\QueryInterface;
  */
 final class RecordFinder
 {
+    /** The most values one filter looks for at once. */
+    private const MOST_VALUES = 20;
+
     public function __construct(
         private readonly DatabaseInterface $db,
         private readonly StructureRepository $structure,
@@ -63,25 +66,34 @@ final class RecordFinder
             $query->where($this->inCategories($criteria->categories));
         }
 
+        if ($criteria->chosen !== []) {
+            $open = $this->policy->viewableCategories($user, $app);
+            $query->where($this->inCategories(array_merge([0], ...array_map($open->below(...), array_values($criteria->chosen)))));
+        }
+
         if ($criteria->tags !== []) {
+            $tags = array_values(array_unique(array_map('intval', \array_slice($criteria->tags, 0, self::MOST_VALUES))));
             $query->where($this->db->quoteName('r.type_id') . ' IN (' . $this->taggedTypes($app, $user) . ')');
 
-            foreach (\array_slice($criteria->tags, 0, 5) as $tagId) {
+            foreach ($criteria->anyTag ? [$tags] : array_map(static fn (int $id) => [$id], $tags) as $ids) {
                 $query->where('EXISTS (SELECT 1 FROM ' . $this->db->quoteName('#__joomcck_record_tags', 'g')
                     . ' WHERE ' . $this->db->quoteName('g.record_id') . ' = ' . $this->db->quoteName('r.id')
-                    . ' AND ' . $this->db->quoteName('g.tag_id') . ' = ' . (int) $tagId . ')');
+                    . ' AND ' . $this->db->quoteName('g.tag_id') . ' IN (' . implode(',', $ids) . '))');
             }
+        }
+
+        if ($criteria->stars > 0) {
+            // Kept from 0 to 100, and a star is 20 of them.
+            $query->where($this->db->quoteName('r.rating') . ' >= ' . 20 * min(5, $criteria->stars));
         }
 
         $this->applySearch($query, $criteria->search, $fields, $holder, $this->taggedTypes($app, $user));
 
-        foreach ($fields as $field) {
-            $plugin = $this->registry->get($field->fieldType);
-
-            if ($plugin && $field->filterable && isset($criteria->filters[$field->name])) {
-                $holder[] = $filter = new ValueFilter($this->db, $query, $field, $plugin->storage());
-                $plugin->filter($filter, $criteria->filters[$field->name], $field);
-            }
+        foreach (\array_slice($criteria->filters, 0, 30, true) as $names => $value) {
+            $this->applyFilter($query, $value, \in_array((string) $names, $criteria->matchAll, true), $holder, array_filter(
+                $fields,
+                static fn (FieldDefinition $field) => $field->filterable && \in_array($field->name, explode(',', (string) $names), true)
+            ));
         }
 
         $count = clone $query;
@@ -329,6 +341,35 @@ final class RecordFinder
             : '';
 
         return $query->where('((' . $public . ')' . $own . ')');
+    }
+
+    /**
+     * A record fits when one of the fields does: two content types can have a field with the same name, and one filter
+     * can be about several fields.
+     *
+     * @param bool              $needsAll Every one of the values, and not just one of them
+     * @param FieldDefinition[] $fields
+     */
+    private function applyFilter(QueryInterface $query, mixed $value, bool $needsAll, array &$holder, array $fields): void
+    {
+        $asked = $needsAll && \is_array($value) ? array_map(static fn (mixed $one) => [$one], \array_slice(array_values($value), 0, self::MOST_VALUES)) : [$value];
+
+        foreach ($asked as $one) {
+            $fits = [];
+
+            foreach ($fields as $field) {
+                if (($plugin = $this->registry->get($field->fieldType)) !== null) {
+                    $holder[] = $filter = new ValueFilter($this->db, $query, $field, $plugin->storage());
+                    $plugin->filter($filter, $one, $field);
+                    $fits[] = $filter->condition();
+                }
+            }
+
+            // A field that can't have this value says nothing, and then it is up to the others.
+            if (($fits = array_filter($fits, 'strlen')) !== []) {
+                $query->where('(' . implode(' OR ', $fits) . ')');
+            }
+        }
     }
 
     /** @param FieldDefinition[] $fields */

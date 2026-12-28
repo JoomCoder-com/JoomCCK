@@ -16,6 +16,9 @@ use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
 use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
+use JoomCoder\Component\Joomcck\Administrator\Filter\FilterChoice;
+use JoomCoder\Component\Joomcck\Administrator\Filter\FilterLayouts;
+use JoomCoder\Component\Joomcck\Administrator\Filter\Filters;
 use JoomCoder\Component\Joomcck\Administrator\Form\BlockKinds;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormLayout;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
@@ -34,6 +37,7 @@ use JoomCoder\Component\Joomcck\Administrator\Settings\AppSettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\CategorySettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\Choices;
 use JoomCoder\Component\Joomcck\Administrator\Settings\FieldSettings;
+use JoomCoder\Component\Joomcck\Administrator\Settings\FilterSettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\FormSettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\TypeSettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
@@ -120,6 +124,18 @@ return new class () implements ServiceProviderInterface {
         );
         $container->share(BlockKinds::class, static fn (Container $c) => new BlockKinds($c->get(DispatcherInterface::class)));
         $container->share(FormLayout::class, static fn (Container $c) => new FormLayout($c->get(BlockKinds::class)));
+        $container->share(
+            Filters::class,
+            static fn (Container $c) => new Filters(
+                $c->get(StructureRepository::class),
+                $c->get(FieldRegistry::class),
+                $c->get(Policy::class),
+                $c->get(RecordFinder::class)
+            )
+        );
+        $container->share(FilterLayouts::class, static fn (Container $c) => new FilterLayouts($c->get(BlockKinds::class), $c->get(LayoutRenderer::class)));
+        $container->share(FilterChoice::class, static fn (Container $c) => new FilterChoice($c->get(StructureRepository::class)));
+        $container->share(FilterSettings::class, static fn (Container $c) => new FilterSettings($c->get(Choices::class)));
         $container->share(FormChoice::class, static fn (Container $c) => new FormChoice($c->get(StructureRepository::class)));
         $container->share(
             Choices::class,

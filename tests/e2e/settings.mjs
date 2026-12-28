@@ -11,8 +11,8 @@ export default async function (w) {
 
   // ---- What is asked
   const blank = asked((await call('apps.get', { id: 0 })).data.form);
-  const starts = Object.fromEntries(['access', 'state', 'params.list_layout', 'params.limit', 'params.featured_first', 'params.tag_filter'].map((path) => [path, blank[path]?.value]));
-  check('something new starts with the usual settings', Object.values(starts).join() === '1,1,cards,12,1,0', JSON.stringify(starts));
+  const starts = Object.fromEntries(['access', 'state', 'params.list_layout', 'params.limit', 'params.featured_first', 'params.show_chosen'].map((path) => [path, blank[path]?.value]));
+  check('something new starts with the usual settings', Object.values(starts).join() === '1,1,cards,12,1,1', JSON.stringify(starts));
   const kinds = (await call('fields.types')).data;
   const category = (await call('categories.add', { appId, titles: 'One' })).data.items[0].id;
   const admin = await w.person('admin');
@@ -45,7 +45,7 @@ export default async function (w) {
   const [row, params] = (await sql(site, `SELECT CONCAT(package, '|', title), params FROM jc7_joomcck_apps WHERE id=${appId}`)).split('\t');
   const stored = JSON.parse(params);
   check('what is not asked is not saved', row === `|Settings ${stamp}` && !('evil' in stored), row + params);
-  check('numbers are stored as numbers, and an empty one as usual', stored.limit === 12 && stored.show_search === 1 && stored.styles.cards.columns === 3 && stored.list_layout === 'table', params);
+  check('numbers are stored as numbers, and an empty one as usual', stored.limit === 12 && stored.show_chosen === 1 && stored.styles.cards.columns === 3 && stored.list_layout === 'table', params);
 
   // ---- You only give access you have: 6 is Super Users, which this person is not
   const builder = await visitor().loginAdmin('builder1');

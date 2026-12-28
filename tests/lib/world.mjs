@@ -29,7 +29,7 @@ export async function world(site, results, part) {
   const person = (name) => people[name] ??= new Browser(base).login(name);
   const boss = await new Browser(base).loginAdmin('admin');
   const call = (action, data) => boss.api(action, data, { lane: 'administrator/' });
-  const makeApp = (title, params = {}, extra = {}) => call('apps.save', { id: 0, values: { title, description: 'Demo', access: '1', state: '1', params: { list_layout: 'cards', limit: '12', sort: 'newest', featured_first: '1', show_search: '1', ...params }, ...extra } });
+  const makeApp = (title, params = {}, extra = {}) => call('apps.save', { id: 0, values: { title, description: 'Demo', access: '1', state: '1', params: { list_layout: 'cards', limit: '12', sort: 'newest', featured_first: '1', ...params }, ...extra } });
   const field = (typeId, type, label, extra = {}, params = {}) => call('fields.save', { id: 0, type, typeId, values: { label, state: '1', required: '0', show_list: '1', show_record: '1', searchable: '1', filterable: '1', sortable: '1', access_view: '1', access_edit: '1', ...extra, params } });
 
   /** An App in which registered people with the Create permission add records that are published at once. */

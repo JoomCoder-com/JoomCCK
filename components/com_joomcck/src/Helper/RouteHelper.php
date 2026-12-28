@@ -24,6 +24,18 @@ final class RouteHelper
         return Route::_('index.php?option=com_joomcck&view=records&app_id=' . $app->id . ':' . $app->alias, $xhtml);
     }
 
+    /** The page of one set of filters, with what it finds. */
+    public static function search(AppDefinition $app, string $set, bool $xhtml = false): string
+    {
+        return Route::_('index.php?option=com_joomcck&view=search&app_id=' . $app->id . ':' . $app->alias . '&set=' . rawurlencode($set), $xhtml);
+    }
+
+    /** An address with more behind its question mark. @param array<string, mixed> $query */
+    public static function with(string $url, array $query): string
+    {
+        return $query === [] ? $url : $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
     /** The records of an App that have this tag. */
     public static function tag(Tag $tag, AppDefinition $app, bool $xhtml = false): string
     {

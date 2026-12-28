@@ -71,7 +71,7 @@ export default async function (w) {
   const page = await guest.go(recordUrl);
   clean('record for a guest', page);
   check('the picture has its size and a text', /<img src="[^"]+"[^>]* width="300" height="200"[^>]*alt="The &quot;front&quot;"/.test(page.text), page.text.match(/<figure class="jcck-picture[\s\S]{0,700}/)?.[0]);
-  const first = links(page.text, `id=${cover.id}`)[0];
+  const first = links(page.text, 'file.picture').find((url) => new RegExp(`[?&]id=${cover.id}(&|$)`).test(url));
   const copy = await guest.go(new URL(first, w.base).href);
   check('the first look makes a public copy', copy.status === 200 && copy.url.includes('/media/com_joomcck/pictures/') && copy.headers.get('content-type') === 'image/webp', `${copy.status} ${copy.url}`);
   let direct = [];
