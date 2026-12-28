@@ -79,7 +79,7 @@ final class FormActions extends Actions
         $sent          = (array) ($input['layout'] ?? []);
         $read          = $this->read($sent, $type, $inputs, true);
         $draft         = $form->arranged($read['blocks'], $read['inputs'], $read['unused']);
-        $drawn         = (new Form(...$layout->draw($draft, $inputs, static fn () => null, true)))->fill(RecordFormBuilder::published($type));
+        $drawn         = (new Form(...$layout->draw($draft, $inputs, static fn () => null, true)))->fill(RecordFormBuilder::published($type))->prefill();
         $scripts       = $this->container->get(ScriptOverrides::class);
 
         return [
@@ -246,7 +246,8 @@ final class FormActions extends Actions
 
     /**
      * The forms of a type for a file, without those that are only for other Apps. The groups are named, since their
-     * numbers differ from site to site, and pictures that only this site has stay here.
+     * numbers differ from site to site; rules about categories and view levels, and pictures that only this site has,
+     * stay here.
      *
      * @return array[]
      */
@@ -272,7 +273,7 @@ final class FormActions extends Actions
                 'apps'   => [],
                 'groups' => array_values(array_intersect_key($groups, array_flip(array_map('intval', (array) $form->params->get('groups', []))))),
             ] + $form->params->toArray(),
-            'layout' => ['blocks' => $portable($form->blocks), 'inputs' => $form->inputs, 'unused' => $form->unused],
+            'layout' => FormLayout::withoutRulesAbout(['blocks' => $portable($form->blocks), 'inputs' => $form->inputs, 'unused' => $form->unused], ['categories', 'access']),
         ], $forms));
     }
 
@@ -308,7 +309,7 @@ final class FormActions extends Actions
     private function read(array $sent, TypeDefinition $type, array $inputs, bool $withKeys = false): array
     {
         try {
-            return $this->container->get(FormLayout::class)->read($sent, $this->paths($type, $inputs), self::ALWAYS, $withKeys);
+            return $this->container->get(FormLayout::class)->read($sent, $this->paths($type, $inputs), self::ALWAYS, $withKeys, $inputs);
         } catch (InvalidLayout $error) {
             throw ApiError::inForm(422, $error->errors);
         }
@@ -370,6 +371,9 @@ final class FormActions extends Actions
                     default                                                         => 'any',
                 },
                 'choices'    => $input?->choices() ?? [],
+                'isMultiple' => $input?->isMultiple() ?? false,
+                'fillsWith'  => $input?->fillsWith() ?? '',
+                'hasText'    => $input?->hasText() ?? false,
                 'form'       => $layout->questionSettings($input ?? Input::text($path), \in_array($path, self::ALWAYS, true)),
             ];
         }, $this->paths($type, $inputs));

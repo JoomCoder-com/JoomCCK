@@ -99,6 +99,12 @@
 .jcck-app .jcck-rule-list { @apply jcck:m-0 jcck:mb-2 jcck:flex jcck:list-none jcck:flex-col jcck:gap-3 jcck:p-0; }
 .jcck-app .jcck-rule-list > li { @apply jcck:grid jcck:items-center jcck:gap-2; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; }
 .jcck-app .jcck-rule-list > li > :is(.jcck-rule-value, .jcck-rule-choices) { grid-column: 1 / 3; }
+.jcck-app .jcck-answer-rules { @apply jcck:m-0 jcck:mb-2 jcck:flex jcck:list-none jcck:flex-col jcck:gap-3 jcck:p-0; }
+.jcck-app .jcck-answer-rules > li { @apply jcck:border-0 jcck:border-l-2 jcck:border-solid jcck:pl-3; border-color: var(--jcck-field-border); }
+.jcck-app .jcck-answer-rule { @apply jcck:mb-2 jcck:grid jcck:items-start jcck:gap-2; grid-template-columns: minmax(0, 1fr) auto; }
+.jcck-app .jcck-answer-rule > .jcck-icon-btn { grid-area: 1 / 2; }
+.jcck-app .jcck-answer-rule > :not(.jcck-icon-btn) { grid-column: 1; }
+.jcck-app .jcck-answer-rules .jcck-rules > legend { @apply jcck:font-normal; }
 .jcck-app .jcck-rule-choices { @apply jcck:flex jcck:flex-wrap jcck:gap-x-4 jcck:gap-y-1 jcck:overflow-y-auto; max-block-size: 11rem; }
 .jcck-app .jcck-drop { @apply jcck:pointer-events-none jcck:absolute jcck:z-10; block-size: 0; border-block-start: 3px solid var(--jcck-accent); translate: 0 -1.5px; }
 @media (forced-colors: active) { .jcck-app .jcck-drop { border-color: Highlight; } }

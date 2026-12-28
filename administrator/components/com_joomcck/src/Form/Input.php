@@ -34,6 +34,16 @@ final class Input implements \JsonSerializable
 
     private ?Condition $shown = null;
 
+    private bool|Condition $locked = false;
+
+    private bool $isConcealed = false;
+
+    /** @var array<int, array{filling: Filling, when: ?Condition}> */
+    private array $fillings = [];
+
+    /** @var array<int, array{options: string[], when: ?Condition}> */
+    private array $offers = [];
+
     /** @var Rule[] */
     private array $rules = [];
 
@@ -237,6 +247,56 @@ final class Input implements \JsonSerializable
         return $this;
     }
 
+    /**
+     * It is shown, and nobody changes it: a record keeps what it has, a new one gets what it is filled in with. This is
+     * about one form and not a permission.
+     */
+    public function locked(bool|Condition $locked = true): self
+    {
+        $this->locked = $locked;
+
+        return $this;
+    }
+
+    /** Locked, and not on the page at all. The browser still gets it, since other questions can depend on it. */
+    public function concealed(): self
+    {
+        $this->isConcealed = true;
+
+        return $this->locked();
+    }
+
+    /**
+     * Filled in by itself, until somebody answers it. With several, the first one that fits counts; one without a
+     * condition is for when no other does.
+     *
+     * @param string|string[]|Filling $value One of the choices or several, or a text: "Concert in {fields.city}"
+     */
+    public function fillWith(string|array|Filling $value, ?Condition $when = null): self
+    {
+        $filling = match (true) {
+            $value instanceof Filling                      => $value,
+            $this->options !== null || \is_array($value) => Filling::choices($value),
+            default                                       => Filling::text($value),
+        };
+
+        $this->fillings[] = ['filling' => $filling, 'when' => $when];
+
+        return $this;
+    }
+
+    /**
+     * Only some of the choices. What several of these offer adds up; when none of them fits, everything can be chosen.
+     *
+     * @param array<int, string|int> $values
+     */
+    public function offer(array $values, ?Condition $when = null): self
+    {
+        $this->offers[] = ['options' => array_values(array_map('strval', $values)), 'when' => $when];
+
+        return $this;
+    }
+
     // ---- What is allowed
 
     /** A rule of your own, or the name of one of CoreRule with its option. */
@@ -337,6 +397,9 @@ final class Input implements \JsonSerializable
         $input           = $this->at($prefix . '.' . $this->path);
         $input->shown    = $this->shown?->under($prefix);
         $input->required = $this->required instanceof Condition ? $this->required->under($prefix) : $this->required;
+        $input->locked   = $this->locked instanceof Condition ? $this->locked->under($prefix) : $this->locked;
+        $input->fillings = array_map(static fn (array $one) => ['filling' => $one['filling']->under($prefix), 'when' => $one['when']?->under($prefix)], $this->fillings);
+        $input->offers   = array_map(static fn (array $one) => ['when' => $one['when']?->under($prefix)] + $one, $this->offers);
 
         return $input;
     }
@@ -401,6 +464,110 @@ final class Input implements \JsonSerializable
     public function choices(): ?array
     {
         return $this->options;
+    }
+
+    /** What it can be filled in with: "text", "choice", or '' for an input that doesn't know. */
+    public function fillsWith(): string
+    {
+        return match (true) {
+            $this->is === 'choice'                                                                       => 'choice',
+            \in_array($this->is, ['text', 'textarea', 'email', 'link', 'number', 'date'], true) => 'text',
+            default                                                                                      => '',
+        };
+    }
+
+    /** Can its answer stand in a text? */
+    public function hasText(): bool
+    {
+        return $this->fillsWith() !== '' || $this->is === 'words';
+    }
+
+    /** Can other answers stand in what it is filled in with, as words? Not in a number or a date. */
+    public function takesText(): bool
+    {
+        return !\in_array($this->is, ['number', 'date'], true);
+    }
+
+    /** An answer as people read it. */
+    public function textOf(mixed $answer, bool $isForPeople = true): string
+    {
+        $texts = $this->options === null ? [] : array_column($this->options, 'text', 'value');
+        $words = array_map(
+            static fn (mixed $one) => (string) ($texts[(string) $one] ?? $one),
+            array_filter((array) $answer, static fn (mixed $one) => \is_scalar($one) && (string) $one !== '')
+        );
+
+        return implode(', ', $isForPeople && $this->is === 'date' ? array_map(static fn (string $date) => strtr($date, 'T', ' '), $words) : $words);
+    }
+
+    /** A text that was put together, as this question can take it: not too long, and nothing when it is no number. */
+    public function fitting(string $text): string
+    {
+        $nothing = new Answers();
+
+        foreach ($this->rules as $rule) {
+            [$name, $option] = $rule->forBrowser() ?? ['', null];
+
+            if ($name === 'max_length') {
+                $text = trim(mb_substr($text, 0, (int) $option));
+            } elseif ($text !== '' && !$this->takesText() && $rule->check($text, $nothing) !== null) {
+                return '';
+            }
+        }
+
+        return $text;
+    }
+
+    /** @param callable(string): mixed $valueOf */
+    public function isLocked(callable $valueOf): bool
+    {
+        return \is_bool($this->locked) ? $this->locked : $this->locked->met($valueOf);
+    }
+
+    /** Does its answer depend on others? */
+    public function fillsItself(): bool
+    {
+        return $this->fillings !== [] || $this->offers !== [];
+    }
+
+    public function canLock(): bool
+    {
+        return $this->locked !== false;
+    }
+
+    /**
+     * What it is filled in with now, or null when nothing fits.
+     *
+     * @param callable(string): mixed  $valueOf
+     * @param callable(string): ?Input $inputOf
+     */
+    public function filled(callable $valueOf, callable $inputOf): string|array|null
+    {
+        $otherwise = null;
+
+        foreach ($this->fillings as ['filling' => $filling, 'when' => $when]) {
+            if ($when === null) {
+                $otherwise ??= $filling;
+            } elseif ($when->met($valueOf)) {
+                return $filling->valueFor($this, $valueOf, $inputOf);
+            }
+        }
+
+        return $otherwise?->valueFor($this, $valueOf, $inputOf);
+    }
+
+    /**
+     * What can be chosen now, or null for everything.
+     *
+     * @param callable(string): mixed $valueOf
+     *
+     * @return string[]|null
+     */
+    public function offered(callable $valueOf): ?array
+    {
+        $fits = array_filter($this->offers, static fn (array $offer) => $offer['when'] === null || $offer['when']->met($valueOf));
+
+        return $fits === [] ? null : array_values(array_unique(array_merge(...array_column($fits, 'options'))));
     }
 
     public function moduleFile(): string
@@ -482,8 +649,12 @@ final class Input implements \JsonSerializable
         return !$isNumber ? $value : (\is_array($value) ? array_map($cast, $value) : $cast($value));
     }
 
-    /** Checks an answer that clean() returned, and tells $answers what is wrong. */
-    public function check(mixed $value, string $path, Answers $answers): void
+    /**
+     * Checks an answer that clean() returned, and tells $answers what is wrong.
+     *
+     * @param string[]|null $offered Those of the options that can be chosen now, null for all
+     */
+    public function check(mixed $value, string $path, Answers $answers, ?array $offered = null): void
     {
         if (self::isEmpty($value)) {
             if ($this->isRequired($answers)) {
@@ -501,6 +672,12 @@ final class Input implements \JsonSerializable
 
                 return;
             }
+        }
+
+        if ($offered !== null && array_diff(array_map('strval', (array) $value), $offered) !== []) {
+            $answers->refuse($path, Text::_('COM_JOOMCCK_RULE_OPTIONS'));
+
+            return;
         }
 
         foreach ($this->rules as $rule) {
@@ -541,13 +718,18 @@ final class Input implements \JsonSerializable
     /** What the browser needs to draw and check it. */
     public function jsonSerialize(): array
     {
+        $rule = static fn (?Condition $when, array $rest): array => $rest + ($when === null ? [] : ['when' => $when]);
+
         return array_filter([
-            'is'          => $this->is,
+            'is'          => $this->isConcealed ? 'hidden' : $this->is,
             'label'       => $this->label,
             'help'        => $this->help,
             'placeholder' => $this->placeholder,
             'required'    => $this->required,
             'when'        => $this->shown,
+            'lock'        => $this->locked,
+            'fill'        => array_map(static fn (array $one) => $rule($one['when'], $one['filling']->jsonSerialize()), $this->fillings),
+            'only'        => array_map(static fn (array $one) => $rule($one['when'], ['options' => $one['options']]), $this->offers),
             'rules'       => array_values(array_filter(array_map(static fn (Rule $rule) => $rule->forBrowser(), $this->rules))),
             'options'     => $this->options,
             'multiple'    => $this->isMultiple(),

@@ -19,6 +19,9 @@ final class Answers
     /** @var array<string, true> Paths of questions that were not shown */
     private array $skipped = [];
 
+    /** @var array<string, true> Paths of questions nobody could answer */
+    private array $kept = [];
+
     /** @param array<string, mixed> $values */
     public function __construct(private array $values = [])
     {
@@ -65,6 +68,17 @@ final class Answers
         }
 
         return false;
+    }
+
+    /** A question that was locked: the answer is not from the person, and a record keeps what it has. */
+    public function keep(string $path): void
+    {
+        $this->kept[$path] = true;
+    }
+
+    public function isKept(string $path): bool
+    {
+        return isset($this->kept[$path]);
     }
 
     public function skip(string $path): void

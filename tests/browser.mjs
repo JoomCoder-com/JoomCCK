@@ -825,7 +825,7 @@ async function builder() {
   const part = (key) => page.locator(`[data-part="${key}"]`);
   const row = (key) => part(key).locator('.jcck-part-row').first();
   const order = () => page.locator('.jcck-part').evaluateAll((all) => all.map((one) => one.dataset.part.replace(/^part-\d+$/, '#').replace('fields.', '')).join(' '));
-  const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent.trim());
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent.trim().slice(0, 80));
   const add = async (kind) => { await page.getByRole('button', { name: 'Add a part' }).click(); await page.locator('#jcck-palette button', { hasText: kind }).click(); };
   const preview = page.frameLocator('.jcck-preview iframe');
   const field = (path) => preview.locator(`[data-jcck-path="${path}"]`);
@@ -854,7 +854,9 @@ async function builder() {
   check('the preview can be tried out', true);
   await look(page, 'builder-rule', APP);
 
-  // ---- Moving
+  // ---- Moving. The settings are closed first, so that both rows are in the window.
+  await page.locator('.jcck-part-name[aria-expanded="true"]').click();
+  await row('title').evaluate((element) => element.scrollIntoView({ block: 'center' }));
   const [from, to] = [await row('fields.contact').locator('.jcck-part-handle').boundingBox(), await row('title').boundingBox()];
   await page.mouse.move(from.x + 8, from.y + 15);
   await page.mouse.down();
@@ -1038,6 +1040,143 @@ async function walk(w, ids) {
   await w.call('forms.delete', { typeId: ids.typeId, alias: 'main' });
 }
 
+/** Questions that are locked, filled in by themselves, or have fewer choices: made in the builder, then used on the website. */
+async function answers() {
+  const w = await world(site, results, 'ba');
+  const ids = await w.homes('Answers');
+  await w.field(ids.typeId, 'html', 'Story');
+  await w.field(ids.typeId, 'gallery', 'Photos');
+  await w.field(ids.typeId, 'select', 'Heating', {}, { options: 'gas | Gas\noil | Oil\nsun | Sun' });
+  const page = await open({ width: 1500, height: 1000 });
+  await login(page);
+  const row = (key) => page.locator(`[data-part="${key}"] .jcck-part-row`).first();
+  const openPart = (key) => row(key).locator('.jcck-part-name').click();
+  const preview = page.frameLocator('.jcck-preview iframe');
+  const shown = (path) => preview.locator(`[data-jcck-path="${path}"]`);
+  const layout = async () => (await w.call('forms.get', { typeId: ids.typeId, alias: 'main' })).data.layout;
+  const saved = async () => {
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.waitForFunction(() => !/not saved/i.test(document.querySelector('.jcck-savebar')?.textContent ?? ''));
+    await page.waitForTimeout(300);
+  };
+
+  await page.goto(`${admin}#/types/${ids.typeId}/forms/main`);
+  await shown('fields.city').waitFor();
+
+  // ---- A text with answers in it
+  await openPart('fields.about');
+  await page.getByRole('button', { name: 'Fill in by itself' }).click();
+  const text = page.getByRole('textbox', { name: 'Filled in with' });
+  check('the new rule is ready to type in', await text.evaluate((element) => element === document.activeElement));
+  await page.keyboard.type('A home in , really');
+  for (let i = 0; i < ', really'.length; i++) await page.keyboard.press('ArrowLeft');
+  await page.getByRole('combobox', { name: 'Insert an answer' }).selectOption({ label: 'City' });
+  await page.keyboard.type('!');
+  check('an answer goes in where the caret is', await text.inputValue() === 'A home in {fields.city}!, really', await text.inputValue());
+  await page.waitForTimeout(600);
+  await shown('fields.city').getByRole('textbox').fill('Rabat');
+  await page.waitForTimeout(200);
+  check('the preview fills it in', await shown('fields.about').getByRole('textbox').inputValue() === 'A home in Rabat!, really', await shown('fields.about').getByRole('textbox').inputValue());
+  await text.fill('Home: {fields.city}');
+  await page.waitForTimeout(900);
+  check('and again when the rule changes', await shown('fields.about').getByRole('textbox').inputValue() === 'Home: Rabat' && await shown('fields.city').getByRole('textbox').inputValue() === 'Rabat', await shown('fields.about').getByRole('textbox').inputValue());
+  await look(page, 'builder-fill', APP);
+
+  // ---- Fewer choices, and locked
+  await openPart('fields.heating');
+  await page.getByRole('button', { name: 'Offer fewer choices' }).click();
+  await page.getByRole('group', { name: 'Choices that are offered' }).getByText('Gas').click();
+  await page.getByRole('group', { name: 'Choices that are offered' }).getByText('Oil').click();
+  await page.waitForTimeout(900);
+  const heating = () => shown('fields.heating').locator('select option, .jcck-choice').allInnerTexts();
+  check('the preview offers fewer choices', !(await heating()).some((one) => one.includes('Sun')) && (await heating()).some((one) => one.includes('Oil')), JSON.stringify(await heating()));
+  await openPart('fields.price');
+  await page.getByLabel('People can change it').selectOption({ label: 'No, it is only shown' });
+  await page.waitForTimeout(900);
+  check('a locked question is shown and can not be changed', await shown('fields.price').locator('input').isDisabled() && (await shown('fields.price').innerText()).includes("can't be changed"), await shown('fields.price').innerText());
+  check('the list says what is special about a question', (await row('fields.price').innerText()).includes("people can't change it") && (await row('fields.about').innerText()).includes('filled in by itself'), `${await row('fields.price').innerText()} ${await row('fields.about').innerText()}`);
+  await look(page, 'builder-lock', APP);
+  await saved();
+  const { inputs } = await layout();
+  check('the rules are saved', inputs['fields.about'].fill[0].value === 'Home: {fields.city}' && inputs['fields.price'].lock === true && inputs['fields.heating'].only[0].options.join() === 'gas,oil', JSON.stringify(inputs));
+  await page.reload();
+  await shown('fields.city').waitFor();
+  await openPart('fields.about');
+  check('and open again as they were', await text.inputValue() === 'Home: {fields.city}');
+  await page.getByRole('button', { name: 'Remove this rule' }).click();
+  await page.waitForTimeout(200);
+  check('a rule goes away again', await text.count() === 0 && await page.getByRole('button', { name: 'Fill in by itself' }).evaluate((element) => element === document.activeElement));
+  await page.getByRole('button', { name: 'Fill in by itself' }).click();
+  await text.fill('{fields.nope}');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.jcck-answer-rules .jcck-error').waitFor();
+  check('a mistake shows at its rule', (await page.locator('.jcck-answer-rules .jcck-error').innerText()).includes('fields.nope'), await page.locator('.jcck-answer-rules .jcck-error').innerText());
+  noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('status of 422')));
+
+  // ---- On the website
+  const blocks = [{ is: 'box', blocks: ['title', 'fields.city', 'fields.kind', 'fields.garden', 'fields.price', 'fields.about', 'fields.heating', 'fields.free_from', 'fields.story', 'fields.photos'].map((path) => ({ is: 'input', path })) }];
+  const unused = ['fields.contact', 'fields.website', 'fields.secret', 'tags'];
+  const flat = ['is', 'fields.kind', ['flat']];
+  const answer = await w.call('forms.save', { typeId: ids.typeId, alias: 'main', layout: { blocks, unused, inputs: {
+    title: { fill: [{ value: '{fields.kind} in {fields.city}' }] },
+    'fields.price': { lock: 'when', lock_when: flat, fill: [{ value: '900', when: flat }] },
+    'fields.garden': { lock: 'when', lock_when: flat },
+    'fields.about': { fill: [{ value: 'From {fields.free_from} for {fields.price}' }] },
+    'fields.heating': { only: [{ options: ['gas', 'oil'], when: flat }] },
+    'fields.story': { lock: 'when', lock_when: flat },
+    'fields.photos': { lock: 'when', lock_when: flat },
+  } } });
+  check('control: the form for the website is saved', answer.status === 200, answer.raw);
+  await page.goto('about:blank');
+  const site2 = await open({ width: 1100, height: 1000 });
+  await logIn(site2);
+  await site2.goto(`${base}/${ids.formUrl}`);
+  const field = (path) => site2.locator(`[data-jcck-path="${path}"]`);
+  const value = (path) => field(path).locator('input, textarea').first().inputValue();
+  const kind = (name) => field('fields.kind').getByText(name, { exact: true }).click();
+  const heat = () => field('fields.heating').locator('select option, .jcck-choice').allInnerTexts();
+  await field('fields.city').waitFor();
+  check('nothing is filled in before there is an answer', await value('title') === '' && await value('fields.about') === '', `${await value('title')} ${await value('fields.about')}`);
+  await field('fields.city').getByRole('textbox').fill('Fes');
+  await field('fields.price').locator('input').fill('5');
+  await field('fields.heating').getByText('Sun').click().catch(() => field('fields.heating').locator('select').selectOption('sun'));
+  await field('fields.garden').getByRole('radio', { name: 'Yes' }).check();
+  check('it is filled in while people type', await value('title') === 'in Fes' && await value('fields.about') === 'From for 5', `${await value('title')} | ${await value('fields.about')}`);
+  await kind('Flat');
+  check('a rule fills in and locks', await value('fields.price') === '900' && await field('fields.price').locator('input').isDisabled() && await value('title') === 'Flat in Fes' && await value('fields.about') === 'From for 900', `${await value('fields.price')} | ${await value('title')} | ${await value('fields.about')}`);
+  check('a choice that is not offered any more is taken back', !(await heat()).some((one) => one.includes('Sun')) && await field('fields.heating').locator('input:checked').count() === 0 && (await field('fields.heating').locator('select').count() === 0 || await field('fields.heating').locator('select').inputValue() === ''), JSON.stringify(await heat()));
+  check('a locked question goes back to what it was', await field('fields.garden').locator('input[value="1"]').isChecked() === false && await field('fields.garden').locator('input').first().isDisabled());
+  const frame = field('fields.story').frameLocator('iframe').locator('body');
+  await frame.waitFor();
+  await site2.waitForTimeout(500);
+  const write = async () => { await frame.click(); await site2.keyboard.type('x'); await site2.waitForTimeout(100); return (await frame.innerText()).trim(); };
+  check('the editor is locked too', await write() === '');
+  check('and files', await field('fields.photos').locator('input[type=file], button').count() === 0);
+  await look(site2, 'form-locked', '.com-joomcck');
+  await kind('Flat');
+  await site2.waitForTimeout(300);
+  check('and all of it opens again', await write() === 'x' && await field('fields.photos').locator('input[type=file]').isEnabled() && await field('fields.price').locator('input').isEnabled() && (await heat()).some((one) => one.includes('Sun')), `${await frame.innerText()} ${JSON.stringify(await heat())}`);
+  await field('title').getByRole('textbox').fill('My own name');
+  await kind('Flat');
+  check('what people typed is not written over', await value('title') === 'My own name');
+  await field('title').getByRole('textbox').fill('');
+  await field('fields.city').getByRole('textbox').fill('Sale');
+  check('until they empty it', await value('title') === 'Flat in Sale', await value('title'));
+  await site2.locator('.jcck-form').getByRole('button', { name: 'Save', exact: true }).click();
+  await site2.waitForSelector('.jcck-record');
+  const heatingRule = { 'fields.heating': { lock: 'hidden', fill: [{ value: 'gas' }], only: [{ options: ['oil'] }] } };
+  await w.call('forms.save', { typeId: ids.typeId, alias: 'main', layout: { blocks, unused, inputs: heatingRule } });
+  const third = await open({ width: 1100, height: 1000 });
+  await logIn(third);
+  await third.goto(`${base}/${ids.formUrl}`);
+  await third.locator('[data-jcck-path="title"]').getByRole('textbox').fill('Third');
+  await third.locator('[data-jcck-path="fields.city"]').getByRole('textbox').fill('Fes');
+  await third.locator('.jcck-form').getByRole('button', { name: 'Save', exact: true }).click();
+  await third.locator('.jcck-form-errors').waitFor();
+  check('a mistake in a question nobody sees says which one it is', (await third.locator('.jcck-form-errors').innerText()).includes('Heating: '), await third.locator('.jcck-form-errors').innerText());
+  check('the record has it all', /Flat in Sale/.test(await site2.locator('.jcck-record').innerText()) && /900/.test(await site2.locator('.jcck-record').innerText()), (await site2.locator('.jcck-record').innerText()).slice(0, 200));
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -1054,7 +1193,7 @@ async function dark(page, eventsId) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples, builder };
+  const parts = { categories, media, tags, forms, examples, builder, answers };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   if (only.length) {

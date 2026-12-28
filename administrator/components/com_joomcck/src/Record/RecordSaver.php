@@ -67,7 +67,8 @@ final class RecordSaver
 
         $form    = $this->forms->build($app, $type, $this->formChoice->of($app, $type, $record === null, $user, $wanted), $record, $user);
         $data    = $form->read($input);
-        $isAsked = static fn (string $path): bool => $form->input($path) !== null && !$data->isSkipped($path);
+        // What is locked stays in a record that exists. A new one gets what the form says.
+        $isAsked = static fn (string $path): bool => $form->input($path) !== null && !$data->isSkipped($path) && ($record === null || !$data->isKept($path));
         $chosen  = $this->orRefuse($data, fn () => $this->categories->check(
             $app,
             $type,
@@ -78,6 +79,10 @@ final class RecordSaver
         ));
         $tags    = $isAsked('tags') ? $this->orRefuse($data, fn () => $this->tagChoice->check($app, $type, $data->get('tags'), $record->tags ?? [], $user)) : null;
         $values  = $this->checkedValues($app, $type, $record, $form, $data, $user);
+
+        if ($data->get('title') === '' && !$data->isRefused('title')) {
+            $data->refuse('title', $form->input('title')->requiredText());
+        }
 
         // Last, because an answer often counts only once.
         if ($data->errors() === [] && $form->input('captcha') && !SpamCheck::passes((string) (\is_scalar($input['captcha'] ?? null) ? $input['captcha'] : ''))) {
@@ -236,7 +241,7 @@ final class RecordSaver
             $path  = 'fields.' . $field->name;
             $input = $form->input($path);
 
-            if ($input === null) {
+            if ($input === null || ($record !== null && $data->isKept($path))) {
                 continue;
             }
 
@@ -258,7 +263,7 @@ final class RecordSaver
             // The rules saw what was typed. What is left of it can still be nothing, or not fit.
             $error = match (true) {
                 $values !== []                                         => $plugin->validate($values, $field),
-                $input->isRequired($data) && !$data->isSkipped($path) => $input->requiredText(),
+                $input->isRequired($data) && !$data->isSkipped($path) && !$data->isKept($path) => $input->requiredText(),
                 default                                                => null,
             };
 

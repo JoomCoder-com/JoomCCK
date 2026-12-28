@@ -88,6 +88,18 @@ final class Condition implements \JsonSerializable
         };
     }
 
+    /** @return string[] The questions a stored rule is about */
+    public static function pathsIn(mixed $rule): array
+    {
+        if (!\is_array($rule)) {
+            return [];
+        }
+
+        return \in_array($rule[0] ?? '', ['all', 'any'], true)
+            ? array_merge([], ...array_map(self::pathsIn(...), \array_slice($rule, 1)))
+            : [(string) ($rule[1] ?? '')];
+    }
+
     /** The same rule, as it is stored, after a question got another path. */
     public static function renamed(array $rule, string $from, string $to): array
     {

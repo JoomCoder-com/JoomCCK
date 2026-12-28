@@ -24,6 +24,8 @@ const rows = computed(() => blocks.map((part) => {
     hasError: Object.keys(builder.errors.value).some((path) => path.startsWith(`${part.key}.`)),
     hints: [
       ...(part.when || change?.when ? [t('DEPENDS')] : []),
+      ...(change?.lock ? [t('LOCKED')] : []),
+      ...(change?.fill?.length ? [t('FILLS_IN')] : []),
       ...(question && !question.isOn ? [t('IS_OFF')] : []),
       ...(!question && !builder.kinds[part.is] ? [t('PART_UNKNOWN')] : []),
     ],

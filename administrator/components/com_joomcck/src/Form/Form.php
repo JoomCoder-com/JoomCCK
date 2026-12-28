@@ -21,6 +21,9 @@ final class Form implements \JsonSerializable
 
     private array $values = [];
 
+    /** @var array<string, mixed>|null For something new: by path, what it starts with before anything is filled in */
+    private ?array $first = null;
+
     /** @var array<int, Block|Input> */
     private readonly array $blocks;
 
@@ -58,6 +61,29 @@ final class Form implements \JsonSerializable
         return $this;
     }
 
+    /** For something new: fills in what fills itself in, and leaves out what can't be chosen at the start. */
+    public function prefill(): self
+    {
+        $values      = new Answers($this->values);
+        $first       = array_map(fn (Input $input) => $values->get($input->path()), $this->inputs);
+        $this->first = $first;
+
+        $this->settle(function (string $path, Input $input, callable $valueOf) use ($first): mixed {
+            $value   = $input->filled($valueOf, $this->input(...)) ?? $first[$path];
+            $offered = $input->offered($valueOf);
+
+            return $offered === null || Input::isEmpty($value) ? $value : (\is_array($value) ? array_values(array_intersect($value, $offered)) : (\in_array($value, $offered, true) ? $value : ''));
+        }, $first);
+
+        foreach (array_filter($first, static fn (mixed $value) => $value !== null) as $path => $value) {
+            $values->set($path, $value);
+        }
+
+        $this->values = $values->all();
+
+        return $this;
+    }
+
     public function value(string $path): mixed
     {
         return Answers::dig($this->values, $path);
@@ -72,11 +98,31 @@ final class Form implements \JsonSerializable
     public function read(array $raw): Answers
     {
         $answers = new Answers();
-        $sent    = [];
+        $typed   = [];
+        $kept    = [];
 
         foreach ($this->inputs as $path => $input) {
-            $sent[$path] = $input->clean(Answers::dig($raw, $path));
+            $typed[$path] = $input->clean(Answers::dig($raw, $path));
         }
+
+        $sent = $typed;
+
+        // Whatever the browser sent for a locked question, it is worked out here again.
+        $this->settle(function (string $path, Input $input, callable $valueOf) use ($typed, &$kept): mixed {
+            unset($kept[$path]);
+
+            if (!$input->isLocked($valueOf)) {
+                return $typed[$path];
+            }
+
+            $filled = $input->filled($valueOf, $this->input(...));
+
+            if ($filled === null) {
+                $kept[$path] = true;
+            }
+
+            return $input->clean($filled ?? ($this->first !== null ? $this->first[$path] : $this->value($path)));
+        }, $sent, static fn (Input $input) => $input->canLock());
 
         $shown = [];
 
@@ -90,8 +136,14 @@ final class Form implements \JsonSerializable
         }
 
         foreach ($this->inputs as $path => $input) {
-            if (!$answers->isSkipped($path)) {
-                $input->check($answers->get($path), $path, $answers);
+            if ($answers->isSkipped($path)) {
+                continue;
+            }
+
+            if (isset($kept[$path])) {
+                $answers->keep($path);
+            } else {
+                $input->check($answers->get($path), $path, $answers, $this->offered($input, $answers));
             }
         }
 
@@ -100,7 +152,49 @@ final class Form implements \JsonSerializable
 
     public function jsonSerialize(): array
     {
-        return ['blocks' => Block::describe($this->blocks), 'inputs' => (object) $this->inputs, 'values' => (object) $this->values];
+        // The browser fills in and locks too. For that it has to know what the answers were before.
+        $first = $this->first === null ? null
+            : (object) array_intersect_key($this->first, array_filter($this->inputs, static fn (Input $input) => $input->fillsItself()));
+
+        return ['blocks' => Block::describe($this->blocks), 'inputs' => (object) $this->inputs, 'values' => (object) $this->values]
+            + ($first === null ? [] : ['first' => $first]);
+    }
+
+    /**
+     * Works out answers that depend on each other, until nothing changes any more.
+     *
+     * @param callable(string, Input, callable): mixed $answer
+     * @param array<string, mixed>                     $values By path; changed here
+     * @param callable(Input): bool|null               $which
+     */
+    private function settle(callable $answer, array &$values, ?callable $which = null): void
+    {
+        $inputs = array_filter($this->inputs, $which ?? static fn (Input $input) => $input->fillsItself());
+
+        // Answers in a circle never come to an end, and the last ones count.
+        for ($round = 0, $before = null; $inputs !== [] && $round < 10 && $before !== $values; $round++) {
+            $before = $values;
+
+            foreach ($inputs as $path => $input) {
+                $shown         = [];
+                $values[$path] = $answer($path, $input, fn (string $other) => \array_key_exists($other, $values) && $this->isShown($other, $values, $shown) ? $values[$other] : null);
+            }
+        }
+    }
+
+    /**
+     * What can be chosen for an answer. A record from before a rule was made can keep what it has, as long as the
+     * answers the rule is about stay the same.
+     *
+     * @return string[]|null
+     */
+    private function offered(Input $input, Answers $answers): ?array
+    {
+        $offered = $input->offered($answers->get(...));
+
+        return $offered === null || $this->first !== null || $offered !== $input->offered($this->value(...))
+            ? $offered
+            : [...$offered, ...array_map('strval', array_filter((array) $this->value($input->path()), 'is_scalar'))];
     }
 
     /**

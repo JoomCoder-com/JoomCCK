@@ -28,11 +28,14 @@ export function useField(props: { path: string; input: InputSchema }) {
   const id = computed(() => form.id(props.path));
   const errors = computed(() => form.errors[props.path] ?? []);
   const required = computed(() => form.isRequired(props.input));
+  const locked = computed(() => form.isLocked(props.input));
   // Of several choices with one already made there is always an answer: nobody has to be told.
   const isAnswered = props.input.is === 'choice' && !props.input.multiple && !isEmpty(form.get(props.path));
 
   return {
     form, id, errors, required,
+    /** Is it only shown? */
+    locked,
     /** Should the label say that it has to be filled in? */
     marked: computed(() => required.value && !isAnswered),
     group: computed(() => isGroup(props.input)),
@@ -49,6 +52,7 @@ export function useField(props: { path: string; input: InputSchema }) {
       id: id.value,
       name: props.path,
       required: required.value,
+      disabled: locked.value || undefined,
       'aria-invalid': errors.value.length ? ('true' as const) : undefined,
       'aria-describedby': [props.input.help ? `${id.value}-help` : '', errors.value.length ? `${id.value}-error` : ''].filter(Boolean).join(' ') || undefined,
     })),

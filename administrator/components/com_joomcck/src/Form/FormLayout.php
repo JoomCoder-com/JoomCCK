@@ -26,6 +26,9 @@ final class FormLayout
 
     private const DEEPEST = 10;
 
+    /** For one question. */
+    private const MOST_RULES = 50;
+
     public function __construct(private readonly BlockKinds $kinds)
     {
     }
@@ -73,10 +76,11 @@ final class FormLayout
      *
      * @param array<string, Input>    $inputs  What they are asked, by path
      * @param callable(string): mixed $valueOf What is stored, for conditions about questions they are not asked
+     * @param callable(string): string|null $textOf The same as words, for questions that are filled in with it
      *
      * @return array<int, Block|Input>
      */
-    public function draw(FormDefinition $form, array $inputs, callable $valueOf, bool $isNew): array
+    public function draw(FormDefinition $form, array $inputs, callable $valueOf, bool $isNew, ?callable $textOf = null): array
     {
         $blocks = $this->complete($form, array_keys($inputs));
         $left   = array_intersect_key($inputs, array_flip(self::placed($blocks)));
@@ -85,11 +89,13 @@ final class FormLayout
         do {
             $asked   = $left;
             $isAsked = static fn (string $path): bool => isset($asked[$path]);
-            $answer  = static fn (string $path): mixed => isset($inputs[$path]) && !isset($asked[$path]) && \in_array($path, self::placed($blocks), true) ? null : $valueOf($path);
+            $isGone  = static fn (string $path): bool => isset($inputs[$path]) && !isset($asked[$path]) && \in_array($path, self::placed($blocks), true);
+            $answer  = static fn (string $path): mixed => $isGone($path) ? null : $valueOf($path);
+            $words   = static fn (string $path): array => $textOf === null || $isGone($path) ? ['', false] : $textOf($path);
             $made    = [];
 
             foreach ($asked as $path => $input) {
-                $input = $this->refined($inputs[$path], (array) ($form->inputs[$path] ?? []), $isAsked, $answer);
+                $input = $this->refined($inputs[$path], (array) ($form->inputs[$path] ?? []), $isAsked, $answer, $words);
 
                 if ($input === null) {
                     unset($left[$path]);
@@ -108,25 +114,26 @@ final class FormLayout
      * @param string[] $paths     The questions this type has
      * @param string[] $alwaysAsk Those that can't be taken out
      * @param bool     $withKeys  For a preview: with the name the builder has for each block
+     * @param array<string, Input> $inputs    The questions people can be asked now, by path
      *
      * @return array{blocks: array[], inputs: array<string, array>, unused: string[]}
      *
      * @throws InvalidLayout With what is wrong, by the key of the block and the name of the setting
      */
-    public function read(array $sent, array $paths, array $alwaysAsk = ['title'], bool $withKeys = false): array
+    public function read(array $sent, array $paths, array $alwaysAsk = ['title'], bool $withKeys = false, array $inputs = []): array
     {
         $errors = [];
         $count  = 0;
         $free   = array_fill_keys($paths, true);
         $blocks = $this->readBlocks((array) ($sent['blocks'] ?? []), $paths, $free, $errors, $count, 1);
 
-        $inputs = [];
+        $changes = [];
 
         foreach ($paths as $path) {
-            $change = \is_array($sent['inputs'][$path] ?? null) ? $this->readChange($path, $sent['inputs'][$path], $paths, \in_array($path, $alwaysAsk, true), $errors) : [];
+            $change = \is_array($sent['inputs'][$path] ?? null) ? $this->readChange($path, $sent['inputs'][$path], $paths, \in_array($path, $alwaysAsk, true), $errors, $inputs) : [];
 
             if ($change !== []) {
-                $inputs[$path] = $change;
+                $changes[$path] = $change;
             }
         }
 
@@ -139,7 +146,7 @@ final class FormLayout
         // As it comes back from the database: only texts, numbers and lists.
         return json_decode(json_encode([
             'blocks' => $withKeys ? $blocks : self::withoutKeys($blocks),
-            'inputs' => $inputs,
+            'inputs' => $changes,
             'unused' => array_values(array_intersect($unused, array_diff(array_keys($free), $alwaysAsk))),
         ], JSON_THROW_ON_ERROR), true);
     }
@@ -165,6 +172,13 @@ final class FormLayout
             ])->default('same');
         }
 
+        $parts[] = Input::menu('lock')->label(Text::_('COM_JOOMCCK_QUESTION_LOCK'))->help(Text::_('COM_JOOMCCK_QUESTION_LOCK_DESC'))->options([
+            ''       => Text::_('JYES'),
+            '1'      => Text::_('COM_JOOMCCK_QUESTION_LOCK_SHOWN'),
+            'hidden' => Text::_('COM_JOOMCCK_QUESTION_LOCK_HIDDEN'),
+            'when'   => Text::_('COM_JOOMCCK_QUESTION_LOCK_WHEN'),
+        ])->default('');
+
         return new Form(...$parts);
     }
 
@@ -188,18 +202,58 @@ final class FormLayout
     }
 
     /**
+     * A stored arrangement without the rules about these questions, for a file: their answers are numbers that mean
+     * something else on another site.
+     *
+     * @param array{blocks: array[], inputs: array<string, array>, unused: string[]} $layout
+     * @param string[]                                                               $paths
+     */
+    public static function withoutRulesAbout(array $layout, array $paths): array
+    {
+        $isAbout = static fn (mixed $rule): bool => \is_array($rule) && array_intersect(Condition::pathsIn($rule), $paths) !== [];
+        $clean   = static function (array $of) use (&$clean, $isAbout): array {
+            foreach (['when', 'required', 'lock'] as $name) {
+                if ($isAbout($of[$name] ?? null)) {
+                    unset($of[$name]);
+                }
+            }
+
+            foreach (['fill', 'only'] as $name) {
+                if (isset($of[$name])) {
+                    $of[$name] = array_values(array_filter($of[$name], static fn (array $rule) => !$isAbout($rule['when'] ?? null)));
+                }
+            }
+
+            return (isset($of['blocks']) ? ['blocks' => array_map($clean, $of['blocks'])] : []) + $of;
+        };
+        $inputs = array_map($clean, $layout['inputs']);
+
+        foreach (array_intersect($paths, array_keys($inputs)) as $path) {
+            unset($inputs[$path]['fill'], $inputs[$path]['only']);
+        }
+
+        return ['blocks' => array_map($clean, $layout['blocks']), 'inputs' => array_filter($inputs)] + $layout;
+    }
+
+    /**
      * A stored arrangement after a question got another path.
      *
      * @param array{blocks: array[], inputs: array<string, array>, unused: string[]} $layout
      */
     public static function renamed(array $layout, string $from, string $to): array
     {
-        $rules  = static fn (array $of): array => array_map(
-            static fn (mixed $value, string $name) => \is_array($value) && \in_array($name, ['when', 'required'], true) ? Condition::renamed($value, $from, $to) : $value,
-            $of,
-            array_keys($of)
-        );
-        $change = static fn (array $of): array => array_combine(array_keys($of), $rules($of));
+        $change = static function (array $of) use (&$change, $from, $to): array {
+            foreach ($of as $name => $value) {
+                $of[$name] = match (true) {
+                    \is_array($value) && \in_array($name, ['when', 'required', 'lock'], true) => Condition::renamed($value, $from, $to),
+                    \is_array($value) && \in_array($name, ['fill', 'only'], true)             => array_map($change, $value),
+                    \is_string($value) && $name === 'value'                                      => Filling::renamed($value, $from, $to),
+                    default                                                                      => $value,
+                };
+            }
+
+            return $of;
+        };
         $blocks = static function (array $list) use (&$blocks, $change, $from, $to): array {
             return array_map(static function (array $block) use ($blocks, $change, $from, $to): array {
                 if (($block['path'] ?? null) === $from) {
@@ -307,7 +361,7 @@ final class FormLayout
             }
 
             $kind     = $this->kinds->get($block['is']);
-            $when     = Condition::from($block['when'] ?? null, self::pathsOf($block['when'] ?? null))?->settled($isAsked, $valueOf) ?? true;
+            $when     = Condition::from($block['when'] ?? null, Condition::pathsIn($block['when'] ?? null))?->settled($isAsked, $valueOf) ?? true;
             $inside   = (array) ($block['blocks'] ?? []);
 
             // Without its plugin a block has no look of its own, but the questions in it are still asked.
@@ -339,9 +393,12 @@ final class FormLayout
     }
 
     /** @return Input|null Null when it is certain that nobody has to be asked */
-    private function refined(Input $input, array $change, callable $isAsked, callable $valueOf): ?Input
+    private function refined(Input $input, array $change, callable $isAsked, callable $valueOf, callable $textOf): ?Input
     {
         $input = $input->at($input->path());
+        // True and false when it is certain already.
+        $left  = static fn (mixed $rule): Condition|bool => \is_bool($rule) || $rule === null ? $rule ?? true
+            : (Condition::from($rule, Condition::pathsIn($rule))?->settled($isAsked, $valueOf) ?? true);
 
         foreach (['label', 'help', 'placeholder'] as $text) {
             if (($change[$text] ?? '') !== '') {
@@ -350,30 +407,37 @@ final class FormLayout
         }
 
         if (isset($change['required'])) {
-            $required = \is_bool($change['required']) ? $change['required']
-                : (Condition::from($change['required'], self::pathsOf($change['required']))?->settled($isAsked, $valueOf) ?? true);
-            $input->required($required);
+            $input->required($left($change['required']));
         }
 
-        $shown = Condition::from($change['when'] ?? null, self::pathsOf($change['when'] ?? null))?->settled($isAsked, $valueOf) ?? true;
+        if (($change['lock'] ?? null) === 'hidden') {
+            $input->concealed();
+        } elseif (isset($change['lock'])) {
+            $input->locked($left($change['lock']));
+        }
+
+        foreach ($change['fill'] ?? [] as $rule) {
+            if (($when = $left($rule['when'] ?? null)) !== false) {
+                $filling = \is_array($rule['value']) || $input->choices() !== null
+                    ? Filling::choices($rule['value'])
+                    : Filling::text(self::words($rule['value']))->settled($isAsked, $textOf);
+                $input->fillWith($filling, $when === true ? null : $when);
+            }
+        }
+
+        foreach ($change['only'] ?? [] as $rule) {
+            if (($when = $left($rule['when'] ?? null)) !== false) {
+                $input->offer($rule['options'], $when === true ? null : $when);
+            }
+        }
+
+        $shown = $left($change['when'] ?? null);
 
         if ($shown instanceof Condition) {
             $input->showWhen($shown);
         }
 
         return $shown === false ? null : $input;
-    }
-
-    /** @return string[] The questions a stored condition is about; it was checked when it was stored */
-    private static function pathsOf(mixed $rule): array
-    {
-        if (!\is_array($rule)) {
-            return [];
-        }
-
-        return \in_array($rule[0] ?? '', ['all', 'any'], true)
-            ? array_merge([], ...array_map(self::pathsOf(...), \array_slice($rule, 1)))
-            : array_filter([$rule[1] ?? null], 'is_string');
     }
 
     /**
@@ -444,13 +508,18 @@ final class FormLayout
         return $blocks;
     }
 
-    private function readChange(string $path, array $sent, array $paths, bool $isAlwaysAsked, array &$errors): array
+    /** @param array<string, Input> $inputs */
+    private function readChange(string $path, array $sent, array $paths, bool $isAlwaysAsked, array &$errors, array $inputs): array
     {
         // As it is stored, and so as it is in a file: yes, no, or the rule itself.
         $sent = match (true) {
             \is_bool($sent['required'] ?? null)  => ['required' => $sent['required'] ? '1' : '0'],
             \is_array($sent['required'] ?? null) => ['required' => 'when', 'required_when' => $sent['required']],
             default                              => [],
+        } + match (true) {
+            ($sent['lock'] ?? null) === true => ['lock' => '1'],
+            \is_array($sent['lock'] ?? null) => ['lock' => 'when', 'lock_when' => $sent['lock']],
+            default                          => [],
         } + $sent;
 
         $answers  = (new SettingsForm($this->questionSettings(Input::text($path), $isAlwaysAsked)))->change(array_filter($sent, 'is_string'));
@@ -463,8 +532,19 @@ final class FormLayout
         $change = array_filter(array_intersect_key($answers->all(), ['label' => 0, 'help' => 0, 'placeholder' => 0]), 'strlen');
         $others = array_values(array_diff($paths, [$path]));
 
+        if ($answers->get('lock') === 'when') {
+            $change['lock'] = $this->readCondition($sent['lock_when'] ?? null, $others, $path, $errors, 'lock_when', true);
+        } elseif ($answers->get('lock') !== '') {
+            $change['lock'] = $answers->get('lock') === 'hidden' ? 'hidden' : true;
+        }
+
+        $change += array_filter([
+            'fill' => $this->readRules($sent, $path, 'fill', $others, $errors, fn (array $rule) => $this->readFilling($rule['value'] ?? null, $inputs[$path] ?? null, array_intersect_key($inputs, array_flip($others)))),
+            'only' => $this->readRules($sent, $path, 'only', $others, $errors, static fn (array $rule) => self::readChoices($rule['options'] ?? null, $inputs[$path] ?? null)),
+        ]);
+
         if ($isAlwaysAsked) {
-            return $change;
+            return array_filter($change, static fn (mixed $value) => $value !== null);
         }
 
         if ($required === 'when') {
@@ -474,6 +554,64 @@ final class FormLayout
         }
 
         return array_filter($change + ['when' => $this->readCondition($sent['when'] ?? null, $others, $path, $errors)], static fn (mixed $value) => $value !== null);
+    }
+
+    /**
+     * Rules that each have a condition of their own.
+     *
+     * @param callable(array): (array|string) $read What the rule says, or what is wrong with it
+     */
+    private function readRules(array $sent, string $path, string $name, array $others, array &$errors, callable $read): array
+    {
+        $rules = [];
+
+        foreach (\array_slice(array_values(array_filter((array) ($sent[$name] ?? []), 'is_array')), 0, self::MOST_RULES) as $i => $rule) {
+            $content = $read($rule);
+            $when    = $this->readCondition($rule['when'] ?? null, $others, $path, $errors, $name . '.' . $i . '.when');
+
+            if (\is_string($content)) {
+                $errors[$path . '.' . $name . '.' . $i] = [$content];
+            } else {
+                $rules[] = $content + ($when === null ? [] : ['when' => $when]);
+            }
+        }
+
+        return $rules;
+    }
+
+    /** @param array<string, Input> $others The questions whose answers can stand in a text */
+    private function readFilling(mixed $value, ?Input $input, array $others): array|string
+    {
+        if ($input?->fillsWith() === 'choice') {
+            $choices = self::readChoices($value, $input);
+
+            return \is_string($choices) ? $choices : ['value' => $input->isMultiple() ? $choices['options'] : $choices['options'][0]];
+        }
+
+        $text = \is_string($value) ? mb_substr(Input::textarea()->clean($value), 0, 1000) : '';
+
+        if ($text === '' || $input?->fillsWith() === '') {
+            return Text::_('COM_JOOMCCK_LAYOUT_FILL');
+        }
+
+        foreach (Filling::pathsIn($text) as $path) {
+            // Without an input it is a question that is switched off now.
+            if (!isset($others[$path]) || !$others[$path]->hasText()) {
+                return Text::sprintf('COM_JOOMCCK_LAYOUT_FILL_UNKNOWN', '{' . $path . '}');
+            }
+        }
+
+        return ['value' => $text];
+    }
+
+    /** @return array{options: string[]}|string */
+    private static function readChoices(mixed $sent, ?Input $input): array|string
+    {
+        $values = array_values(array_unique(array_map('strval', array_filter((array) $sent, 'is_scalar'))));
+        $known  = $input?->choices();
+        $values = $known === null ? array_filter($values, 'strlen') : array_values(array_intersect($values, array_diff(array_column($known, 'value'), [''])));
+
+        return $values === [] ? Text::_('COM_JOOMCCK_LAYOUT_CHOICES') : ['options' => \array_slice($values, 0, 1000)];
     }
 
     /** @param string $key The block or question it belongs to */

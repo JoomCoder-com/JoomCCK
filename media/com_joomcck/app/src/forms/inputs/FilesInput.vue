@@ -140,7 +140,7 @@ function dragOver(row: Row, event: DragEvent): void {
   if (to !== from) rows.splice(to, 0, ...rows.splice(from, 1));
 }
 
-const holdsFiles = (event: DragEvent): boolean => set.canSend && !dragged.value && (event.dataTransfer?.types.includes('Files') ?? false);
+const holdsFiles = (event: DragEvent): boolean => set.canSend && !props.attrs.disabled && !dragged.value && (event.dataTransfer?.types.includes('Files') ?? false);
 function over(event: DragEvent): void {
   if (!holdsFiles(event)) return;
   event.preventDefault();
@@ -178,20 +178,20 @@ function changed(event: Event): void {
           <label v-if="set.titles && !row.error">{{ form.text('fileTitle') }}<input v-model="row.title" class="jcck-control" type="text" maxlength="190"></label>
           <label v-if="set.texts && !row.error">{{ form.text('fileText') }}<textarea v-model="row.text" class="jcck-control" rows="2" maxlength="2000" /></label>
         </div>
-        <div class="jcck-tools">
+        <div v-if="!attrs.disabled" class="jcck-tools">
           <button v-if="set.moves" class="jcck-button" type="button" :aria-label="form.text('up', row.name || row.url)" @click="move(row, -1, $event)">&uarr;</button>
           <button v-if="set.moves" class="jcck-button" type="button" :aria-label="form.text('down', row.name || row.url)" @click="move(row, 1, $event)">&darr;</button>
           <button class="jcck-button" type="button" data-do="remove" :aria-label="form.text('remove', row.name || row.url)" @click="remove(row)">&times;</button>
         </div>
       </li>
     </ul>
-    <div v-if="set.canSend" class="jcck-files-drop">
+    <div v-if="set.canSend && !attrs.disabled" class="jcck-files-drop">
       <label class="jcck-button" :for="id">{{ form.text(set.most > 1 ? 'fileMany' : 'fileOne') }}</label>
       <input :id="id" ref="chooser" class="jcck-unseen" type="file" :accept="`.${set.endings.join(',.')}`" :multiple="set.most > 1" :aria-describedby="`${id}-hint`" @change="changed">
       <span class="jcck-files-or">{{ form.text('fileDrop') }}</span>
       <small :id="`${id}-hint`" class="jcck-help">{{ form.text('fileHint', set.endings.join(', ').toUpperCase(), set.largest) }}{{ set.most > 1 && set.most < 200 ? ` ${form.text('fileMost', set.most)}` : '' }}</small>
     </div>
-    <button v-if="set.canLink" class="jcck-button" type="button" data-do="link" @click="addLink">{{ form.text('fileLink') }}</button>
+    <button v-if="set.canLink && !attrs.disabled" class="jcck-button" type="button" data-do="link" @click="addLink">{{ form.text('fileLink') }}</button>
     <p class="jcck-files-status" role="status">{{ said }}</p>
   </div>
 </template>

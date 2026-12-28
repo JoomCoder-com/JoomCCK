@@ -5,14 +5,15 @@ import { lookOf, useField } from '../field';
 import type { InputSchema } from '../types';
 
 const props = defineProps<{ path: string; input: InputSchema }>();
-const { form, id, errors, required, marked, group, shown, attrs } = useField(props);
+const { form, id, errors, required, locked, marked, group, shown, attrs } = useField(props);
 const role = computed(() => (props.input.is === 'choice' && !props.input.multiple && lookOf(props.input) !== 'search' ? 'radiogroup' : 'group'));
 </script>
 
 <template>
-  <div class="jcck-input" :class="[`jcck-input-${input.is}`, { 'jcck-input-wrong': errors.length }]" :data-jcck-path="path" :hidden="!shown">
+  <div class="jcck-input" :class="[`jcck-input-${input.is}`, { 'jcck-input-wrong': errors.length, 'jcck-input-locked': locked }]" :data-jcck-path="path" :hidden="!shown">
     <component :is="group ? 'span' : 'label'" :id="`${id}-label`" class="jcck-label" :for="group ? undefined : id">
       {{ input.label }} <small v-if="marked" class="jcck-required">{{ form.text('required') }}</small>
+      <small v-if="locked" class="jcck-locked">{{ form.text('locked') }}</small>
     </component>
     <div
       class="jcck-answer" :role="group ? role : undefined" :aria-labelledby="group ? `${id}-label` : undefined"

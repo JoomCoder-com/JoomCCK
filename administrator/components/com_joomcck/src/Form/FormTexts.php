@@ -31,6 +31,7 @@ final class FormTexts
         'fill'     => 'COM_JOOMCCK_ERROR_REQUIRED',
         'found'    => 'COM_JOOMCCK_FORM_FOUND',
         'letters'  => 'COM_JOOMCCK_FORM_LETTERS',
+        'locked'   => 'COM_JOOMCCK_FORM_LOCKED',
         'new'      => 'COM_JOOMCCK_FORM_NEW',
         'next'     => 'COM_JOOMCCK_FORM_NEXT',
         'none'     => 'COM_JOOMCCK_FORM_NONE',

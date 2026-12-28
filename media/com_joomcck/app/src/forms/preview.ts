@@ -29,7 +29,13 @@ if (root && element && builder !== window) {
   createApp(PreviewRoot, { shown }).mount(element);
 
   const draw = (page: PreviewPage, alias: string): void => {
-    if (shown.form) for (const path of Object.keys(shown.form.inputs)) kept[path] = toRaw(shown.form.get(path));
+    if (shown.form) {
+      for (const path of Object.keys(shown.form.inputs)) {
+        if (shown.form.isFilledIn(path)) delete kept[path];
+        else kept[path] = toRaw(shown.form.get(path));
+      }
+      shown.form.stop();
+    }
     for (const [path, input] of Object.entries(page.form.inputs)) page.form.inputs[path] = plain(input, path in page.scripts);
 
     // What was typed to try something stays, also when a question changes its place.

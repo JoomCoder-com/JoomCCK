@@ -7,6 +7,7 @@ The first part is for everybody who sets up a website. The rest is for people wh
 needs no build tool, unless you want one.
 
 - [Arrange a form](#arrange-a-form)
+- [Rules between questions](#rules-between-questions)
 - [Several forms for one content type](#several-forms-for-one-content-type)
 - [Change the look with a theme](#change-the-look-with-a-theme)
 - [Give the questions another place](#give-the-questions-another-place)
@@ -39,12 +40,43 @@ save.
 | Part to open | Closed until people open it |
 | Text, picture, line | Between the questions |
 
-"Only when ..." shows a question or a part when other answers fit: is, is not, is filled in, is empty, is more or less
-than, joined with "and" or "or". A question can be required that way too. The server follows the same rules: it does not
-check or save what was not shown.
-
 A field you add later comes into the main form by itself, at the end or in the last step. When you save, JoomCCK looks
 whether somebody else changed the form in the meantime, so nobody's work is lost.
+
+## Rules between questions
+
+Choose a question in the builder to give it rules. A rule looks at other answers: is, is not, is filled in, is empty, is
+more or less than, joined with "and" or "or".
+
+| Rule | What it does |
+|---|---|
+| Only when ... | Shows the question, or a whole part, when the rule fits |
+| Required, when ... | Asks for an answer only then |
+| People can change it | No, and it is only shown; no, and nobody sees it; or not when a rule fits |
+| Fill in by itself | Gives the answer, until somebody writes another one |
+| Offer fewer choices | Only some of the choices of a list, always or when a rule fits |
+
+**Filling in.** A text can hold other answers: with "Insert an answer", `{fields.city}` stands for what is in City. A
+question can have several rules. The first one that fits counts, and one without a condition is for when no other fits.
+When none of the answers in a text is there yet, it stays empty.
+
+This is also how you make the title of a record from its fields: choose Title, fill it in with
+`{fields.kind} in {fields.city}`, and set "People can change it" to "No, and nobody sees it".
+
+**Questions people can't change.** A new record gets what the question is filled in with. A record that exists gets that
+too, or keeps what it has when nothing is filled in.
+
+**Fewer choices.** When several rules fit, their choices add up. When none fits, all are offered. A record from before you
+made the rule keeps its answer until somebody changes the answers the rule is about.
+
+The server follows the same rules. It does not check or save what was not shown, it works out locked answers again
+whatever the browser sent, and it refuses a choice that was not offered. Three things are good to know:
+
+- **A rule belongs to one form.** It is no permission: who may never change a field is set in the field itself.
+- **A rule also counts for people who can't see the answer it is about.** Their page does not get that answer. But who
+  can read a question can read everything you fill it in with, so think twice before you put a private field in a text.
+- **Rules about categories and view levels are left out when you export an App**, because their numbers mean something
+  else on another website.
 
 ## Several forms for one content type
 
@@ -176,7 +208,7 @@ JoomCCK still draws the label, the help and the mistakes, and checks the rules o
 | What you get | |
 |---|---|
 | `modelValue` | The answer: a text, or a list where several answers are possible |
-| `attrs` | For the element people fill in: its id, its name, and what screen readers need |
+| `attrs` | For the element people fill in: its id, its name, what screen readers need, and `disabled` when people can't change it |
 | `input` | All about the question: `label`, `options`, `rules`, `props` and more |
 | `path` | Its place in the form, such as `fields.price` |
 | `update:modelValue` | Tell this event about every new answer |
@@ -208,7 +240,7 @@ import { useForm, inputs } from '@joomcck/forms';
 | From `@joomcck/forms` | |
 |---|---|
 | `useForm()` | The whole form: `get(path)`, `set(path, value)`, `errors`, `isBusy`, and `beforeSend(path, action)` for work that has to be done before saving |
-| `useField(props)` | One question: `id`, `errors`, `required`, `value`, `attrs`, `leave()`. For own parts |
+| `useField(props)` | One question: `id`, `errors`, `required`, `locked`, `value`, `attrs`, `leave()`. For own parts |
 | `inputs`, `parts` | Ours, to put something around them instead of writing them again |
 | `ControlSlot` | The input of a question, also when it is an own one |
 
@@ -277,6 +309,7 @@ export default {
     <div class="jcck-input" :data-jcck-path="path" :hidden="!shown" :role="group ? 'group' : null" :aria-labelledby="group ? id + '-label' : null">
       <component :is="group ? 'span' : 'label'" :id="id + '-label'" class="jcck-label" :for="group ? null : id">
         {{ input.label }} <small v-if="marked">{{ form.text('required') }}</small>
+        <small v-if="locked">{{ form.text('locked') }}</small>
       </component>
       <div class="jcck-answer">
         <ControlSlot :path="path" :input="input" />
@@ -393,6 +426,9 @@ $form = new Form(
 | `label()`, `help()`, `placeholder()` | Texts, already translated |
 | `required()` | Also with a condition: `->required(Condition::filled('price'))` |
 | `showWhen()` | Only asked when it is true. A question that is not shown is not checked and not saved |
+| `locked()` | People can't change it, always or with a condition. `concealed()` does not show it either |
+| `fillWith()` | What it is filled in with: `->fillWith('Flat in {fields.city}', Condition::is('kind', 'flat'))`. Call it again for more rules |
+| `offer()` | Only some of the choices: `->offer(['gas', 'oil'], Condition::is('kind', 'flat'))` |
 | `min()`, `max()` | The smallest and largest number, the length of a text, or how many answers |
 | `options()`, `multiple()` | For `choice` and `words` |
 | `default()` | What it starts with |

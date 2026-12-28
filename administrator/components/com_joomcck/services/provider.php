@@ -114,7 +114,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(Policy::class),
                 $c->get(CategoryChoice::class),
                 $c->get(TagChoice::class),
-                $c->get(FormLayout::class)
+                $c->get(FormLayout::class),
+                $c->get(RecordFinder::class)
             )
         );
         $container->share(BlockKinds::class, static fn (Container $c) => new BlockKinds($c->get(DispatcherInterface::class)));

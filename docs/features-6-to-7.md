@@ -151,11 +151,11 @@ In these cases the proposal is debatable, or somebody loses something.
 |---|---|---|---|---|---|
 | F15 | Types with own fields, form and rules | Keep | Free | done | Same as in 6. |
 | F16 | One type used in several Apps | Keep | Free | done | Same as in 6. |
-| F17 | Title typed, built from fields, or none | Keep | Free | part | Typed titles work today. |
+| F17 | Title typed, built from fields, or none | Keep | Free | part | Typed, or filled in with other answers, also when nobody sees the question: see `forms.md`. The upgrade does not take this setting over yet. |
 | F18 | Unique titles, length of titles | Keep | Free | planned | Same as in 6. |
 | F19 | Previous and next links | Keep | Free | planned | Same as in 6. |
 | F20 | Field groups with title, text and icon | Keep | Free | planned | Same as in 6. |
-| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms work today, with boxes, rows, tabs, steps, rules and a preview, see `forms.md`. |
+| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms work today, with boxes, rows, tabs, steps, rules between questions and a preview, see `forms.md`. |
 | F22 | Calculated fields | New | Paid | planned | |
 | F191 | Several forms for one type | New | Free | done | For new or existing records, an App, a user group, an own link or a menu item. |
 | F192 | Themes for everything JoomCCK shows, light and dark | New | Free | part | Four are included, for the whole site or one App. An own theme is a folder that can be based on another one, see `forms.md`. The editor with a preview is planned. |

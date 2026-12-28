@@ -145,6 +145,22 @@ final class RecordFinder
     }
 
     /**
+     * The answers of a record that this person may not see, for rules about them. Only for the server: nothing of
+     * this may be shown.
+     *
+     * @return array<string, string[]> By the name of the field
+     */
+    public function hiddenAnswers(Record $record, User $user): array
+    {
+        $fields = array_filter(
+            $this->structure->fieldsOf($record->typeId),
+            fn (FieldDefinition $field) => $field->state === 1 && !$this->policy->canViewField($user, $field)
+        );
+
+        return $this->values([$record->id], $fields)[$record->id] ?? [];
+    }
+
+    /**
      * How many records this person sees in each category.
      *
      * @return array<int, array{own: int, all: int}> "all" is with the categories below it, each record once

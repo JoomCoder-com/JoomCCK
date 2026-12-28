@@ -4,8 +4,23 @@ import type { BlockSchema, Condition, FormSchema, Option } from '../forms/types'
 /** A block or a question. The key of a question is its path. */
 export interface Part { key: string; is: string; path?: string; props?: Record<string, unknown>; when?: Condition | null; blocks?: Part[] }
 
+/** What a question is filled in with, or the choices that are offered, while something is so. */
+export interface AnswerRule { value: string | string[]; when?: Condition | null }
+
 /** What is different about a question in this form. */
-export interface Change { label?: string; help?: string; placeholder?: string; required?: string; required_when?: Condition | null; when?: Condition | null }
+export interface Change {
+  label?: string;
+  help?: string;
+  placeholder?: string;
+  required?: string;
+  required_when?: Condition | null;
+  when?: Condition | null;
+  /** '' for nobody stops them, '1', 'hidden' or 'when' */
+  lock?: string;
+  lock_when?: Condition | null;
+  fill?: AnswerRule[];
+  only?: AnswerRule[];
+}
 
 export interface Arrangement { blocks: Part[]; inputs: Record<string, Change> }
 
@@ -21,6 +36,10 @@ export interface Question {
   isAlways: boolean;
   answers: 'choice' | 'number' | 'text' | 'any';
   choices: Option[];
+  isMultiple: boolean;
+  fillsWith: 'text' | 'choice' | '';
+  /** Can its answer stand in a text? */
+  hasText: boolean;
   form: FormSchema;
 }
 
@@ -28,7 +47,8 @@ export interface Question {
 export interface Place { parent: string; index: number }
 
 type Stored = Omit<BlockSchema, 'blocks'> & { blocks?: Stored[] };
-type StoredChange = Omit<Change, 'required' | 'required_when'> & { required?: boolean | Condition };
+type StoredChange = Omit<Change, 'required' | 'required_when' | 'lock' | 'lock_when' | 'only'>
+  & { required?: boolean | Condition; lock?: true | 'hidden' | Condition; only?: { options: string[]; when?: Condition }[] };
 
 let made = 0;
 export const newKey = (): string => `part-${++made}`;
@@ -38,10 +58,12 @@ export function open(blocks: Stored[], inputs: Record<string, StoredChange>): Ar
     ? { key: path, is, path }
     : { key: newKey(), is, props: { ...props }, when: when ?? null, ...(inner && { blocks: inner.map(part) }) });
 
-  const change = ({ required, ...rest }: StoredChange): Change => ({
+  const change = ({ required, lock, only, ...rest }: StoredChange): Change => ({
     ...rest,
     ...(typeof required === 'boolean' && { required: required ? '1' : '0' }),
     ...(Array.isArray(required) && { required: 'when', required_when: required }),
+    ...(lock && (Array.isArray(lock) ? { lock: 'when', lock_when: lock } : { lock: lock === true ? '1' : lock })),
+    ...(only && { only: only.map(({ options, when }) => ({ value: options, when })) }),
   });
 
   return { blocks: blocks.map(part), inputs: Object.fromEntries(Object.entries(inputs).map(([path, one]) => [path, change(one)])) };
@@ -156,7 +178,9 @@ export function intoSteps(form: Arrangement, title: (number: number) => string):
 export function toSend(form: Arrangement, questions: Question[]): Record<string, unknown> {
   const placed = new Set([...all(form.blocks)].map(({ key }) => key));
 
-  return { ...form, unused: questions.map(({ path }) => path).filter((path) => !placed.has(path)) };
+  const inputs = Object.fromEntries(Object.entries(form.inputs).map(([path, { only, ...rest }]) => [path, { ...rest, ...(only && { only: only.map(({ value, when }) => ({ options: value, when })) }) }]));
+
+  return { ...form, inputs, unused: questions.map(({ path }) => path).filter((path) => !placed.has(path)) };
 }
 
 /** The same without rules that still miss something. */
@@ -177,6 +201,12 @@ export function finished(form: Arrangement): Arrangement {
     change.when = whole(change.when);
     change.required_when = whole(change.required_when);
     if (change.required === 'when' && !change.required_when) change.required = 'same';
+    change.lock_when = whole(change.lock_when);
+    if (change.lock === 'when' && !change.lock_when) change.lock = '';
+    const rules = (list?: AnswerRule[]): AnswerRule[] => (list ?? []).map((rule) => ({ ...rule, begun: rule.when, when: whole(rule.when) }))
+      .filter(({ value, begun, when }) => value.length > 0 && Boolean(begun) === Boolean(when));
+    change.fill = rules(change.fill);
+    change.only = rules(change.only);
   }
 
   return next;

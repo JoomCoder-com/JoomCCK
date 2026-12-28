@@ -14,6 +14,13 @@ export interface InputSchema {
   placeholder?: string;
   required?: true | Condition;
   when?: Condition;
+  /** Can people not change it? Always, or when this is true. */
+  lock?: true | Condition;
+  /** What it is filled in with: choices, or a text in pieces, where a list has the path of an answer, or its text.
+   *  A secret one holds what this person may not see: only the server fills it in. */
+  fill?: { value?: string | string[]; parts?: (string | [path: string, text?: string])[]; secret?: true; when?: Condition }[];
+  /** Which of the options are offered. */
+  only?: { options: string[]; when?: Condition }[];
   rules?: Rule[];
   options?: Option[];
   multiple?: true;
@@ -38,6 +45,8 @@ export interface FormSchema {
   blocks: BlockSchema[];
   inputs: Record<string, InputSchema>;
   values: Record<string, unknown>;
+  /** For something new: what the answers were before anything was filled in. */
+  first?: Record<string, unknown>;
   /** HTML of what only Joomla can draw, by path. On a page of the website it is in <template> elements instead. */
   drawn?: Record<string, string>;
 }

@@ -35,7 +35,8 @@ final class RecordFormBuilder
         private readonly Policy $policy,
         private readonly CategoryChoice $categories,
         private readonly TagChoice $tags,
-        private readonly FormLayout $layout
+        private readonly FormLayout $layout,
+        private readonly RecordFinder $finder
     ) {
     }
 
@@ -67,7 +68,14 @@ final class RecordFormBuilder
             $values += self::published($type, $record);
         }
 
-        $blocks = $this->layout->draw($form, $inputs, fn (string $path) => $this->stored($path, $type, $record, $values), $record === null);
+        // A rule also counts when it is about an answer this person may not see. Only what comes of it gets to them.
+        $hidden = $record === null ? [] : $this->finder->hiddenAnswers($record, $user);
+        $stored = fn (string $path): mixed => $this->stored($path, $type, $record, $values, $hidden);
+        $textOf = fn (string $path): array => [
+            ($inputs[$path] ?? $this->inputOf($path, $type))?->textOf($stored($path)) ?? '',
+            isset($hidden[substr($path, \strlen('fields.'))]) && str_starts_with($path, 'fields.'),
+        ];
+        $blocks = $this->layout->draw($form, $inputs, $stored, $record === null, $textOf);
 
         // The category a new record was started from counts, also in a form that does not ask for it.
         if ($record === null && !empty($values['categories']) && (new Form(...$blocks))->input('categories') === null) {
@@ -81,7 +89,21 @@ final class RecordFormBuilder
             $blocks[] = Input::make('captcha', 'captcha')->label(Text::_('JGLOBAL_CAPTCHA'));
         }
 
-        return (new Form(...$blocks))->fill($values);
+        $made = (new Form(...$blocks))->fill($values);
+
+        return $record === null ? $made->prefill() : $made;
+    }
+
+    /** The question about a field or the title, also when this person is not asked. */
+    private function inputOf(string $path, TypeDefinition $type): ?Input
+    {
+        foreach ($this->structure->fieldsOf($type->id) as $field) {
+            if ('fields.' . $field->name === $path) {
+                return $this->registry->get($field->fieldType) !== null ? $this->fieldInput($field) : null;
+            }
+        }
+
+        return $path === 'title' ? $this->titleInput() : null;
     }
 
     /**
@@ -185,9 +207,10 @@ final class RecordFormBuilder
     /**
      * The answer to a question this person is not asked, for conditions about it.
      *
-     * @param array<string, mixed> $values What the form starts with
+     * @param array<string, mixed>    $values What the form starts with
+     * @param array<string, string[]> $hidden The answers of fields this person may not see, by their name
      */
-    private function stored(string $path, TypeDefinition $type, ?Record $record, array $values): mixed
+    private function stored(string $path, TypeDefinition $type, ?Record $record, array $values, array $hidden): mixed
     {
         if (!str_starts_with($path, 'fields.')) {
             return $values[$path] ?? match ($path) {
@@ -201,7 +224,7 @@ final class RecordFormBuilder
 
         foreach ($this->structure->fieldsOf($type->id) as $field) {
             if ('fields.' . $field->name === $path) {
-                return $this->registry->get($field->fieldType)?->toForm($record?->value($field->name) ?? [], $field);
+                return $this->registry->get($field->fieldType)?->toForm($hidden[$field->name] ?? $record?->value($field->name) ?? [], $field);
             }
         }
 
