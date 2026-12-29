@@ -56,7 +56,7 @@ function painter(page: Document): (...layers: string[]) => Color {
 /** What a CSS colour is in the end, for the element it stands in. */
 function ask(parent: Element, color: string): string {
   const probe = parent.appendChild(parent.ownerDocument.createElement('i'));
-  probe.style.color = color;
+  Object.assign(probe.style, { color, forcedColorAdjust: 'none' });
   const found = parent.ownerDocument.defaultView!.getComputedStyle(probe).color;
   probe.remove();
   return found;

@@ -40,6 +40,7 @@ const files = shallowRef<string[]>([]);
 let values: Values | null = null;
 let latest = 0;
 let wait = 0;
+let drawing = Promise.resolve();
 provide(LOOK, look);
 
 watch(data, (loaded) => {
@@ -56,10 +57,14 @@ function changed(now: Record<string, unknown>, isFine: boolean): void {
   // A colour somebody is still writing: the form says what is wrong with it, and the preview waits.
   if (!isFine) return;
   // Quick enough to follow a slider, and not one request for every step of it.
-  wait = window.setTimeout(() => void draw(), css.value ? 120 : 0);
+  wait = window.setTimeout(redraw, css.value ? 120 : 0);
 }
-watch(follows, () => void draw());
+watch(follows, redraw);
 onScopeDispose(() => clearTimeout(wait));
+
+function redraw(): void {
+  drawing = draw();
+}
 
 async function draw(): Promise<void> {
   if (!values) return;
@@ -101,6 +106,9 @@ async function run(work: () => Promise<unknown>): Promise<void> {
 
 const download = (): Promise<void> => run(async () => saveFile('theme.json', JSON.stringify((await call<{ theme: unknown }>('themes.export', { name })).theme, null, 2)));
 const takeAway = (): Promise<void> => run(async () => {
+  // The preview must not ask for a theme that is gone.
+  clearTimeout(wait);
+  await drawing;
   await call('themes.delete', { name });
   await router.push('/themes');
 });

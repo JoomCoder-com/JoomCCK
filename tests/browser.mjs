@@ -1407,8 +1407,11 @@ async function themes() {
   // Ready themes come last, and an own one can have the same title.
   const card = (title) => page.locator('.jcck-themes > li').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).last();
   await card('Soft').waitFor();
-  const samples = await card('Clean').locator('.jcck-theme-samples span').evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor));
-  check('a theme shows a light and a dark sample', samples.join(' ') === 'rgb(29, 78, 216) rgb(157, 184, 255)', samples.join(' '));
+  const samples = async () => (await card('Clean').locator('.jcck-theme-samples span').evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor))).join(' ');
+  check('a theme shows a light and a dark sample', await samples() === 'rgb(29, 78, 216) rgb(157, 184, 255)', await samples());
+  await page.emulateMedia({ forcedColors: 'active' });
+  check('also in the high contrast mode of Windows', await samples() === 'rgb(29, 78, 216) rgb(157, 184, 255)', await samples());
+  await page.emulateMedia({ forcedColors: null });
   await look(page, 'themes', APP);
   await card('Compact').getByRole('button', { name: 'Make your own from Compact' }).click();
   check('making an own one starts with its name', await page.evaluate(() => document.activeElement.id) === 'jcck-new-theme' && await page.getByLabel('Start with').inputValue() === 'compact');
@@ -1421,6 +1424,16 @@ async function themes() {
   check('the examples have the theme, and one answer is wrong', await until('.jcck-control', 'paddingTop', '6px') && (await frame.locator('.jcck-error').first().innerText()).includes('e-mail'), await css('.jcck-control', 'paddingTop'));
   check('nothing is hard to read in a ready theme', await page.locator('.jcck-theme-weak').count() === 0, (await page.locator('.jcck-theme-weak li').allInnerTexts()).join(' '));
   await look(page, 'theme', APP);
+  const shownColors = () => Promise.all(['Buttons, links and what is chosen', 'Text on buttons', 'Frame of fields'].map((label) => color(label).getAttribute('placeholder')));
+  const usual = (await shownColors()).join(' ');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.reload();
+  await frame.locator('.jcck-error').first().waitFor();
+  await page.waitForTimeout(600);
+  check('the high contrast mode of Windows does not change what is measured', (await shownColors()).join(' ') === usual && await page.locator('.jcck-theme-weak').count() === 0, `${usual} / ${(await shownColors()).join(' ')} ${(await page.locator('.jcck-theme-weak li').allInnerTexts()).join(' ')}`);
+  await page.emulateMedia({ forcedColors: null });
+  await page.reload();
+  await frame.locator('.jcck-error').first().waitFor();
   await color('Buttons, links and what is chosen').fill('#ffcc00');
   check('a colour shows at once', await until(button, 'backgroundColor', 'rgb(255, 204, 0)'));
   await page.locator('.jcck-theme-weak').waitFor();
@@ -1487,11 +1500,16 @@ async function themes() {
   const front = await open({ width: 1200, height: 900 });
   await front.goto(`${base}/index.php?option=com_joomcck&view=records&app_id=${app.id}`);
   check('the App has it on the website', await front.locator('.jcck-empty').evaluate((element) => getComputedStyle(element).borderTopLeftRadius) === '24px');
+  // The preview is still being drawn when it is deleted: it must not ask for a theme that is gone.
+  const drawing = (request) => request.url().includes('themes.draw') || (request.postData() ?? '').includes('themes.draw');
+  await page.route((url) => url.href.includes('com_joomcck'), async (route) => { if (drawing(route.request())) await page.waitForTimeout(1200); await route.continue().catch(() => {}); });
   await page.getByRole('link', { name: `${named} two` }).click();
   await page.getByRole('button', { name: 'Delete this theme' }).click();
   await page.getByRole('button', { name: 'Delete for good' }).click();
   await card(`Copy ${stamp}`).waitFor();
   check('a theme can be deleted', await card(`${named} two`).count() === 0);
+  await page.waitForTimeout(1500);
+  await page.unrouteAll({ behavior: 'wait' });
 
   // ---- On a phone, in the dark
   await page.evaluate(() => { Object.assign(document.documentElement.dataset, { bsTheme: 'dark', colorScheme: 'dark' }); });

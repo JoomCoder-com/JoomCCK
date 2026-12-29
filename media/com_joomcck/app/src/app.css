@@ -123,7 +123,7 @@
 
 /* Themes. The samples have the variables of a theme on them, so only what is in them changes. */
 .jcck-app .jcck-themes { @apply jcck:m-0 jcck:grid jcck:list-none jcck:gap-5 jcck:p-0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
-.jcck-app .jcck-theme-samples { @apply jcck:grid jcck:overflow-hidden jcck:rounded-md; grid-template-columns: 1fr 1fr; box-shadow: 0 0 0 1px rgb(128 128 128 / 35%); }
+.jcck-app .jcck-theme-samples { @apply jcck:grid jcck:overflow-hidden jcck:rounded-md; grid-template-columns: 1fr 1fr; forced-color-adjust: none; box-shadow: 0 0 0 1px rgb(128 128 128 / 35%); }
 .jcck-app .jcck-theme-samples > div { @apply jcck:p-3; color: var(--jcck-text); background: var(--jcck-page); }
 .jcck-app .jcck-theme-samples > div > div { @apply jcck:grid jcck:justify-items-start jcck:gap-1.5 jcck:border jcck:border-solid jcck:p-3 jcck:text-sm; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); box-shadow: var(--jcck-box-shadow); }
 .jcck-app .jcck-theme-samples small { color: var(--jcck-muted); }
