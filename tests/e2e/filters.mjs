@@ -2,7 +2,7 @@
 import { createHmac } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { decode } from '../lib/browser.mjs';
-import { folderOf, sql } from '../lib/cli.mjs';
+import { folderOf, joomla, sql } from '../lib/cli.mjs';
 import { removeOverride } from '../lib/files.mjs';
 
 const input = (path) => ({ is: 'input', path });
@@ -238,6 +238,16 @@ export default async function (w) {
     rmSync(`${own1}/filters/filter-price.php`);
     const slid = await save({ layout: layout(inputs('search', 'fields.price'), { 'fields.price': { look: 'slider' } }) });
     check('that is used then', slid.status === 200 && (await open()).text.includes('SLIDER-LOOK filter[price]'), slid.raw);
+
+    // ---- The example of docs/filters.md, as it is printed there
+    const blocks = [...readFileSync(new URL('../../docs/filters.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n').matchAll(/```php\n([\s\S]*?)```/g)].map(([, code]) => code);
+    writeFileSync(`${own1}/filters/style/swatches.php`, blocks.find((code) => code.includes('swatch-')));
+    writeFileSync(`${own1}/filters/style/swatches.settings.php`, blocks.find((code) => code.includes("'Colours'")));
+    const report = await joomla(site, ['joomcck:check', `templates/cassiopeia/html/com_joomcck/apps/${alias}/filters/style`]);
+    check('the example of the docs is safe', !report.raw.includes('swatches'), report.raw);
+    await save({ layout: layout(inputs('search', 'fields.region'), { 'fields.region': { look: 'swatches', several: '1' } }) });
+    const swatches = await open('&filter[region][]=n');
+    check('and works', /name="filter\[region\]\[\]" value="n"\s+checked[^>]*>\s*<span class="swatch swatch-n">/.test(swatches.text), swatches.text.match(/swatch[\s\S]{0,300}/)?.[0]);
   } finally {
     removeOverride(own1);
   }

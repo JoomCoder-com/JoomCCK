@@ -55,7 +55,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Settings without a form | not counted | - | - | - | 20 |
 | **Total** | **2600** | **915** | **1480** | **205** | **1021** |
 
-2224 of the settings are in the free edition, 376 only in the paid one. 330 work in 7 today, 195 work in part.
+2224 of the settings are in the free edition, 376 only in the paid one. 375 work in 7 today, 216 work in part.
 
 ### Features
 
@@ -135,7 +135,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F13 | Packs: copy Apps to another site | Merge | Free | part | App export and App packages. Both work today. Records in the export are planned. |
 | F14 | Own layouts for one App, in its own folder | Keep | Free | done | Overrides per App, for all Apps, and in App packages. |
 | F209 | New App from a premade one, with a preview and a few questions | New | Free | part | One click works today. |
-| F210 | Packages with forms, filters, theme, menu items, modules, records and linked Apps | New | Free | part | Types, fields, forms, settings, layouts, own field types and own parts of forms work today. |
+| F210 | Packages with forms, filters, theme, menu items, modules, records and linked Apps | New | Free | part | Types, fields, forms, filters, settings, layouts, own field types and own parts of forms work today. |
 | F211 | Packages never change what exists on a site, and show first what they will make | New | Free | planned | |
 | F212 | Update of a package: a list of changes to accept | New | Free | planned | Own changes are never overwritten. |
 | F213 | Copy an App, export it with one button, delete it after a list of what goes | New | Free | part | Export of the settings works today. |
@@ -155,7 +155,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F18 | Unique titles, length of titles | Keep | Free | planned | Same as in 6. |
 | F19 | Previous and next links | Keep | Free | planned | Same as in 6. |
 | F20 | Field groups with title, text and icon | Keep | Free | planned | Same as in 6. |
-| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms work today, with boxes, rows, tabs, steps, rules between questions and a preview, see `forms.md`. |
+| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms and filters work today, with boxes, rows, tabs, steps, rules between questions and a preview, see `forms.md`. |
 | F22 | Calculated fields | New | Paid | planned | |
 | F191 | Several forms for one type | New | Free | done | For new or existing records, an App, a user group, an own link or a menu item. |
 | F192 | Themes for everything JoomCCK shows, light and dark | New | Free | part | Four are included, for the whole site or one App. An own theme is a folder that can be based on another one, see `forms.md`. The editor with a preview is planned. |
@@ -264,20 +264,20 @@ In these cases the proposal is debatable, or somebody loses something.
 |---|---|---|---|---|---|
 | F87 | Text search in titles and fields | Keep | Free | done | Same as in 6. |
 | F88 | Text search in author, comments and categories | Keep | Free | planned | Same as in 6. |
-| F89 | Filters for fields, with several looks | Keep | Free | part | Text, choices and "from, to" work today. |
-| F90 | Filters for type, category, author and tags | Keep | Free | planned | Same as in 6. |
+| F89 | Filters for fields, with several looks | Keep | Free | done | Text, choices and "from, to", with six looks and room for own ones, see `filters.md`. |
+| F90 | Filters for type, category, author and tags | Keep | Free | part | Category, tags and rating work today. |
 | F91 | Number of records beside each choice | Keep | Free | planned | Same as in 6. |
-| F92 | Sign that shows which filters are on | Keep | Free | planned | Same as in 6. |
+| F92 | Sign that shows which filters are on | Keep | Free | done | Same as in 6. |
 | F93 | Click a value to filter by it | Keep | Free | planned | Same as in 6. |
 | F94 | Filters and sorts in the address, so they can be shared | Keep | Free | done | Same as in 6. |
-| F95 | One filter for fields with the same name in several types | Keep | Free | planned | Same as in 6. |
+| F95 | One filter for fields with the same name in several types | Keep | Free | done | Same as in 6. |
 | F96 | Smart Search (finder) plugin | Keep | Free | planned | Same as in 6. |
 | F97 | Classic Search plugin | **Drop** | Free | - | Joomla removed this search. Use Smart Search. |
 | F98 | Saved searches with alerts | New | Paid | planned | A mail when a new record fits. |
-| F201 | Several filter sets for one App | New | Free | planned | Each with own filters, order, look and place. |
+| F201 | Several filter sets for one App | New | Free | done | Each with own filters, order, look, place and user groups, also as a search page or in a module. |
 | F202 | Search index: best match first, typing errors, word forms, suggestions | New | Free | planned | In the database of the site. |
 | F203 | Facets: numbers that follow the other filters | New | Free | planned | |
-| F204 | Filters that depend on each other, one filter for several fields | New | Free | planned | |
+| F204 | Filters that depend on each other, one filter for several fields | New | Free | done | |
 | F205 | Connectors to search servers | New | Paid | planned | For very big sites. |
 | F206 | Smart lists: a saved question shown anywhere | New | Free | planned | In modules, articles, records and feeds. |
 
@@ -401,7 +401,7 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F159 | Categories, filters, records, add button, tag cloud | Keep | Free | planned | Same as in 6. |
+| F159 | Categories, filters, records, add button, tag cloud | Keep | Free | part | The filters work today. |
 | F160 | Followers, I follow, notifications, participants, App statistics, user statistics | Keep | Paid | planned | Same as in 6. |
 
 ### Plugins and integrations
@@ -461,7 +461,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | **Avatar** | One setting per App: show the picture of the author, and its size. |
 | **Data source** | A list of values from the database, with a name. Only Super Users can make one. Fields choose it by name. |
 | **Date format** | One setting per App. A field can have its own. |
-| **Filter list** | One list per App: which filters are shown, in which order, their look, their label, and who sees each. |
+| **Filter list** | One or several sets per App: which filters are shown, in which order, their look, their label, their place, and who gets them. See `filters.md`. |
 | **Follow** | One setting per App: what people can follow, and who can do it. |
 | **Icons** | One set of SVG icons, and one switch "Show icons" per place (form, list, menu, filters). Single icons can be hidden with a `jcck-` CSS class. |
 | **Image size** | One control: original or width, height, crop or fit, and quality. Small pictures are never made larger. |
@@ -840,8 +840,8 @@ How visitors filter and sort by the field. 123 settings.
 | 223 | `sortable` | Sortable | boolean, datetime, digits, email, radio, select, status, telephone, text, textarea, url | Keep | Free | done | Visitors can sort by this field. |
 | 224 | `ordering_mode` | Ordering mode | text | Merge | Free | planned | Use a number field to sort like numbers. |
 | 225 | `filter_enable` | Enable filter | boolean, checkbox, child, datetime, digits, email, geo, listautocomplete, multilevelselect, multiselect, parent, radio, select, status, telephone, text, url | Keep | Free | done | Filterable. |
-| 226 | `filter_hide` | Hide Filter | boolean, checkbox, child, datetime, digits, email, geo, listautocomplete, multilevelselect, multiselect, parent, radio, select, status, telephone, text, url | Keep | Free | planned | Links can filter by it, but the filter bar does not show it. |
-| 227 | `filter_descr` | Filter description | boolean, checkbox, child, datetime, digits, email, geo, listautocomplete, multilevelselect, multiselect, parent, radio, select, status, telephone, text, url | Keep | Free | planned | Help text of the filter. |
+| 226 | `filter_hide` | Hide Filter | boolean, checkbox, child, datetime, digits, email, geo, listautocomplete, multilevelselect, multiselect, parent, radio, select, status, telephone, text, url | Keep | Free | done | Take it out of the set of filters. Links can still filter by it. |
+| 227 | `filter_descr` | Filter description | boolean, checkbox, child, datetime, digits, email, geo, listautocomplete, multilevelselect, multiselect, parent, radio, select, status, telephone, text, url | Keep | Free | done | Help text of the filter. |
 | 228 | `filter_linkage` | Field value linkage | boolean, checkbox, child, datetime, email, listautocomplete, multilevelselect, multiselect, parent, radio, select, status, telephone, text, url | Merge | Free | planned | One switch "Link the value to the filter". |
 | 229 | `filter_icon` | Filter Icon | boolean, checkbox, datetime, listautocomplete, multilevelselect, multiselect, radio, select, status, telephone, text, url | Merge | Free | planned | Same switch. The small icon comes from **Icons** and CSS. |
 | 230 | `filter_tip` | Field value linkage tooltip | boolean, checkbox, child, datetime, email, listautocomplete, multilevelselect, multiselect, parent, radio, select, status, telephone, text, url | Merge | Free | planned | **Texts**. |
@@ -1535,7 +1535,7 @@ Data that every record has. 37 settings.
 | 618 | `id`, `type_id`, `section_id` | ID; Type; Section | Keep | Free | done | Internal numbers, not shown. |
 | 619 | `multirating` | Multirating | Keep | Free | done | Internal, result per line of a rating with several lines. |
 | 620 | `fields` | Field values | Merge | Free | done | Internal. The values are in a separate table with real numbers and dates. |
-| 621 | `category` | Category | Keep | Free | part | Category, or several. In a form it is one list with search; as a filter it comes later. |
+| 621 | `category` | Category | Keep | Free | done | Category, or several: one list with search in a form, and a filter. |
 | 622 | `user_id` | Author | Keep | Free | part | Author. It is stored, changing it is planned. |
 | 623 | `asset_id` | Permission record | **Drop** | Free | - | A record uses the permissions of its App. |
 | 624 | `ip` | IP address | Keep | Free | planned | Address of the sender. A setting can turn it off. |
@@ -1749,16 +1749,16 @@ In 7 one **Filter list** holds the text search, type, category, author, tags and
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 738 | `filters` | Show filters | Merge | Free | planned | **Filter list**: an empty list means no filters. |
-| 739 | `filters_home` | Show filters on section homepage | Keep | Free | planned | Show the filters on the start page of the App. |
-| 740 | `worns` | Filter indicator | Keep | Free | planned | Show which filters are on, with a link to remove each. |
-| 741 | `filter_descr` | Show description | Keep | Free | planned | Show the help texts of the filters. |
-| 742 | `filter_type_type`, `filter_users_type`, `filter_category_type`, `filter_tags_type` | Content type style; Authors style; Categories style; Tags style | Merge | Free | planned | **Filter list**: how each filter looks. |
+| 738 | `filters` | Show filters | Merge | Free | done | **Filter list**: a set that is switched off shows no filters. |
+| 739 | `filters_home` | Show filters on section homepage | Keep | Free | done | "On these pages" of the filter list. |
+| 740 | `worns` | Filter indicator | Keep | Free | done | What is chosen stands above the list, with a link to remove each. |
+| 741 | `filter_descr` | Show description | Keep | Free | done | A help text of a filter is shown when you write one. |
+| 742 | `filter_type_type`, `filter_users_type`, `filter_category_type`, `filter_tags_type` | Content type style; Authors style; Categories style; Tags style | Merge | Free | part | **Filter list**: how each filter looks. |
 | 743 | `filter_type_icon`, `filter_user_icon`, `filter_tag_icon`, `filter_category_icon`, `filter_fields_icon` | Content types; Authors; Tags; Categories; Fields | Merge | Free | planned | **Icons**. `filter_fields_icon` had no effect in 6. |
-| 744 | `type_label`, `tag_label`, `user_label`, `category_label` | Content types; Tags; Author; Categories | Merge | Free | planned | **Filter list**: label of the filter. |
-| 745 | `show_search` | Who can see text search | Merge | Free | part | **Filter list**: who can see it. A yes or no switch works today. |
-| 746 | `show_more` | Who can see additional filters | Merge | Free | planned | **Filter list**: filters that are closed at the start. |
-| 747 | `filter_type`, `filter_cat`, `filter_user`, `filter_tags`, `filter_fields` | Content types; Categories; Authors; Tags; Fields | Merge | Free | planned | **Filter list**: who can see it. |
+| 744 | `type_label`, `tag_label`, `user_label`, `category_label` | Content types; Tags; Author; Categories | Merge | Free | part | **Filter list**: label of the filter. |
+| 745 | `show_search` | Who can see text search | Merge | Free | done | **Filter list**: the search box is one of its parts. |
+| 746 | `show_more` | Who can see additional filters | Merge | Free | done | **Filter list**: a part that people open. |
+| 747 | `filter_type`, `filter_cat`, `filter_user`, `filter_tags`, `filter_fields` | Content types; Categories; Authors; Tags; Fields | Merge | Free | part | **Filter list**: which filters, and who gets this list. |
 
 #### App page: title
 
@@ -2103,15 +2103,15 @@ See `integrations.md` in this folder. 7 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 898 | `section_id` | Select section | Keep | Free | planned | App to filter. |
+| 898 | `section_id` | Select section | Keep | Free | done | App to filter. |
 | 899 | `show_icons` | Show field icons | Merge | Free | planned | **Icons**: one switch for the module. |
 | 900 | `form_hide` | Hide on new article form | Keep | Free | planned | Hide the module on the record form. |
-| 901 | `field_id_exclude` | Fields to exclude | Merge | Free | planned | **Filter list** of the module: the App's list, or its own. |
-| 902 | `filter_fields_template` | Choose fields template | Merge | Free | planned | **Layout choice**: the module can use its own layout for the filters. |
-| 903 | `filter_search`, `filter_type_type`, `filter_users_type`, `filter_category_type`, `filter_tags_type` | text search; Content type; Users; Categories; Tags | Merge | Free | planned | **Filter list** of the module: which filters, and how each looks. |
+| 901 | `field_id_exclude` | Fields to exclude | Merge | Free | done | **Filter list**: the module shows one of the lists of the App. |
+| 902 | `filter_fields_template` | Choose fields template | Merge | Free | done | **Layout choice**: the module can use its own layout for the filters. |
+| 903 | `filter_search`, `filter_type_type`, `filter_users_type`, `filter_category_type`, `filter_tags_type` | text search; Content type; Users; Categories; Tags | Merge | Free | part | **Filter list** of the module: which filters, and how each looks. |
 | 904 | `filter_empty_cats` | Show empty categories | Keep | Free | planned | Show empty categories. |
-| 905 | `show_reset_button` | Show Reset Button | Keep | Free | planned | Show the "Clear" button. |
-| 906 | `search_placeholder`, `type_label`, `user_label`, `category_label`, `tag_label` | Search Placeholder Label; Content type Label; Users Label; Categories Label; Tags Label | Merge | Free | planned | **Filter list**: label of each filter. |
+| 905 | `show_reset_button` | Show Reset Button | Keep | Free | done | "Clear" is there as soon as something is chosen. |
+| 906 | `search_placeholder`, `type_label`, `user_label`, `category_label`, `tag_label` | Search Placeholder Label; Content type Label; Users Label; Categories Label; Tags Label | Merge | Free | part | **Filter list**: label of each filter. |
 
 #### Module "Records"
 
