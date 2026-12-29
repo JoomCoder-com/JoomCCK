@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Theme;
 
+use JoomCoder\Component\Joomcck\Administrator\Developer\DevServer;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use Joomla\CMS\Component\ComponentHelper;
@@ -71,9 +72,8 @@ final class ThemeRegistry
     public function apply(HtmlDocument $document, ?AppDefinition $app): void
     {
         $theme  = $this->of($app);
-        $assets = $document->getWebAssetManager();
+        $assets = DevServer::register($document->getWebAssetManager());
 
-        $assets->getRegistry()->addExtensionRegistryFile('com_joomcck');
         $assets->useStyle('com_joomcck.site')->addInlineStyle(self::css($theme, $this->modeOf($app)), ['name' => 'com_joomcck.theme']);
 
         foreach (array_reverse($theme->chain()) as $part) {

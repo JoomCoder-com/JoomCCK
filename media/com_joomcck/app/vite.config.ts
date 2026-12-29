@@ -1,3 +1,5 @@
+import { rmSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
@@ -20,8 +22,26 @@ function noEntryBackImports(): Plugin {
   };
 }
 
+/** While "npm run dev" runs, the file ".hot" tells the website where our scripts are: see Developer/DevServer.php. */
+function hotFile(): Plugin {
+  const file = resolve(here, '.hot');
+  const remove = (): void => rmSync(file, { force: true });
+
+  return {
+    name: 'joomcck-hot-file',
+    apply: 'serve',
+    configureServer({ httpServer }) {
+      httpServer?.once('listening', () => writeFileSync(file, `http://localhost:${(httpServer.address() as AddressInfo).port}/`));
+      httpServer?.once('close', remove);
+      process.once('exit', remove);
+      for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(signal, () => process.exit());
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), noEntryBackImports()],
+  plugins: [vue(), tailwindcss(), noEntryBackImports(), hotFile()],
+  server: { host: 'localhost', port: 5188 },
   // Chunks load each other by relative path, so the site can live in any folder.
   base: './',
   build: {

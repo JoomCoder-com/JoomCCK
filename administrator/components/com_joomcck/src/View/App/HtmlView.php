@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\View\App;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
+use JoomCoder\Component\Joomcck\Administrator\Developer\DevServer;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\MediaPicker;
@@ -39,9 +40,7 @@ class HtmlView extends BaseHtmlView
         }
 
         $this->boot = self::bootData();
-        $this->getDocument()->getWebAssetManager()
-            ->getRegistry()->addExtensionRegistryFile('com_joomcck');
-        $this->getDocument()->getWebAssetManager()->usePreset('com_joomcck.app');
+        DevServer::register($this->getDocument()->getWebAssetManager())->usePreset('com_joomcck.app');
 
         if ($this->boot['structure']) {
             // The app gets the picture field of Joomla as HTML later; its scripts and texts have to be here before that.
