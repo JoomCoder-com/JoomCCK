@@ -49,8 +49,18 @@ async function send(event: SubmitEvent): Promise<void> {
   form.message.value = form.text(form.waiting.value > 0 ? 'fileWait' : 'busy');
 
   const extra = new URLSearchParams();
+  let isReady: boolean;
 
-  if (!await ready(form, extra)) {
+  try {
+    isReady = await ready(form, extra);
+  } catch (error) {
+    // An input could not say what is in it: nothing is sent, so nothing is lost.
+    form.isBusy.value = false;
+    await refuse(form, { '': [form.text('failed')] });
+    throw error;
+  }
+
+  if (!isReady) {
     form.isBusy.value = false;
     await refuse(form);
     return;

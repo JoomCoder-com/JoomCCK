@@ -6,7 +6,7 @@ import type { InputProps } from '../field';
 import { useForm } from '../state';
 
 /** Joomla's disable() switches it on with true. */
-interface Editor { getValue(): string; disable(isOn: boolean): unknown; getRawInstance?(): { mode?: { set(mode: string): void } } }
+interface Editor { getValue(): string; disable(isOn: boolean): unknown; getRawInstance?(): { initialized?: boolean; mode?: { set(mode: string): void } } }
 interface Editors { get(id: string): Editor | false }
 
 const props = defineProps<InputProps>();
@@ -49,7 +49,9 @@ useDrawn(form, props.path, host, (element) => {
   naming.observe(element, { childList: true, subtree: true });
   form.beforeSend(props.path, async () => {
     const editor = await find();
-    emit('update:modelValue', editor ? editor.getValue() : (area()?.value ?? ''));
+    // While TinyMCE is still loading, it says that it is empty. The text is in the textarea then.
+    const isReady = editor && editor.getRawInstance?.()?.initialized !== false;
+    emit('update:modelValue', isReady ? editor.getValue() : (area()?.value ?? ''));
   });
 });
 onBeforeUnmount(() => naming.disconnect());

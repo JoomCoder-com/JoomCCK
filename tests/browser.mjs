@@ -1364,6 +1364,28 @@ async function filters() {
   if (pictures) await plain.screenshot({ path: `${pictures}/filters-plain.png` }).catch(() => {});
 }
 
+/** Somebody is faster than Joomla's editor: its parts come only after the form was sent. */
+async function editor() {
+  const w = await world(site, results, 'be');
+  const slow = await w.homes('Slow');
+  await w.field(slow.typeId, 'html', 'Story');
+  const made = await w.submit(slow, await w.person('member1'), { title: 'Slow', 'fields.city': 'Fes', 'fields.story': '<p>Written before</p>' });
+  check('control: there is a record with a text', made.text.includes('Written before'), made.text.slice(0, 200));
+  const page = await open({ width: 1100, height: 1000 });
+  await logIn(page);
+  let come;
+  const wait = new Promise((resolve) => { come = resolve; });
+  await page.route('**/tinymce/themes/**', async (route) => { await wait; await route.continue().catch(() => {}); });
+  await page.goto(new URL(made.text.match(/href="([^"]*view=form[^"]*|[^"]*\/form\?[^"]*)"/)[1].replaceAll('&amp;', '&'), base).href, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.tinymce?.get().length > 0);
+  check('control: the editor is not there yet', await page.evaluate(() => !window.tinymce.get()[0].initialized));
+  await page.locator('[data-jcck-path="title"]').getByRole('textbox').fill('Slow, but saved');
+  await page.locator('.jcck-form').getByRole('button', { name: 'Save', exact: true }).click();
+  const isSaved = await page.locator('.jcck-record').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  come();
+  check('a form can be saved before the editor is there, and keeps its text', isSaved && /Slow, but saved[^]*Written before/.test(await page.locator('.jcck-record').innerText()), isSaved ? await page.locator('.jcck-record').innerText() : 'it was not saved');
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -1380,7 +1402,7 @@ async function dark(page, eventsId) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples, builder, answers, filters };
+  const parts = { categories, media, tags, forms, examples, builder, answers, editor, filters };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   if (only.length) {
