@@ -156,11 +156,12 @@ const status = document.createElement('p');
 status.className = 'jcck-unseen';
 status.setAttribute('role', 'status');
 
-/** Is that the list on this page, only with other choices? */
+/** Is that the list on this page, only with other choices? People may have come here by another address of it. */
 function isHere(url: URL): boolean {
-  const here = new URL(location.href);
-  return results() !== null && url.origin === here.origin && url.pathname === here.pathname
-    && [...url.searchParams].every(([name, value]) => NAMES.test(name) || here.searchParams.get(name) === value);
+  const list = results()?.dataset.jcckResults;
+
+  return list !== undefined && [new URL(list, location.href), new URL(location.href)].some((here) => url.origin === here.origin && url.pathname === here.pathname
+    && [...url.searchParams].every(([name, value]) => NAMES.test(name) || here.searchParams.get(name) === value));
 }
 
 const countsAtOnce = ({ dataset }: HTMLFormElement): boolean => dataset.jcckFilters === 'live' || (dataset.jcckFilters === 'computer' && !phone.matches);

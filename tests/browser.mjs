@@ -273,9 +273,8 @@ async function visit(eventsId) {
   await phone.goto(list);
   check('on a phone the filters are folded', await phone.getByLabel('Place').isHidden() && await phone.getByRole('searchbox').isVisible());
   await look(phone, 'phone', '.com-joomcck');
-  const button = phone.getByRole('button', { name: 'Filters' });
-  await button.click();
-  check('and open with the button', await phone.getByLabel('Place').isVisible() && await button.getAttribute('aria-expanded') === 'true');
+  await phone.getByRole('button', { name: 'Filters' }).click();
+  check('and open with the button', await phone.getByRole('dialog', { name: 'Filters' }).getByLabel('Place').isVisible());
   await look(phone, 'phone-filters', '.com-joomcck');
 
   await page.goto(`${base}/index.php?option=com_joomcck&view=manage`);
@@ -546,6 +545,7 @@ async function forms() {
     await field('fields.price').locator('input').fill('9.50');
     await field('fields.contact').locator('input').fill('nobody');
     await field('fields.mood').getByText('Good').click();
+    await page.locator('#jcck-fields-contact-error').waitFor().catch(() => {});
     check('a click counts while a message appears', await field('fields.mood').getByLabel('Good').isChecked() && await page.locator('#jcck-fields-contact-error').isVisible());
     await field('fields.contact').locator('input').fill('me@example.com');
 
@@ -636,7 +636,7 @@ async function forms() {
 }
 
 /** Runs in the page: which edges and texts of the form have too little contrast with what is around them. */
-function contrasts() {
+function contrasts(inside = '.jcck-form-box') {
   const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   const root = document.querySelector('.com-joomcck');
   const mix = (...colors) => {
@@ -650,9 +650,9 @@ function contrasts() {
   const probe = root.appendChild(document.createElement('i'));
   const value = (name) => { probe.style.color = `var(--jcck-${name})`; return getComputedStyle(probe).color; };
   const under = [];
-  for (let element = document.querySelector('.jcck-form-box'); element; element = element.parentElement) under.unshift(getComputedStyle(element).backgroundColor);
+  for (let element = document.querySelector(inside); element; element = element.parentElement) under.unshift(getComputedStyle(element).backgroundColor);
   const surface = mix(...under);
-  const control = document.querySelector('.jcck-form-box input.jcck-control');
+  const control = document.querySelector(`${inside} input.jcck-control`);
   const box = getComputedStyle(control);
   const found = [
     ['border of a field', ratio(mix(...under, box.borderBottomColor), surface), 3], ['focus', ratio(mix(...under, value('focus')), surface), 3],
@@ -1213,9 +1213,9 @@ async function filters() {
   check('nothing about filling in or locking', await page.getByText('Filled in with').count() === 0 && await page.getByText('Locked').count() === 0);
   await page.locator('.jcck-part-name[aria-expanded="true"]').click();
   await page.getByText('One filter for several fields').click();
-  await page.getByLabel('Region', { exact: true }).check();
-  check('only fields that fit can share one', await page.getByLabel('City', { exact: true }).isDisabled() && await page.getByLabel('Second region').isEnabled());
-  await page.getByLabel('Second region').check();
+  await page.getByRole('checkbox', { name: 'Region', exact: true }).check();
+  check('only fields that fit can share one', await page.getByRole('checkbox', { name: 'City' }).isDisabled() && await page.getByRole('checkbox', { name: 'Second region' }).isEnabled());
+  await page.getByRole('checkbox', { name: 'Second region' }).check();
   await look(page, 'filters-combine', APP);
   await page.getByRole('button', { name: 'Add this filter' }).click();
   await drawn('fields.region,second_region').waitFor();
@@ -1238,7 +1238,7 @@ async function filters() {
   await page.getByText('Where it is, who gets it, and how it works').click();
   await page.getByLabel('When a choice counts').selectOption({ label: 'At once' });
   await page.getByLabel('Place', { exact: true }).selectOption({ label: 'Left of the list' });
-  await page.waitForTimeout(700);
+  await preview.locator('.jcck-preview-narrow').waitFor();
   check('beside the list there is less room', await preview.locator('.jcck-page').evaluate((element) => element.offsetWidth) <= 320);
   await look(page, 'filters-where', APP);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -1276,10 +1276,10 @@ async function filters() {
   check('nothing to press', await front.getByRole('button', { name: 'Show results' }).isHidden() && await front.getByLabel('Price: From').isHidden());
   await look(front, 'filters-side', '.com-joomcck');
   const [before, form] = [loads, front.locator('form[data-jcck-filters]')];
-  await form.getByText('North', { exact: true }).click();
-  check('a choice counts at once', await until('Cabin,Villa') && loads === before && front.url().includes('filter[region]=n'), `${await titles()} ${front.url()}`);
+  await form.getByRole('checkbox', { name: 'North' }).click();
+  check('a choice counts at once', await until('Cabin,Villa') && loads === before && decodeURIComponent(front.url()).includes('filter[region]=n'), `${await titles()} ${front.url()}`);
   check('screen readers hear how many there are', await front.locator('.com-joomcck p[role="status"]').innerText() === '2 results', await front.locator('.com-joomcck p[role="status"]').innerText());
-  await form.getByText('South', { exact: true }).click();
+  await form.getByRole('checkbox', { name: 'South' }).click();
   check('and another one with it', await until('Cabin,Studio,Tower') && await front.locator('.jcck-chosen li').count() === 2, await titles());
   await front.goBack();
   check('Back goes one choice back', await until('Cabin,Villa') && await form.getByRole('checkbox', { name: 'North' }).isChecked() && !(await form.getByRole('checkbox', { name: 'South' }).isChecked()) && loads === before, await titles());
@@ -1290,7 +1290,7 @@ async function filters() {
   await front.locator('.jcck-chosen').getByRole('link', { name: 'Remove Region: South' }).click();
   check('what is chosen can be taken back, and starts at the first page', await until('Cabin,Villa') && !front.url().includes('start=') && !(await form.getByRole('checkbox', { name: 'South' }).isChecked()), front.url());
   check('the focus is not lost', await front.evaluate(() => document.activeElement?.matches('[data-jcck-results]')));
-  await form.getByText('Coast', { exact: true }).click();
+  await form.getByRole('radio', { name: 'Coast' }).click();
   await until('');
   await front.getByLabel('Price: From').waitFor();
   check('a filter comes with a choice', await until('Villa'), await titles());
@@ -1323,12 +1323,12 @@ async function filters() {
   await front.setViewportSize({ width: 390, height: 780 });
   await front.goto(url);
   await front.locator('.jcck-filters-open').waitFor();
-  check('on a phone the list comes first', await front.locator('.jcck-card').first().evaluate((card) => card.getBoundingClientRect().top < innerHeight) && await form.getByText('North', { exact: true }).isHidden());
+  check('on a phone the list comes first', await front.locator('.jcck-card').first().evaluate((card) => card.getBoundingClientRect().top < innerHeight) && await form.getByRole('checkbox', { name: 'North' }).isHidden());
   await look(front, 'phone-filters', '.com-joomcck');
   await front.getByRole('button', { name: 'Filters', exact: true }).click();
   const sheet = front.getByRole('dialog', { name: 'Filters' });
   await sheet.waitFor();
-  await sheet.getByText('North', { exact: true }).click();
+  await sheet.getByRole('checkbox', { name: 'North' }).click();
   check('behind the filters the list follows', await until('Cabin,Villa') && await sheet.isVisible(), await titles());
   await look(front, 'phone-filters-open', '.com-joomcck');
   await sheet.getByRole('button', { name: 'Show results' }).click();
@@ -1343,10 +1343,12 @@ async function filters() {
   // ---- With a button, in the dark, and without scripts
   await set({ apply: 'button', place: 'above' });
   const night = await open({ width: 1300, height: 950 }, 'dark');
+  await sql(site, `UPDATE jc7_joomcck_apps SET params = JSON_SET(params, '$.color_mode', 'dark') WHERE id = ${appId}`);
   await night.goto(url);
-  await night.evaluate(() => { document.documentElement.dataset.colorScheme = 'dark'; document.documentElement.dataset.bsTheme = 'dark'; });
   await look(night, 'dark-filters', '.com-joomcck');
-  await night.getByText('North', { exact: true }).click();
+  const weak = await night.evaluate(contrasts, '.jcck-filters');
+  check('filters in the dark: edges and texts stand out', weak.length === 0, weak.join(', '));
+  await night.getByRole('checkbox', { name: 'North' }).click();
   await night.waitForTimeout(700);
   check('with a button nothing happens before it', !night.url().includes('filter'));
   await Promise.all([night.waitForURL(/filter/), night.getByRole('button', { name: 'Show results' }).click()]);
@@ -1354,8 +1356,8 @@ async function filters() {
   const context = await browser.newContext({ viewport: { width: 390, height: 780 }, javaScriptEnabled: false });
   const plain = await context.newPage();
   await plain.goto(url);
-  check('without scripts every filter is there', await plain.getByText('North', { exact: true }).isVisible() && await plain.locator('.jcck-filters-open').isHidden());
-  await plain.getByText('North', { exact: true }).click();
+  check('without scripts every filter is there', await plain.getByRole('checkbox', { name: 'North' }).isVisible() && await plain.locator('.jcck-filters-open').isHidden());
+  await plain.getByRole('checkbox', { name: 'North' }).click();
   await plain.getByRole('button', { name: 'Show results' }).click();
   await plain.waitForLoadState();
   check('and works', await plain.locator('.jcck-card').count() === 2, plain.url());

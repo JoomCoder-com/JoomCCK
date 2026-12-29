@@ -31,7 +31,7 @@ $sides = array_filter(['start' => $ui->filterForms('start', $chosen), 'end' => $
                 <?php endforeach; ?>
             </div>
         <?php endforeach; ?>
-        <div class="jcck-main" data-jcck-results>
+        <div class="jcck-main" data-jcck-results="<?php echo $this->escape($ui->listUrl()); ?>">
             <?php echo $ui->render('filters.chosen', $displayData); ?>
             <?php if ($listed) : ?>
                 <?php echo $ui->render('list.results', $displayData); ?>

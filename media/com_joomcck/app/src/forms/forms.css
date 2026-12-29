@@ -101,7 +101,7 @@
 .com-joomcck .jcck-input-locked :is(.jcck-control, .jcck-choice) { opacity: 1; cursor: default; }
 .com-joomcck .jcck-input-locked .jcck-control { border-style: dashed; color: var(--jcck-field-text); -webkit-text-fill-color: currentColor; }
 .com-joomcck .jcck-choices-buttons { @apply jcck:flex jcck:flex-wrap jcck:gap-2; }
-.com-joomcck .jcck-choices-buttons .jcck-choice { @apply jcck:relative jcck:justify-center jcck:border jcck:border-solid jcck:px-4; min-block-size: var(--jcck-field-height); background: var(--jcck-field); border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); }
+.com-joomcck .jcck-choices-buttons .jcck-choice { @apply jcck:relative jcck:justify-center jcck:border jcck:border-solid jcck:px-4; color: var(--jcck-field-text); min-block-size: var(--jcck-field-height); background: var(--jcck-field); border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); }
 .com-joomcck .jcck-choices-buttons input { @apply jcck:absolute jcck:inset-0 jcck:size-full jcck:cursor-pointer; opacity: 0; }
 .com-joomcck .jcck-choices-buttons .jcck-choice:hover { border-color: currentColor; }
 .com-joomcck .jcck-choices-buttons .jcck-choice:has(:checked) { color: var(--jcck-accent-text); background: var(--jcck-accent); border-color: var(--jcck-accent); }

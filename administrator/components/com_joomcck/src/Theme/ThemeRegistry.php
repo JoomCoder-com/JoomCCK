@@ -91,7 +91,7 @@ final class ThemeRegistry
             $css .= '--jcck-' . $name . ':' . ($light === $dark ? $light : 'light-dark(' . $light . ',' . $dark . ')') . ';';
         }
 
-        // When the colours do not come from the template, the page needs its own background to be readable.
+        // When the colours do not come from the template, the page needs its own background and link colour to be readable.
         $css .= match ($mode) {
             'template' => '',
             'device'   => 'color-scheme:light dark;',
@@ -100,7 +100,10 @@ final class ThemeRegistry
 
         return '.com-joomcck{' . $css . '}'
             . ($mode === 'template' ? '[data-bs-theme="dark"] .com-joomcck,[data-color-scheme="dark"] .com-joomcck{color-scheme:dark}'
-                : '.com-joomcck.jcck-page{color:var(--jcck-text);background:var(--jcck-page);padding:var(--jcck-gap);border-radius:var(--jcck-radius)}');
+                : '.com-joomcck.jcck-page{color:var(--jcck-text);background:var(--jcck-page);padding:var(--jcck-gap);border-radius:var(--jcck-radius)}'
+                . '.com-joomcck.jcck-page a:where(:not([class]),.jcck-chosen-clear){color:var(--jcck-accent)}'
+                . '.com-joomcck.jcck-page .page-link{color:var(--jcck-accent);background:var(--jcck-surface);border-color:var(--jcck-border)}'
+                . '.com-joomcck.jcck-page .active>.page-link{color:var(--jcck-accent-text);background:var(--jcck-accent)}');
     }
 
     /** The address of a file of this website. */

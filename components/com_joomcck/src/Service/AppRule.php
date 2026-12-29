@@ -23,7 +23,14 @@ final class AppRule implements RulesInterface
     /** Without a menu item for its App, Joomla takes the one that is open. That would be the address of something else. */
     public function preprocess(&$query): void
     {
-        $item = $this->router->menu->getItem($query['Itemid'] ?? 0);
+        // The page links of Joomla say "Itemid=0" when there is no menu item.
+        if (empty($query['Itemid'])) {
+            unset($query['Itemid']);
+
+            return;
+        }
+
+        $item = $this->router->menu->getItem($query['Itemid']);
 
         if (
             $item?->component === 'com_joomcck'
