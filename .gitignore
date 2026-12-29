@@ -10,6 +10,10 @@
 !/docs/
 !/tests/
 
+!/.claude/
+/.claude/*
+!/.claude/commands/
+
 !/administrator/
 /administrator/*
 !/administrator/components/
