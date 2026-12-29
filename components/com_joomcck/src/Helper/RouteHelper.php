@@ -69,12 +69,16 @@ final class RouteHelper
         return Route::_('index.php?option=com_joomcck&task=file.' . $task . '&' . http_build_query($what) . '&format=raw', $xhtml);
     }
 
-    /** @param int $categoryId The category a new record is started from */
-    public static function form(AppDefinition $app, int $typeId, int $recordId = 0, bool $xhtml = false, int $categoryId = 0): string
+    /**
+     * @param int    $categoryId The category a new record is started from
+     * @param string $form       The alias of a form that is only used through a link
+     */
+    public static function form(AppDefinition $app, int $typeId, int $recordId = 0, bool $xhtml = false, int $categoryId = 0, string $form = ''): string
     {
         return Route::_(
             'index.php?option=com_joomcck&view=form&app_id=' . $app->id . '&type_id=' . $typeId
-            . ($recordId ? '&id=' . $recordId : '') . ($categoryId && !$recordId ? '&category_id=' . $categoryId : ''),
+            . ($recordId ? '&id=' . $recordId : '') . ($categoryId && !$recordId ? '&category_id=' . $categoryId : '')
+            . ($form !== '' ? '&form=' . rawurlencode($form) : ''),
             $xhtml
         );
     }

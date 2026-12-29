@@ -23,6 +23,7 @@ use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
@@ -97,6 +98,11 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function saver(): RecordSaver
     {
         return $this->services->get(RecordSaver::class);
+    }
+
+    public function afterSaving(): AfterSaving
+    {
+        return $this->services->get(AfterSaving::class);
     }
 
     public function files(): FileStore

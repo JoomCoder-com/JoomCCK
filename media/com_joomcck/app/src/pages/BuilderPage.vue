@@ -419,8 +419,8 @@ async function takeAway(): Promise<void> {
   </p>
 
   <template v-if="data">
-    <details v-if="!data.isMain || !isForm" ref="details" class="jcck-panel jcck-form-who">
-      <summary>{{ t(words.who) }}</summary>
+    <details ref="details" class="jcck-panel jcck-form-who">
+      <summary>{{ t(isForm && data.isMain ? 'FORM_AFTER' : words.who) }}</summary>
       <form ref="settingsForm" class="jcck-form jcck:pt-4" novalidate @submit.prevent="save" @input="isSaved = false" @change="isSaved = false"><SettingsBlocks v-if="settings" :form="settings" /></form>
     </details>
 

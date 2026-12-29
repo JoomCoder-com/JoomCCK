@@ -268,10 +268,11 @@ abstract class ArrangementActions extends Actions
         ];
     }
 
-    /** Only where the parts are. */
-    protected function rewrite(Arrangement $one, array $layout): void
+    /** Only where the parts are, and some of the settings. */
+    protected function rewrite(Arrangement $one, array $layout, array $params = []): void
     {
-        $row = (object) ['id' => $one->id, 'layout' => json_encode($layout, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)];
+        $row = (object) (['id' => $one->id, 'layout' => json_encode($layout, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]
+            + ($params === [] ? [] : ['params' => json_encode($params + $one->params->toArray(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]));
         $this->db->updateObject('#__joomcck_arrangements', $row, 'id');
     }
 

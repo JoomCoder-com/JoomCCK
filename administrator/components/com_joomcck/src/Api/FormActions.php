@@ -9,11 +9,13 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Form\Filling;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormLayout;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
 use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
+use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Settings\FormSettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
@@ -68,7 +70,11 @@ final class FormActions extends ArrangementActions
     {
         foreach ($this->structure()->formsOf($typeId) as $form) {
             if ($form->id > 0) {
-                $this->rewrite($form, FormLayout::renamed(self::stored($form), $from, $to));
+                $texts = array_map(
+                    static fn (mixed $text) => Filling::renamed((string) $text, $from, $to),
+                    array_intersect_key($form->params->toArray(), array_flip(AfterSaving::TEXTS))
+                );
+                $this->rewrite($form, FormLayout::renamed(self::stored($form), $from, $to), $texts);
             }
         }
 
@@ -141,10 +147,10 @@ final class FormActions extends ArrangementActions
         return ['uses' => (string) $one->params->get('uses', ''), 'byLink' => (int) $one->params->get('by_link', 0) === 1];
     }
 
-    /** The numbers of Apps mean nothing on another site. */
+    /** The numbers of Apps mean nothing on another site, and its people are others. */
     protected function ownParams(array $params): array
     {
-        return ['apps' => []] + $params;
+        return ['apps' => [], 'mail_to' => []] + $params;
     }
 
     /** @return AppDefinition[] */

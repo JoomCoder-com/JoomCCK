@@ -47,7 +47,8 @@ function own(address: string, core: Component | undefined): Component {
 
   const component = defineAsyncComponent(async () => {
     try {
-      const found = (await import(/* @vite-ignore */ address) as { default?: Component }).default;
+      // It is an address of the website, also while our own scripts come from the dev server.
+      const found = (await import(/* @vite-ignore */ new URL(address, location.href).href) as { default?: Component }).default;
       if (!found) throw new Error('it has no "export default"');
       return typeof found === 'object' && 'template' in found && !('render' in found) ? await (await import('./compile')).withRender(found) : found;
     } catch (reason) {

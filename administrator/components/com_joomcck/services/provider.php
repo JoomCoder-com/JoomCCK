@@ -25,6 +25,7 @@ use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
@@ -48,6 +49,7 @@ use Joomla\CMS\Extension\ComponentInterface;
 use Joomla\CMS\Extension\Service\Provider\ComponentDispatcherFactory;
 use Joomla\CMS\Extension\Service\Provider\MVCFactory;
 use Joomla\CMS\Extension\Service\Provider\RouterFactory;
+use Joomla\CMS\Mail\MailerFactoryInterface;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
@@ -181,6 +183,15 @@ return new class () implements ServiceProviderInterface {
                 $c->get(TagStore::class),
                 $c->get(RecordFiles::class),
                 $c->get(Policy::class)
+            )
+        );
+        $container->share(
+            AfterSaving::class,
+            static fn (Container $c) => new AfterSaving(
+                $c->get(StructureRepository::class),
+                $c->get(FieldRegistry::class),
+                $c->get(Policy::class),
+                $c->get(MailerFactoryInterface::class)
             )
         );
         $container->share(

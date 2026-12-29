@@ -80,7 +80,8 @@ whatever the browser sent, and it refuses a choice that was not offered. Three t
 
 ## Several forms for one content type
 
-"New form" on the page of a content type makes another one, empty or as a copy. In "Name, and who gets it" you choose:
+"New form" on the page of a content type makes another one, empty or as a copy. In "Name, who gets it, and what happens after
+saving" you choose:
 
 | Used | |
 |---|---|
@@ -92,6 +93,20 @@ of the content type and of the field, in every form. A question that is required
 saving it; the builder says so.
 
 When you export an App, its forms go along.
+
+### After saving
+
+Every form, also the main one, says what happens when somebody saved it:
+
+| Setting | |
+|---|---|
+| People go to | The page of the record, the list of the App, the empty form again, the page they came from, or another address |
+| Message | Your own text on the next page. When the record waits for approval, people read that too |
+| Send an e-mail | For new records, changed records or both, to up to 10 addresses, and to the person who saved it when they are logged in |
+
+The message, the subject and the text of the mail can hold answers: `{title}`, `{fields.city}`, `{link}`, `{app}` and
+`{user}`. The addresses get every answer you put in. People only get answers they may see. All three can be the name of a
+language text. The addresses are not in the file of an App.
 
 ## Change the look with a theme
 

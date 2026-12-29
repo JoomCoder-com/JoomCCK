@@ -70,12 +70,13 @@ final class FormPage
     /**
      * The form of a record knows more: what each upload is, and which tags there are.
      *
-     * @param string $wanted The alias of the form a link asked for, or ''
+     * @param string                    $wanted The alias of the form a link asked for, or ''
+     * @param array<string, int|string> $after  What only counts when it was saved, such as where people came from
      */
-    public static function ofRecord(JoomcckComponent $component, User $user, AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, string $cancel, string $wanted = ''): self
+    public static function ofRecord(JoomcckComponent $component, User $user, AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, string $cancel, string $wanted = '', array $after = []): self
     {
         $send = ['app_id' => $app->id, 'type_id' => $type->id, 'id' => $record->id ?? 0] + array_filter(['form' => $wanted]);
-        $page = new self($component, $user, $app, $form, 'record.save', $send, $cancel);
+        $page = new self($component, $user, $app, $form, 'record.save', $send + array_filter($after), $cancel);
 
         foreach ($component->recordForms()->editableFields($type, $user, $record === null) as $field) {
             $path  = 'fields.' . $field->name;

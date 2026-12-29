@@ -11,13 +11,14 @@ namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
 
-/** Who gets a form of a content type, and what it is called. */
+/** Who gets a form of a content type, what it is called, and what happens when it was saved. */
 final class FormSettings
 {
     public function __construct(private readonly StructureRepository $structure, private readonly Choices $choices)
@@ -26,9 +27,9 @@ final class FormSettings
 
     public function form(Arrangement $form): Form
     {
-        // Everybody else gets the main form, so there is nothing to choose.
+        // Everybody else gets the main form, so nobody has to say who.
         if ($form->isMain()) {
-            return new Form();
+            return new Form(...Block::under('params', $this->afterSaving($form->subjectId)));
         }
 
         return new Form(
@@ -53,8 +54,46 @@ final class FormSettings
                     Input::choice('groups')->multiple()->look('search')->label(Text::_('COM_JOOMCCK_FORM_GROUPS'))->help(Text::_('COM_JOOMCCK_FORM_GROUPS_DESC'))->options($this->choices->groups()),
                     Input::choice('apps')->multiple()->look('search')->label(Text::_('COM_JOOMCCK_FORM_APPS'))->help(Text::_('COM_JOOMCCK_FORM_APPS_DESC'))->options($this->apps($form->subjectId)),
                 ])
-            )
+            ),
+            ...Block::under('params', $this->afterSaving($form->subjectId))
         );
+    }
+
+    /** @return Block[] */
+    private function afterSaving(int $typeId): array
+    {
+        $words = [...AfterSaving::WORDS, ...array_map(static fn (object $field) => 'fields.' . $field->name, $this->structure->fieldsOf($typeId))];
+        $help  = Text::sprintf('COM_JOOMCCK_FORM_WORDS_DESC', implode(' ', array_map(static fn (string $word) => '{' . $word . '}', $words)));
+
+        return [
+            Block::box(
+                Text::_('COM_JOOMCCK_FORM_AFTER'),
+                Input::menu('after')->label(Text::_('COM_JOOMCCK_FORM_AFTER_GO'))->options([
+                    ''      => Text::_('COM_JOOMCCK_FORM_AFTER_RECORD'),
+                    'list'  => Text::_('COM_JOOMCCK_FORM_AFTER_LIST'),
+                    'again' => Text::_('COM_JOOMCCK_FORM_AFTER_AGAIN'),
+                    'back'  => Text::_('COM_JOOMCCK_FORM_AFTER_BACK'),
+                    'url'   => Text::_('COM_JOOMCCK_FORM_AFTER_URL'),
+                ])->default(''),
+                Input::text('after_url')->label(Text::_('COM_JOOMCCK_FORM_AFTER_ADDRESS'))->help(Text::_('COM_JOOMCCK_FORM_AFTER_ADDRESS_DESC'))
+                    ->max(2000)->rule('address')->required()->showWhen('after', 'url'),
+                Input::textarea('after_text', 3)->label(Text::_('COM_JOOMCCK_FORM_AFTER_TEXT'))->help(Text::_('COM_JOOMCCK_FORM_AFTER_TEXT_DESC') . ' ' . $help)->max(2000)
+            ),
+            Block::box(
+                Text::_('COM_JOOMCCK_FORM_MAIL'),
+                Input::menu('mail_when')->label(Text::_('COM_JOOMCCK_FORM_MAIL_WHEN'))->options([
+                    ''     => Text::_('COM_JOOMCCK_FORM_MAIL_NEVER'),
+                    'new'  => Text::_('COM_JOOMCCK_FORM_MAIL_NEW'),
+                    'edit' => Text::_('COM_JOOMCCK_FORM_MAIL_EDIT'),
+                    'both' => Text::_('COM_JOOMCCK_FORM_MAIL_BOTH'),
+                ])->default(''),
+                Input::rows('mail_to', Input::email('address')->label(Text::_('COM_JOOMCCK_FORM_MAIL_ADDRESS'))->required()->max(255))
+                    ->label(Text::_('COM_JOOMCCK_FORM_MAIL_TO'))->max(10)->showWhen('mail_when'),
+                Input::toggle('mail_author')->label(Text::_('COM_JOOMCCK_FORM_MAIL_AUTHOR'))->help(Text::_('COM_JOOMCCK_FORM_MAIL_AUTHOR_DESC'))->showWhen('mail_when'),
+                Input::text('mail_subject')->label(Text::_('COM_JOOMCCK_FORM_MAIL_SUBJECT'))->placeholder(Text::_('COM_JOOMCCK_MAIL_NEW'))->max(255)->showWhen('mail_when'),
+                Input::textarea('mail_text', 6)->label(Text::_('COM_JOOMCCK_FORM_MAIL_TEXT'))->placeholder(Text::_('COM_JOOMCCK_MAIL_TEXT'))->help($help)->max(10000)->showWhen('mail_when')
+            ),
+        ];
     }
 
     /** @return array<int, string> The Apps with this content type */

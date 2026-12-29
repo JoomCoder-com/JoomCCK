@@ -54,6 +54,12 @@ final class Filling implements \JsonSerializable
         return array_values(array_unique($found[1]));
     }
 
+    /** @param callable(string): string $answer By the path of the question */
+    public static function replaced(string $text, callable $answer): string
+    {
+        return preg_replace_callback(self::REFERENCE, static fn (array $found) => $answer($found[1]), $text) ?? $text;
+    }
+
     public static function renamed(string $text, string $from, string $to): string
     {
         return str_replace('{' . $from . '}', '{' . $to . '}', $text);

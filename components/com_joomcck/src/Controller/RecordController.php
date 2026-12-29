@@ -11,12 +11,17 @@ namespace JoomCoder\Component\Joomcck\Site\Controller;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Record\InvalidRecord;
+use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
+use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use JoomCoder\Component\Joomcck\Site\Helper\RouteHelper;
 use JoomCoder\Component\Joomcck\Site\Model\FormModel;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
+use Joomla\CMS\Uri\Uri;
 
 \defined('_JEXEC') or die;
 
@@ -41,6 +46,7 @@ class RecordController extends BaseController
             [$app, $type, $record] = $model->getSubject();
 
             $component = $this->app->bootComponent('com_joomcck');
+            $form      = $model->getDefinition();
             $input     = (array) json_decode($post->get('data', '', 'raw'), true, 16);
             $id        = $component->saver()->save($app, $type, $record, ['captcha' => $post->get('captcha', '', 'raw')] + $input, $this->app->getIdentity(), $model->getWanted());
         } catch (InvalidRecord $error) {
@@ -53,12 +59,39 @@ class RecordController extends BaseController
             $this->answer($error->getCode() === 404 ? 404 : 500, ['errors' => ['' => [Text::_($error->getCode() === 404 ? 'COM_JOOMCCK_ERROR_NOT_FOUND' : 'COM_JOOMCCK_ERROR_SERVER')]]]);
         }
 
-        $saved = $component->finder()->find($id, $this->app->getIdentity());
+        $user   = $this->app->getIdentity();
+        $saved  = $component->finder()->find($id, $user);
+        $stored = $component->finder()->stored($id);
+        $link   = Uri::getInstance()->toString(['scheme', 'host', 'port']) . RouteHelper::record($stored, $app);
+        $own    = $component->afterSaving()->message($form, $app, $stored, $user, $link);
+        $isSeen = $saved?->state === 1;
 
-        // Joomla shows the message on the next page.
-        $this->app->enqueueMessage(Text::_($saved?->state === 1 ? 'COM_JOOMCCK_SAVED' : 'COM_JOOMCCK_SAVED_REVIEW'));
+        // Joomla shows the messages on the next page.
+        $this->app->enqueueMessage($own ?: Text::_($isSeen ? 'COM_JOOMCCK_SAVED' : 'COM_JOOMCCK_SAVED_REVIEW'));
+
+        if ($own !== '' && !$isSeen) {
+            $this->app->enqueueMessage(Text::_('COM_JOOMCCK_SAVED_WAITS'));
+        }
+
+        $component->afterSaving()->mail($form, $app, $stored, $record === null, $user, $link);
         $this->app->getSession()->set('application.queue', $this->app->getMessageQueue());
-        $this->answer(200, ['data' => ['id' => $id, 'url' => $saved ? RouteHelper::record($saved, $app) : RouteHelper::records($app)]]);
+        $this->answer(200, ['data' => ['id' => $id, 'url' => $this->next($form, $app, $type, $record === null) ?: ($saved ? RouteHelper::record($saved, $app) : RouteHelper::records($app))]]);
+    }
+
+    /** Where the form sends people who saved it, or '' for the page of the record. */
+    private function next(Arrangement $form, AppDefinition $app, TypeDefinition $type, bool $isNew): string
+    {
+        $post = $this->input->post;
+        $from = base64_decode($post->get('return', '', 'base64'), true);
+
+        return match ((string) $form->params->get('after', '')) {
+            'list'  => RouteHelper::records($app),
+            'again' => $isNew ? RouteHelper::form($app, $type->id, categoryId: $post->getInt('category_id', 0), form: $this->input->getCmd('form', '')) : '',
+            // It comes from the browser: only pages of this website count.
+            'back'  => $from && Uri::isInternal($from) ? $from : '',
+            'url'   => Route::_((string) $form->params->get('after_url', ''), false),
+            default => '',
+        };
     }
 
     /** Adds tags on the page of a record, or takes one away. */

@@ -725,7 +725,7 @@ Tab "Submission". 20 settings.
 | 161 | `public_edit` | Allow public users to edit their submissions | Keep | Free | planned | Guests can change their record with a private link. |
 | 162 | `autopublish` | Auto approve new articles | Keep | Free | done | New records are published at once. |
 | 163 | `edit_autopublish` | Auto aprove edited articles | Keep | Free | done | Changed records stay published, or wait for approval. |
-| 164 | `redirect`, `redirect_url` | Save & Close button redirect rules; Redirect Url | Keep | Free | planned | Where to go after saving. |
+| 164 | `redirect`, `redirect_url` | Save & Close button redirect rules; Redirect Url | Keep | Free | done | Where to go after saving. It is a setting of the form now, with an own message and an e-mail. |
 | 165 | `submit_msg`, `save_msg` | New article success message language key prefix; Edit article success message language key prefix | Merge | Free | planned | **Texts**: the message itself, not a language key. |
 | 166 | `default_expire` | Auto expire in days | Keep | Free | planned | Records expire after X days. |
 | 167 | `public_alert` | Alert public user | Keep | Free | planned | Tell guests that they are not signed in. |

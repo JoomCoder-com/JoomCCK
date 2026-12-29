@@ -140,6 +140,20 @@ final class RecordFinder
         return $row ? $this->hydrate([$row], $this->viewableFields($app, $user), $app, $user)[0] : null;
     }
 
+    /** A record as it is stored. Only for the server: ask who may see it before anything of it is shown. */
+    public function stored(int $id): ?Record
+    {
+        $query = $this->db->createQuery()
+            ->select('*')
+            ->from($this->db->quoteName('#__joomcck_records'))
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->bind(':id', $id, ParameterType::INTEGER);
+        $row = $this->db->setQuery($query)->loadObject();
+        $app = $row ? $this->structure->app((int) $row->app_id) : null;
+
+        return $app ? $this->hydrate([$row], $this->structure->fieldsOf((int) $row->type_id), $app, new User())[0] : null;
+    }
+
     /** @return FieldDefinition[] The fields of all the App's types this person can see. */
     public function viewableFields(AppDefinition $app, User $user): array
     {

@@ -48,12 +48,17 @@ class HtmlView extends BaseHtmlView
         $component  = $cms->bootComponent('com_joomcck');
         $user       = $cms->getIdentity();
         $this->ui   = new Ui($component, $app, $user);
+        $after      = match ($this->getModel()->getDefinition()->params->get('after')) {
+            'back'  => ['return' => base64_encode(self::from())],
+            'again' => ['category_id' => $cms->getInput()->getInt('category_id', 0)],
+            default => [],
+        };
         $this->data = [
             'ui'     => $this->ui,
             'app'    => $app,
             'type'   => $type,
             'record' => $record,
-            'page'   => FormPage::ofRecord($component, $user, $app, $type, $record, $this->getModel()->getForm(), $this->ui->url($record), $this->getModel()->getWanted()),
+            'page'   => FormPage::ofRecord($component, $user, $app, $type, $record, $this->getModel()->getForm(), $this->ui->url($record), $this->getModel()->getWanted(), $after),
         ];
 
         $document = $this->getDocument();
@@ -63,5 +68,15 @@ class HtmlView extends BaseHtmlView
         $document->getWebAssetManager()->useScript('keepalive');
 
         parent::display($tpl);
+    }
+
+    /** The page people came from, when it is one of this website. */
+    private static function from(): string
+    {
+        $from  = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        $login = Uri::getInstance()->toString(['scheme', 'host', 'port']) . Route::_('index.php?option=com_users&view=login', false);
+
+        // After logging in, or after the form was loaded again, that page is no place to go back to.
+        return $from !== '' && Uri::isInternal($from) && !\in_array($from, [$login, Uri::getInstance()->toString()], true) ? $from : '';
     }
 }
