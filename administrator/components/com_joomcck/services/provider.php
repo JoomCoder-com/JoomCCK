@@ -78,7 +78,7 @@ return new class () implements ServiceProviderInterface {
             LayoutRenderer::class,
             static fn (Container $c) => new LayoutRenderer($c->get(FieldRegistry::class), $c->get(PackageRegistry::class))
         );
-        $container->share(ThemeRegistry::class, static fn (Container $c) => new ThemeRegistry($c->get(PackageRegistry::class)));
+        $container->share(ThemeRegistry::class, static fn (Container $c) => new ThemeRegistry($c->get(PackageRegistry::class), $c->get(DatabaseInterface::class)));
         $container->share(
             ScriptOverrides::class,
             static fn (Container $c) => new ScriptOverrides($c->get(LayoutRenderer::class), $c->get(ThemeRegistry::class), $c->get(BlockKinds::class))

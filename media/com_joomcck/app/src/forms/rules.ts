@@ -30,6 +30,7 @@ const TESTS: Record<string, (text: string, option: any, number: number | null) =
   link: isLink,
   // eslint-disable-next-line no-control-regex
   address: (text) => isLink(text) || /^(?![a-z][a-z0-9+.-]*:|[\\/]{2})[^\x00-\x1f<>"]+$/i.test(text),
+  color: (text) => CSS.supports('color', text),
   date: (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && isDate(text),
   moment: (text) => /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d/.test(text) && isDate(text),
 };

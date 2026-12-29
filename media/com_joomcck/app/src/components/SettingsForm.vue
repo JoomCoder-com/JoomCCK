@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The settings of an App, a content type, a field or a category, with the parts of the public forms.
 import { computed, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { isEmpty, wrongIn } from '../forms/rules';
 import { ready, refuse } from '../forms/send';
 import { createForm, type FormState } from '../forms/state';
 import type { FormSchema } from '../forms/types';
@@ -17,6 +18,8 @@ const props = defineProps<{
   heading?: number;
   /** With a list of its parts to jump to. */
   hasList?: boolean;
+  /** Told about every change, for a preview, and whether the server would take the answers. */
+  changed?: (values: Record<string, unknown>, isFine: boolean) => void;
 }>();
 
 const element = useTemplateRef<HTMLFormElement>('element');
@@ -38,6 +41,10 @@ function start(): void {
   saved = now();
 }
 onMounted(start);
+if (props.changed) watch(now, () => {
+  const form = state.value;
+  if (form) props.changed!(form.values, Object.entries(form.inputs).every(([path, input]) => (isEmpty(form.get(path)) ? !form.isRequired(input) : wrongIn(input, form.get(path)) === null)));
+});
 watch(() => props.form, start);
 
 function go(id: string): void {

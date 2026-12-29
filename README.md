@@ -28,7 +28,7 @@ Joomla 6 too.
 - Tags: in the form and on the page of a record, as a filter, and a page to rename and merge them
 - Ratings with stars: one for a record or several lines like "Price" and "Service", with three ways to work out the result
 - Forms with an engine of their own: every input can be replaced, for one field, one App or the whole site, and four
-  themes in light and dark: see [forms and themes](docs/forms.md)
+  themes in light and dark, with an editor for your own: see [forms and themes](docs/forms.md)
 - A builder for forms and for filters: parts to drag, rules between questions, and a preview to try out
 - Filters and search: several sets for one App, on the list, as a search page or in a module, with results that change at
   once: see [filters and search](docs/filters.md)
@@ -37,8 +37,8 @@ Joomla 6 too.
 - App packages with their own layouts and fields, and commands that create them
 - Copying sections, types, fields, categories, tags, records, ratings and files of version 6: see [the upgrade guide](docs/migration.md)
 
-Still to come: an editor for themes, comments, a search index, subscriptions, payments and more. The list with
-a proposal for each feature of version 6 is in [docs/features-6-to-7.md](docs/features-6-to-7.md).
+Still to come: comments, a search index, subscriptions, payments and more. The list with a proposal for each
+feature of version 6 is in [docs/features-6-to-7.md](docs/features-6-to-7.md).
 
 Ideas and mistakes are welcome in the [issues](https://github.com/JoomCoder-com/JoomCCK/issues). Please start the
 title with "7.x". Report security problems by mail instead, see [SECURITY.md](SECURITY.md).

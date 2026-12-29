@@ -99,7 +99,26 @@ A theme is a set of colours and sizes for everything JoomCCK shows. Four are inc
 Underline. Choose one for the website in the options of JoomCCK, or for one App in its settings under "Look". There you
 also choose where light and dark come from: the site template, the device of the visitor, or always one of them.
 
-Your own theme is a folder with one file:
+### In the editor
+
+Open **Themes** in JoomCCK, and press **Make your own** on the theme you like best. Everything you leave empty stays as in
+that theme, also when it changes later. The preview follows while you work. It shows examples of everything, or one of
+your Apps, and as wide as on a phone, a tablet or a computer.
+
+- **Colours for** switches between the light and the dark colours. Many site templates have no dark version: then
+  visitors see the dark ones only in Apps where "Light or dark" is not the site template.
+- A yellow box says which colours some people can't read well, and how much contrast they need.
+- **Download** gives you the theme as a `theme.json`, to add it on another site or to use it as a folder, see below. It
+  has the values of all own themes below it in it.
+- The file of an App has its own theme with it. A site that has another theme with that name keeps both.
+- When you delete a theme, its Apps get the theme of the website, and themes based on it keep their look.
+
+People who may build Apps can use the editor. A theme can only hold colours and sizes, never other CSS: values that load
+a file or end the style are refused.
+
+### As a folder
+
+For a theme with CSS or own parts of forms, or to keep it with your site template, make a folder with one file:
 
 ```
 templates/<template>/html/com_joomcck/themes/olive/theme.json
@@ -124,7 +143,7 @@ templates/<template>/html/com_joomcck/themes/olive/theme.json
 }
 ```
 
-It appears in the list of themes at once. A colour has two values, for light and for dark; one value counts for both.
+It appears in the list of themes at once, also as a start for the editor. A colour has two values, for light and for dark; one value counts for both.
 Write only what is different: the rest comes from the theme in `based_on`, and in the end from Clean.
 
 | Colours | For |
@@ -134,18 +153,20 @@ Write only what is different: the rest comes from the theme in `based_on`, and i
 | `page`, `surface` | The background of the page and of boxes. `page` is used when light and dark do not come from the template |
 | `border` | Lines and the edges of boxes |
 | `field`, `field-text`, `field-border` | What people type in |
-| `danger`, `success` | Mistakes, and good news |
+| `danger` | Mistakes |
+| `success` | Good news, for your own parts and layouts: nothing of ours uses it yet |
 | `focus` | The frame around the element the keyboard is on |
 
 | Sizes | For |
 |---|---|
 | `radius`, `field-radius` | Round corners of boxes, and of inputs and buttons |
-| `gap`, `spacing` | The space between questions, and inside boxes |
+| `spacing`, `gap` | The space between questions, and inside and between boxes |
 | `field-border-width`, `field-padding`, `field-height`, `field-shadow` | The shape of inputs |
 | `field-columns` | `minmax(0, 1fr)` puts the label above the input, `12rem minmax(0, 1fr)` next to it |
 | `label-weight`, `form-width`, `box-shadow` | Labels, the width of a form, the shadow of boxes |
 
-A theme with a name we use, such as `clean`, replaces ours. With `"follow"`, a theme takes colours from the site template
+A theme with a name we use, such as `clean`, replaces ours. A folder also comes before a theme of the editor with the same
+name; the page Themes tells you when that happens. With `"follow"`, a theme takes colours from the site template
 while light and dark come from there: see `media/com_joomcck/themes/clean/theme.json`.
 
 When the variables are not enough, add a `theme.css` next to `theme.json`. In it, every variable is there as

@@ -15,6 +15,7 @@ use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
 use Joomla\Registry\Registry;
@@ -118,7 +119,7 @@ final class BlueprintActions extends Actions
             'types'      => $types,
             'categories' => $this->categories($app),
             'filters'    => (new FilterActions($this->container))->export($app->id),
-        ];
+        ] + array_filter(['theme' => (new ThemeActions($this->container))->exportFor($app)]);
     }
 
     /** The categories below one of them, each with its own, and without what only exists on this site. */
@@ -183,7 +184,7 @@ final class BlueprintActions extends Actions
         $created = $this->transaction(function () use ($blueprint, $types, $package, $user, $apps, $notes): array {
             $this->notes = $notes;
             $typeIds = array_map(fn (array $type) => $this->buildType($type, $user), array_values($types));
-            $app     = $this->knownStyle($this->ownLevels($blueprint['app']), $package);
+            $app     = $this->knownStyle($this->withTheme($this->ownLevels($blueprint['app']), $blueprint['theme'] ?? null, $user), $package);
             $created = $apps->write(['values' => ['types' => $typeIds] + $app + ['state' => 1]], $user, $package);
             $this->buildCategories($created['id'], array_filter((array) ($blueprint['categories'] ?? []), 'is_array'), $types, $typeIds, $user);
 
@@ -244,6 +245,21 @@ final class BlueprintActions extends Actions
 
             return ['children' => $this->knownLevels($children)] + $this->ownLevels(array_diff_key($category, ['image' => 0]));
         }, $categories);
+    }
+
+    /** The theme somebody made in the editor comes with the App. One this site does not have is left out. */
+    private function withTheme(array $app, mixed $sent, User $user): array
+    {
+        $theme = \is_array($app['params'] ?? null) ? ($app['params']['theme'] ?? '') : '';
+
+        if (\is_array($sent) && $theme !== '' && $theme === ($sent['name'] ?? null)) {
+            $app['params']['theme'] = (new ThemeActions($this->container))->importFor($sent, $user);
+        } elseif ($theme !== '' && !(\is_string($theme) && $this->container->get(ThemeRegistry::class)->get($theme))) {
+            $this->notes[] = Text::sprintf('COM_JOOMCCK_IMPORT_UNKNOWN_THEME', \is_string($theme) ? $theme : '?');
+            unset($app['params']['theme']);
+        }
+
+        return $app;
     }
 
     /** A list style of a template or package this site does not have is replaced by the standard one. */

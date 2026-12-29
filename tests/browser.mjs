@@ -43,11 +43,11 @@ async function open(viewport, colorScheme = 'light') {
   return page;
 }
 
-/** Accessibility rules of WCAG 2.1 A and AA, on our part of the page only: the fancy lists and the editor are Joomla's own. A picture, when a folder is given. */
+/** Accessibility rules of WCAG 2.1 A and AA, on our part of the page only: the fancy lists and the editor are Joomla's own, and the samples of own themes have the colours somebody chose. A picture, when a folder is given. */
 async function look(page, name, part) {
   await page.addScriptTag({ path: axe });
   const found = await page.evaluate(async (selector) => {
-    const { violations } = await window.axe.run({ include: [selector], exclude: ['.choices', '.tox'] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] });
+    const { violations } = await window.axe.run({ include: [selector], exclude: ['.choices', '.tox', '[aria-labelledby="jcck-OWN_THEMES"] .jcck-theme-samples'] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] });
     return violations.map((item) => `${item.id}: ${item.nodes.slice(0, 2).map((node) => node.html.slice(0, 120)).join(' | ')}`);
   }, part);
   check(`${name}: accessible`, found.length === 0, found.join('\n         '));
@@ -1386,6 +1386,122 @@ async function editor() {
   check('a form can be saved before the editor is there, and keeps its text', isSaved && /Slow, but saved[^]*Written before/.test(await page.locator('.jcck-record').innerText()), isSaved ? await page.locator('.jcck-record').innerText() : 'it was not saved');
 }
 
+async function themes() {
+  const w = await world(site, results, 'bt');
+  const app = (await w.makeApp(`Themed ${stamp}`)).data;
+  const page = await open({ width: 1500, height: 1000 });
+  await login(page);
+  const named = `Harbour ${stamp}`;
+  const frame = page.frameLocator('.jcck-preview iframe');
+  const css = (selector, property) => frame.locator(selector).first().evaluate((element, name) => getComputedStyle(element)[name], property);
+  /** The preview follows a moment later. */
+  const until = async (selector, property, wanted) => {
+    for (let i = 0; i < 40 && await css(selector, property).catch(() => '') !== wanted; i++) await page.waitForTimeout(100);
+    return await css(selector, property) === wanted;
+  };
+  const color = (label) => page.getByRole('textbox', { name: label, exact: true });
+  const button = '.jcck-button-primary';
+
+  // ---- The list
+  await page.locator(APP).getByRole('link', { name: 'Themes', exact: true }).click();
+  // Ready themes come last, and an own one can have the same title.
+  const card = (title) => page.locator('.jcck-themes > li').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).last();
+  await card('Soft').waitFor();
+  const samples = await card('Clean').locator('.jcck-theme-samples span').evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor));
+  check('a theme shows a light and a dark sample', samples.join(' ') === 'rgb(29, 78, 216) rgb(157, 184, 255)', samples.join(' '));
+  await look(page, 'themes', APP);
+  await card('Compact').getByRole('button', { name: 'Make your own from Compact' }).click();
+  check('making an own one starts with its name', await page.evaluate(() => document.activeElement.id) === 'jcck-new-theme' && await page.getByLabel('Start with').inputValue() === 'compact');
+  await page.keyboard.type(named);
+  await page.keyboard.press('Enter');
+
+  // ---- The editor
+  await page.locator('.jcck-theme-form form').waitFor();
+  await frame.locator('.jcck-error').first().waitFor();
+  check('the examples have the theme, and one answer is wrong', await until('.jcck-control', 'paddingTop', '6px') && (await frame.locator('.jcck-error').first().innerText()).includes('e-mail'), await css('.jcck-control', 'paddingTop'));
+  check('nothing is hard to read in a ready theme', await page.locator('.jcck-theme-weak').count() === 0, (await page.locator('.jcck-theme-weak li').allInnerTexts()).join(' '));
+  await look(page, 'theme', APP);
+  await color('Buttons, links and what is chosen').fill('#ffcc00');
+  check('a colour shows at once', await until(button, 'backgroundColor', 'rgb(255, 204, 0)'));
+  await page.locator('.jcck-theme-weak').waitFor();
+  check('a colour some people can not read is said', (await page.locator('.jcck-theme-weak li').allInnerTexts()).some((text) => text.includes('text on buttons')), (await page.locator('.jcck-theme-weak').innerText()));
+  await look(page, 'theme-weak', APP);
+  await color('Buttons, links and what is chosen').fill('#zz');
+  await color('Buttons, links and what is chosen').blur();
+  await page.getByText('Enter a colour, like').waitFor();
+  check('a wrong one is said, and the preview waits', await css(button, 'backgroundColor') === 'rgb(255, 204, 0)');
+  await page.getByLabel('Pick a colour: Buttons, links and what is chosen').first().evaluate((input) => { input.value = '#00695c'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  check('a colour can be picked', await until(button, 'backgroundColor', 'rgb(0, 105, 92)') && await color('Buttons, links and what is chosen').inputValue() === '#00695c');
+  await page.locator('.jcck-theme-weak').waitFor({ state: 'detached' });
+
+  const corners = page.getByRole('slider', { name: 'Round corners of boxes' });
+  const before = await corners.evaluate((slider) => slider.getBoundingClientRect().width);
+  await corners.focus();
+  await page.keyboard.press('End');
+  check('a slider works with the keyboard, and says its value', await until('.jcck-card', 'borderTopLeftRadius', '32px') && await corners.getAttribute('aria-valuetext') === '2rem');
+  check('and stays as long as it was', await corners.evaluate((slider) => slider.getBoundingClientRect().width) === before);
+  await page.getByRole('button', { name: 'Round corners of boxes: like the theme it is based on' }).click();
+  check('it goes back to the theme below, and the focus stays', await until('.jcck-card', 'borderTopLeftRadius', '4px') && await page.evaluate(() => document.activeElement.getAttribute('aria-label')) === 'Write the size: Round corners of boxes');
+  await page.getByLabel('Write the size: Round corners of boxes').fill('24px');
+  check('a size can be written', await until('.jcck-card', 'borderTopLeftRadius', '24px') && await corners.inputValue() === '1.5');
+  await page.getByRole('radio', { name: 'Dark' }).check();
+  await page.getByText('The site template has no dark version').waitFor();
+  check('dark colours are shown, also when the template has none', await until('.jcck-page', 'backgroundColor', 'rgb(15, 20, 29)') && await page.getByLabel('With the colours of the site template').isDisabled(), await css('.jcck-page', 'backgroundColor'));
+  await color('Buttons, links and what is chosen').fill('#80cbc4');
+  check('and have their own values', await until(button, 'backgroundColor', 'rgb(128, 203, 196)'));
+  await look(page, 'theme-dark', APP);
+  await page.getByRole('radio', { name: 'Light' }).check();
+  check('light is as it was', await until(button, 'backgroundColor', 'rgb(0, 105, 92)') && await page.getByLabel('With the colours of the site template').isChecked());
+  await frame.locator(button).first().click();
+  check('the examples lead nowhere', await frame.locator('.jcck-card').count() === 2 && page.url().includes('#/themes/'));
+  await page.getByLabel('Page in the preview').selectOption({ label: `Themed ${stamp}` });
+  await frame.locator('.jcck-empty').waitFor();
+  check('the preview can be an App', await until('.jcck-empty', 'borderTopLeftRadius', '24px'));
+  await page.getByRole('button', { name: 'Phone' }).click();
+  await save(page);
+  await page.locator('.jcck-savebar').getByText('Saved', { exact: false }).waitFor();
+
+  // ---- Somebody else changed it meanwhile
+  const name = new URL(page.url()).hash.split('/').pop();
+  const theirs = (await w.call('themes.get', { name })).data.form.values;
+  await w.call('themes.save', { name, values: { ...theirs, title: `${named} two` } });
+  await color('Text on buttons').fill('#fff');
+  await save(page);
+  await page.getByRole('button', { name: 'Load it again' }).click();
+  await page.getByRole('heading', { name: `${named} two` }).waitFor();
+  check('a change of somebody else is not lost', await color('Buttons, links and what is chosen').inputValue() === '#00695c' && await color('Text on buttons').inputValue() === '');
+
+  // ---- As a file, for an App, and gone
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]);
+  const text = readFileSync(await file.path(), 'utf8');
+  check('it is a theme.json', file.suggestedFilename() === 'theme.json' && JSON.parse(text).colors.accent.join() === '#00695c,#80cbc4', text);
+  await page.locator(APP).getByRole('link', { name: 'Themes', exact: true }).first().click();
+  await card(`${named} two`).waitFor();
+  await page.getByLabel('Add a theme from a file').setInputFiles({ name: 'theme.json', mimeType: 'application/json', buffer: Buffer.from(text.replace(`${named} two`, `Copy ${stamp}`)) });
+  await card(`Copy ${stamp}`).waitFor();
+  check('and comes in again', (await page.locator('.jcck-saved').innerText()).includes(`Copy ${stamp}`));
+  await page.getByLabel('Add a theme from a file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('no') });
+  await page.getByRole('alert').getByText('can\'t be read').waitFor();
+  await page.getByLabel(`Use ${named} two for an App`).selectOption({ label: `Themed ${stamp}` });
+  await card(`${named} two`).getByText(`Used by: Themed ${stamp}`).waitFor();
+  const front = await open({ width: 1200, height: 900 });
+  await front.goto(`${base}/index.php?option=com_joomcck&view=records&app_id=${app.id}`);
+  check('the App has it on the website', await front.locator('.jcck-empty').evaluate((element) => getComputedStyle(element).borderTopLeftRadius) === '24px');
+  await page.getByRole('link', { name: `${named} two` }).click();
+  await page.getByRole('button', { name: 'Delete this theme' }).click();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await card(`Copy ${stamp}`).waitFor();
+  check('a theme can be deleted', await card(`${named} two`).count() === 0);
+
+  // ---- On a phone, in the dark
+  await page.evaluate(() => { Object.assign(document.documentElement.dataset, { bsTheme: 'dark', colorScheme: 'dark' }); });
+  await look(page, 'dark-themes', APP);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('link', { name: `Copy ${stamp}` }).click();
+  await frame.locator('.jcck-error').first().waitFor();
+  await look(page, 'phone-theme', APP);
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -1402,7 +1518,7 @@ async function dark(page, eventsId) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples, builder, answers, editor, filters };
+  const parts = { categories, media, tags, forms, examples, builder, answers, editor, filters, themes };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   if (only.length) {
@@ -1421,7 +1537,7 @@ try {
 }
 
 // The browser writes down every refused form as well.
-const odd = [...new Set(noise)].filter((line) => !/status of 422 .* @ .*(view=form|\/form)/.test(line));
+const odd = [...new Set(noise)].filter((line) => !/status of 422 .* @ .*(view=form|\/form)|status of 409 .* @ .*#\/themes\//.test(line));
 check('no errors in the console', odd.length === 0, odd.join('\n         '));
 await browser.close();
 const bad = results.filter((result) => !result.ok);

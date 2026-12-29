@@ -15,10 +15,14 @@ use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseInterface;
 
 \defined('_JEXEC') or die;
 
-/** The themes of this website: those of the site templates, of App packages, and ours. The first of a name counts. */
+/**
+ * The themes of this website: those of the site templates, of App packages, ours, and those from the editor. The first
+ * of a name counts.
+ */
 final class ThemeRegistry
 {
     /** All themes are based on this one, so a theme only says what is different. */
@@ -30,8 +34,45 @@ final class ThemeRegistry
     /** @var array<string, Theme|null> */
     private array $themes = [];
 
-    public function __construct(private readonly PackageRegistry $packages)
+    /** @var array<string, object>|null Those from the editor, read when a page needs one */
+    private ?array $own = null;
+
+    public function __construct(private readonly PackageRegistry $packages, private readonly DatabaseInterface $db)
     {
+    }
+
+    /**
+     * Those somebody made in the editor.
+     *
+     * @return array<string, object{id: int, name: string, title: string, based_on: string, params: string, modified: string}>
+     */
+    public function own(): array
+    {
+        if ($this->own === null) {
+            $columns   = ['id', 'name', 'title', 'based_on', 'params', 'modified'];
+            $query     = $this->db->createQuery()->select($this->db->quoteName($columns))->from($this->db->quoteName('#__joomcck_themes'))->order($this->db->quoteName('title'));
+            $this->own = $this->db->setQuery($query)->loadObjectList('name');
+        }
+
+        return $this->own;
+    }
+
+    public function get(string $name): ?Theme
+    {
+        return $this->find($name);
+    }
+
+    /** A theme that is not saved yet. @param array $data The content of a theme.json */
+    public function draft(string $name, array $data): Theme
+    {
+        return Theme::make($name, $data, fn (string $parent) => $this->find($parent) ?? $this->find(self::STANDARD));
+    }
+
+    /** After one was saved or deleted. */
+    public function reset(): void
+    {
+        $this->own    = null;
+        $this->themes = [];
     }
 
     /** @return array<string, string> Name => title */
@@ -44,6 +85,8 @@ final class ThemeRegistry
                 $titles[basename(\dirname($file))] ??= '';
             }
         }
+
+        $titles += array_fill_keys(array_keys($this->own()), '');
 
         foreach (array_keys($titles) as $name) {
             $titles[$name] = $this->find($name)?->title ?? '';
@@ -74,16 +117,31 @@ final class ThemeRegistry
         $theme  = $this->of($app);
         $assets = DevServer::register($document->getWebAssetManager());
 
-        $assets->useStyle('com_joomcck.site')->addInlineStyle(self::css($theme, $this->modeOf($app)), ['name' => 'com_joomcck.theme']);
+        // By "data-jcck-theme" the theme editor finds what to replace.
+        $assets->useStyle('com_joomcck.site')->addInlineStyle(self::css($theme, $this->modeOf($app)), ['name' => 'com_joomcck.theme'], ['data-jcck-theme' => '']);
 
-        foreach (array_reverse($theme->chain()) as $part) {
-            if (is_file($file = \dirname($part->file) . '/theme.css')) {
-                $assets->registerAndUseStyle('com_joomcck.theme.' . $part->name, self::url($file, false), ['version' => (string) filemtime($file)], [], ['com_joomcck.site']);
-            }
+        foreach (self::files($theme) as $name => $file) {
+            // Joomla adds the folder of the website itself, and leaves out what it does not find.
+            $assets->registerAndUseStyle('com_joomcck.theme.' . $name, self::path($file), ['version' => (string) filemtime($file)], ['data-jcck-theme' => ''], ['com_joomcck.site']);
         }
     }
 
-    public static function css(Theme $theme, string $mode): string
+    /** The own CSS of a theme and of those below it, the lowest first. @return array<string, string> Name of the theme => file */
+    public static function files(Theme $theme): array
+    {
+        $files = [];
+
+        foreach (array_reverse($theme->chain()) as $part) {
+            if ($part->folder() !== '' && is_file($file = $part->folder() . '/theme.css')) {
+                $files[$part->name] = $file;
+            }
+        }
+
+        return $files;
+    }
+
+    /** @param string $mode One of MODES. @param string $scheme For a preview: "light" or "dark", whatever the page would show */
+    public static function css(Theme $theme, string $mode, string $scheme = ''): string
     {
         $css = '';
 
@@ -93,7 +151,7 @@ final class ThemeRegistry
 
         // When the colours do not come from the template, the page needs its own background and link colour to be readable.
         $css .= match ($mode) {
-            'template' => '',
+            'template' => $scheme === '' ? '' : 'color-scheme:' . $scheme . ';',
             'device'   => 'color-scheme:light dark;',
             default    => 'color-scheme:' . $mode . ';',
         };
@@ -109,9 +167,13 @@ final class ThemeRegistry
     /** The address of a file of this website. */
     public static function url(string $file, bool $withTime = true): string
     {
-        $path = ltrim(substr(strtr($file, '\\', '/'), \strlen(strtr(JPATH_ROOT, '\\', '/'))), '/');
+        return Uri::root(true) . '/' . implode('/', array_map('rawurlencode', explode('/', self::path($file)))) . ($withTime ? '?' . filemtime($file) : '');
+    }
 
-        return Uri::root(true) . '/' . implode('/', array_map('rawurlencode', explode('/', $path))) . ($withTime ? '?' . filemtime($file) : '');
+    /** Where a file is in the folder of the website. */
+    private static function path(string $file): string
+    {
+        return ltrim(substr(strtr($file, '\\', '/'), \strlen(strtr(JPATH_ROOT, '\\', '/'))), '/');
     }
 
     private function find(string $name): ?Theme
@@ -125,6 +187,10 @@ final class ThemeRegistry
                     $this->themes[$name] = Theme::read($file, fn (string $parent) => $this->find($parent) ?? $this->find(self::STANDARD));
                     break;
                 }
+            }
+
+            if ($this->themes[$name] === null && ($row = $this->own()[$name] ?? null) !== null) {
+                $this->themes[$name] = $this->draft($name, ['name' => $row->title, 'based_on' => $row->based_on] + (array) json_decode((string) $row->params, true));
             }
         }
 

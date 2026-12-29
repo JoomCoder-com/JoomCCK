@@ -158,7 +158,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms and filters work today, with boxes, rows, tabs, steps, rules between questions and a preview, see `forms.md`. |
 | F22 | Calculated fields | New | Paid | planned | |
 | F191 | Several forms for one type | New | Free | done | For new or existing records, an App, a user group, an own link or a menu item. |
-| F192 | Themes for everything JoomCCK shows, light and dark | New | Free | part | Four are included, for the whole site or one App. An own theme is a folder that can be based on another one, see `forms.md`. The editor with a preview is planned. |
+| F192 | Themes for everything JoomCCK shows, light and dark | New | Free | done | Four are included, for the whole site or one App. An own theme is made in the editor, with a preview that says which colours are hard to read, or is a folder. It can be based on another one, be downloaded, and comes along in the file of an App. See `forms.md`. |
 | F219 | Own input for one field, one kind of field, or all of them, as one script | New | Free | done | In the site template, a theme or an App package, without a build tool. See `forms.md`. |
 
 ### Field types

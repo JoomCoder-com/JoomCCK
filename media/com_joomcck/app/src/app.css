@@ -119,5 +119,25 @@
 .jcck-app .jcck-preview-stage { @apply jcck:relative jcck:overflow-hidden; block-size: max(24rem, calc(100vh - 21rem)); }
 .jcck-app .jcck-preview-stage iframe { @apply jcck:mx-auto jcck:block jcck:border-0 jcck:bg-white; transform-origin: 0 0; max-inline-size: none; }
 .jcck-app .jcck-preview-late { @apply jcck:absolute jcck:inset-x-0 jcck:top-0 jcck:m-0 jcck:p-4 jcck:text-sm; background: var(--jcck-surface); }
+.jcck-app .jcck-preview:has(.jcck-theme-weak) .jcck-preview-stage { block-size: max(20rem, calc(100vh - 27rem)); }
+
+/* Themes. The samples have the variables of a theme on them, so only what is in them changes. */
+.jcck-app .jcck-themes { @apply jcck:m-0 jcck:grid jcck:list-none jcck:gap-5 jcck:p-0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.jcck-app .jcck-theme-samples { @apply jcck:grid jcck:overflow-hidden jcck:rounded-md; grid-template-columns: 1fr 1fr; box-shadow: 0 0 0 1px rgb(128 128 128 / 35%); }
+.jcck-app .jcck-theme-samples > div { @apply jcck:p-3; color: var(--jcck-text); background: var(--jcck-page); }
+.jcck-app .jcck-theme-samples > div > div { @apply jcck:grid jcck:justify-items-start jcck:gap-1.5 jcck:border jcck:border-solid jcck:p-3 jcck:text-sm; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); box-shadow: var(--jcck-box-shadow); }
+.jcck-app .jcck-theme-samples small { color: var(--jcck-muted); }
+.jcck-app .jcck-theme-samples i { @apply jcck:block jcck:h-6 jcck:w-full; background: var(--jcck-field); border: solid var(--jcck-field-border); border-width: var(--jcck-field-border-width); border-radius: var(--jcck-field-radius); }
+.jcck-app .jcck-theme-samples span { @apply jcck:px-3 jcck:py-1 jcck:text-xs; color: var(--jcck-accent-text); background: var(--jcck-accent); border-radius: var(--jcck-field-radius); }
+.jcck-app .jcck-theme-use { inline-size: auto; min-block-size: 0; max-inline-size: 11rem; padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+.jcck-app .jcck-theme-form { --jcck-spacing: 0.875rem; }
+.jcck-app .jcck-theme-value { @apply jcck:flex jcck:items-center jcck:gap-2; }
+.jcck-app .jcck-theme-value > :is(.jcck-control:not(.jcck-theme-size), [type="range"]) { flex: 1; min-inline-size: 0; }
+/* Its place stays, so a slider keeps its length while somebody pulls it. */
+.jcck-app .jcck-theme-same { visibility: hidden; }
+.jcck-app .jcck-theme-size { inline-size: 6.5rem; }
+.jcck-app .jcck-swatch { @apply jcck:shrink-0 jcck:cursor-pointer jcck:border jcck:border-solid jcck:p-1; inline-size: 2.75rem; block-size: var(--jcck-field-height); background: var(--jcck-field); border-color: var(--jcck-field-border); border-radius: var(--jcck-field-radius); }
+.jcck-app .jcck-theme-weak { @apply jcck:mb-3 jcck:rounded-md jcck:border jcck:border-solid jcck:border-amber-300 jcck:bg-amber-50 jcck:px-4 jcck:py-2 jcck:text-sm jcck:text-amber-950 jcck:dark:border-amber-800 jcck:dark:bg-amber-950 jcck:dark:text-amber-100; }
+
 .jcck-app .jcck-dialog { @apply jcck:m-auto jcck:max-w-md jcck:rounded-lg jcck:border jcck:border-solid jcck:p-6; border-color: var(--jcck-border); background: var(--jcck-surface); color: var(--jcck-text); }
 .jcck-app .jcck-dialog::backdrop { background: rgb(0 0 0 / 45%); }

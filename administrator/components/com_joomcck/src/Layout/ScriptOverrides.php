@@ -84,7 +84,7 @@ final class ScriptOverrides
         }
 
         foreach (preg_match('~^[a-z0-9_/-]+\.js$~', $inTheme) ? $this->themes->of($app)->chain() : [] as $theme) {
-            if (is_file($file = \dirname($theme->file) . '/' . $inTheme)) {
+            if ($theme->folder() !== '' && is_file($file = $theme->folder() . '/' . $inTheme)) {
                 return ThemeRegistry::url($file);
             }
         }

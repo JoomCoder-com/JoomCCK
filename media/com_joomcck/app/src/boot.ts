@@ -28,6 +28,8 @@ export function start(): void {
       { path: '/types/:id(\\d+)', component: () => import('./pages/TypePage.vue'), props: true, ...structure },
       { path: '/types/:id(\\d+)/forms/:alias', component: () => import('./pages/BuilderPage.vue'), props: ({ params }) => ({ ...params, kind: 'forms' }), ...structure },
       { path: '/apps/:id(\\d+)/filters/:alias', component: () => import('./pages/BuilderPage.vue'), props: ({ params }) => ({ ...params, kind: 'filters' }), ...structure },
+      { path: '/themes', component: () => import('./pages/ThemesPage.vue'), ...structure },
+      { path: '/themes/:name([a-z0-9_-]+)', component: () => import('./pages/ThemePage.vue'), props: true, ...structure },
       { path: '/tags', component: () => import('./pages/TagsPage.vue'), ...tags },
       { path: '/ratings', component: () => import('./pages/RatingsPage.vue'), ...comments },
       { path: '/upgrade', component: () => import('./pages/UpgradePage.vue'), ...upgrade },

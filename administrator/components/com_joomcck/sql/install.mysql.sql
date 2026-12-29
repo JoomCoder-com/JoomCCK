@@ -83,6 +83,20 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_arrangements` (
   UNIQUE KEY `idx_joomcck_arrangements_alias` (`kind`, `subject_id`, `alias`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `#__joomcck_themes` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `title` varchar(255) NOT NULL DEFAULT '',
+  `based_on` varchar(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'clean',
+  `params` mediumtext,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  `modified` datetime NOT NULL,
+  `modified_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_themes_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `#__joomcck_categories` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `app_id` int unsigned NOT NULL,

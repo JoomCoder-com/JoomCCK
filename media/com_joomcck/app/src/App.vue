@@ -7,6 +7,7 @@ const route = useRoute();
 const pages = [
   ['/apps', 'APPS'],
   ...(canBuild() ? [['/types', 'TYPES']] : []),
+  ...(canBuild() ? [['/themes', 'THEMES']] : []),
   ...(canManageTags() ? [['/tags', 'TAGS']] : []),
   ...(canModerate() ? [['/ratings', 'RATINGS']] : []),
   ...(upgradeState() === 'none' ? [] : [['/upgrade', 'UPGRADE']]),
