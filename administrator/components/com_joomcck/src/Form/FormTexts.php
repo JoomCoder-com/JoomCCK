@@ -53,6 +53,12 @@ final class FormTexts
         'draftGo'     => 'COM_JOOMCCK_DRAFT_GO',
     ];
 
+    private const PREVIEW_TEXTS = [
+        'preview'      => 'COM_JOOMCCK_PREVIEW',
+        'previewClose' => 'COM_JOOMCCK_VIEWER_CLOSE',
+        'previewNote'  => 'COM_JOOMCCK_PREVIEW_NOTE',
+    ];
+
     private const FILE_TEXTS = [
         'fileLink'    => 'COM_JOOMCCK_FILE_ADD_LINK',
         'fileCheck'   => 'COM_JOOMCCK_FILE_CHECK',
@@ -74,8 +80,8 @@ final class FormTexts
     ];
 
     /** @return array<string, string> */
-    public static function all(bool $withFiles = false, bool $withDrafts = false): array
+    public static function all(bool $withFiles = false, bool $withDrafts = false, bool $withPreview = false): array
     {
-        return array_map(Text::_(...), self::TEXTS + ($withFiles ? self::FILE_TEXTS : []) + ($withDrafts ? self::DRAFT_TEXTS : []));
+        return array_map(Text::_(...), self::TEXTS + ($withFiles ? self::FILE_TEXTS : []) + ($withDrafts ? self::DRAFT_TEXTS : []) + ($withPreview ? self::PREVIEW_TEXTS : []));
     }
 }

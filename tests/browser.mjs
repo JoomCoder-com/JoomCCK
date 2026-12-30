@@ -1636,6 +1636,52 @@ async function drafts() {
   check('but it asks who did, because nothing is kept for them', await kept(guest).count() === 0 && !await leaves(guest, () => home(guest)));
 }
 
+/** The preview: the page of the record over the form, which keeps its place and its answers. */
+async function preview() {
+  const w = await world(site, results, 'v');
+  const ids = await w.homes('Previews');
+  await w.field(ids.typeId, 'image', 'Photo');
+  const page = await open({ width: 1200, height: 900 });
+  await logIn(page);
+  await page.goto(`${base}/${ids.formUrl}`);
+  const title = page.getByRole('textbox', { name: 'Title' });
+  const dialog = page.getByRole('dialog', { name: 'Preview' });
+  const inside = page.frameLocator('.jcck-preview-dialog iframe');
+  const button = page.getByRole('button', { name: 'Preview' });
+  await title.fill('Looked at before');
+  await page.getByRole('textbox', { name: 'About' }).fill('As it will be');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'Sea.png', mimeType: 'image/png', buffer: png(400, 300) });
+  await button.click();
+  await inside.getByText('As it will be').waitFor();
+  check('the preview opens over the form', await dialog.isVisible() && await inside.locator('h1').innerText() === 'Looked at before');
+  check('with what is left out', (await inside.locator('body').innerText()).includes('not right there: City'), await inside.locator('body').innerText());
+  check('and with the picture that was just sent', await inside.locator('.jcck-record img').first().evaluate(async (img) => { img.loading = 'eager'; await img.decode(); return img.naturalWidth > 0; }));
+  check('it looks like the page of a record', await inside.locator('.jcck-fields dt').first().evaluate((dt) => getComputedStyle(dt).color) !== 'rgb(0, 0, 0)');
+  await look(page, 'preview', '.com-joomcck');
+  await inside.locator('.jcck-back a').click();
+  await page.waitForTimeout(400);
+  check('a link in it leads nowhere', await inside.locator('h1').innerText() === 'Looked at before');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  check('Escape closes it, also from the page inside, and the form is as it was', await title.inputValue() === 'Looked at before' && await page.evaluate(() => document.activeElement?.textContent?.trim()) === 'Preview');
+  check('the form shows no mistakes yet', await page.locator('.jcck-error').count() === 0);
+  await title.fill('Looked at again');
+  await button.click();
+  await inside.getByText('Looked at again').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  check('it fits on a phone', await dialog.evaluate((box) => box.getBoundingClientRect().right <= innerWidth && box.scrollWidth <= box.clientWidth));
+  await look(page, 'preview-phone', '.com-joomcck');
+  await page.getByRole('button', { name: 'Close' }).click();
+  check('nothing is saved', await sql(site, `select count(*) from jc7_joomcck_records where app_id=${ids.appId}`) === '0');
+
+  // The session is over while people write.
+  await page.context().clearCookies();
+  await button.click();
+  await page.getByText('You are not logged in any more.').waitFor();
+  check('people read why there is no preview, and keep their answers', !await dialog.isVisible() && await title.inputValue() === 'Looked at again');
+  noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('403')));
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -1652,7 +1698,7 @@ async function dark(page, eventsId) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples, builder, answers, editor, drafts, filters, themes };
+  const parts = { categories, media, tags, forms, examples, builder, answers, editor, drafts, preview, filters, themes };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   if (only.length) {

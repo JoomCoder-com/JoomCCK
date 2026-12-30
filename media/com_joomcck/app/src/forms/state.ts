@@ -224,11 +224,15 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
       // All are asked at once: most can answer without waiting.
       await Promise.all([...before].map(([path, { ask, isRead }]) => (isRead && shown.value[path] !== false ? ask(new URLSearchParams()) : undefined)));
     },
-    /** Runs what the inputs still have to do. Returns the messages of those that are not ready. */
-    async prepare(extra: URLSearchParams): Promise<Errors> {
+    /**
+     * Runs what the inputs still have to do. Returns the messages of those that are not ready.
+     *
+     * @param isTrial Is nothing saved yet? Then the check for people waits, because its answer counts only once.
+     */
+    async prepare(extra: URLSearchParams, isTrial = false): Promise<Errors> {
       const found: Errors = {};
       for (const [path, { ask }] of before) {
-        const wrong = shown.value[path] === false ? undefined : await ask(extra);
+        const wrong = shown.value[path] === false || (isTrial && inputs[path]?.is === 'captcha') ? undefined : await ask(extra);
         if (wrong) found[path] = [wrong];
       }
       return found;

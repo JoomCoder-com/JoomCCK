@@ -61,7 +61,9 @@ final class Ui
         /** The category of this page, if it is one */
         public readonly ?Category $category = null,
         /** The address of the list, when it is not that of the category or the App */
-        private readonly string $page = ''
+        private readonly string $page = '',
+        /** Is the record only looked at before it is saved? Then nothing can be done with it yet. */
+        public readonly bool $isPreview = false
     ) {
     }
 
@@ -222,7 +224,7 @@ final class Ui
 
     public function canRate(Record $record): bool
     {
-        return $this->component->policy()->can($this->user, Ability::RateRecord, $this->app, null, $record);
+        return !$this->isPreview && $this->component->policy()->can($this->user, Ability::RateRecord, $this->app, null, $record);
     }
 
     /**
@@ -267,12 +269,12 @@ final class Ui
 
     public function canTag(Record $record): bool
     {
-        return $this->component->policy()->can($this->user, Ability::TagRecord, $this->app, null, $record);
+        return !$this->isPreview && $this->component->policy()->can($this->user, Ability::TagRecord, $this->app, null, $record);
     }
 
     public function canRemoveTag(Record $record, Tag $tag): bool
     {
-        return $this->component->policy()->canRemoveTag($this->user, $this->app, $record, $tag);
+        return !$this->isPreview && $this->component->policy()->canRemoveTag($this->user, $this->app, $record, $tag);
     }
 
     /**
@@ -349,7 +351,7 @@ final class Ui
 
     private function fileViews(): FileViews
     {
-        return $this->files ??= new FileViews($this->component, $this->app, $this->user);
+        return $this->files ??= new FileViews($this->component, $this->app, $this->user, $this->isPreview);
     }
 
     /** The picture field that stands for a record in a list: the first one that has something to show. */
@@ -545,7 +547,7 @@ final class Ui
 
     public function canTrash(Record $record): bool
     {
-        return $record->state !== -2
+        return !$this->isPreview && $record->state !== -2
             && $this->component->policy()->can($this->user, Ability::DeleteRecord, $this->app, null, $record);
     }
 
@@ -562,7 +564,7 @@ final class Ui
 
     public function canEdit(Record $record): bool
     {
-        return $this->component->policy()->can($this->user, Ability::EditRecord, $this->app, null, $record);
+        return !$this->isPreview && $this->component->policy()->can($this->user, Ability::EditRecord, $this->app, null, $record);
     }
 
     /** @return array<string, string> Address of the form => name of the content type. */

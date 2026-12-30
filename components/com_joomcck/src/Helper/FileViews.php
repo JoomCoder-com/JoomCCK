@@ -28,7 +28,8 @@ final class FileViews
     public function __construct(
         private readonly JoomcckComponent $component,
         private readonly AppDefinition $app,
-        private readonly User $user
+        private readonly User $user,
+        private readonly bool $isPreview = false
     ) {
     }
 
@@ -129,7 +130,13 @@ final class FileViews
             data: $row,
             key: !$isOne ? '' : ($id > 0 ? $pictures->keyOf($id) : $pictures->keyOfMedia($media)),
             copyEnding: ($row['animated'] ?? false) ? $ext : Pictures::ending(),
-            copyUrl: !$isOne ? '' : RouteHelper::file('picture', $id > 0 ? ['id' => $id] : ['record' => $record->id, 'field' => $field->id, 'at' => $at]),
+            copyUrl: match (true) {
+                !$isOne          => '',
+                $id > 0          => RouteHelper::file('picture', ['id' => $id]),
+                // Not in a record yet, so nobody can ask for a copy of it: the picture itself.
+                $this->isPreview => Uri::root(true) . '/' . implode('/', array_map('rawurlencode', explode('/', $media))) . '?',
+                default          => RouteHelper::file('picture', ['record' => $record->id, 'field' => $field->id, 'at' => $at]),
+            },
             // Pictures of the media manager are public files already.
             public: $public || $media !== '',
             sizes: $sizes

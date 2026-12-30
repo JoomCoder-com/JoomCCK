@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Runs a form. The page around it comes from PHP; every part is put in the place the page has for it.
-import { provide } from 'vue';
+import { provide, ref } from 'vue';
 import BlockSlot from './BlockSlot.vue';
+import PreviewDialog from './PreviewDialog.vue';
 import { partFor } from './registry';
 import { useDraft } from './drafts';
 import { post, ready, refuse } from './send';
@@ -86,6 +87,27 @@ async function send(event: SubmitEvent): Promise<void> {
   await refuse(form, answer.errors ?? { '': [form.text('failed')] });
 }
 
+/** The page of the record as it would be, or '' while nobody looks at it. */
+const preview = ref('');
+
+async function look(): Promise<void> {
+  if (form.isBusy.value) return;
+  form.isBusy.value = true;
+  form.message.value = form.text(form.waiting.value > 0 ? 'fileWait' : 'busy');
+
+  const extra = new URLSearchParams();
+  try {
+    await form.prepare(extra, true);
+    extra.set('data', JSON.stringify(form.values));
+    const answer = await post<string>(page.send, page.preview!, extra, { isPage: true });
+    form.message.value = '';
+    if (answer.data !== undefined) preview.value = answer.data;
+    else await refuse(form, answer.errors ?? { '': [form.text('failed')] });
+  } finally {
+    form.isBusy.value = false;
+  }
+}
+
 form.element.addEventListener('submit', (event) => void send(event));
 // Back from the next page: the browser shows this one as it was left.
 window.addEventListener('pageshow', (event) => {
@@ -96,6 +118,9 @@ window.addEventListener('pageshow', (event) => {
 </script>
 
 <template>
+  <Teleport v-if="page.preview" :to="form.element">
+    <PreviewDialog v-model="preview" />
+  </Teleport>
   <Teleport :to="summary">
     <p class="jcck-unseen" role="status">{{ form.message.value }}</p>
     <component :is="draftPart" v-if="page.draft?.found" :found="page.draft.found" :drop="draft.drop" />
@@ -108,7 +133,7 @@ window.addEventListener('pageshow', (event) => {
     <BlockSlot v-for="(block, i) in form.blocks" :key="block.path ?? i" :block="block" :placed="placed" />
   </Teleport>
   <Teleport :to="buttons">
-    <component :is="buttonsPart" :cancel="page.cancel" />
+    <component :is="buttonsPart" :cancel="page.cancel" :preview="page.preview ? look : null" />
     <p v-if="isFailed || kept" class="jcck-draft-kept" :class="{ 'jcck-draft-failed': isFailed }">{{ isFailed ? form.text('draftFailed') : kept }}</p>
   </Teleport>
 </template>

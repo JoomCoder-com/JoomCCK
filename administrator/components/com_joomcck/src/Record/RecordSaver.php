@@ -59,6 +59,127 @@ final class RecordSaver
      */
     public function save(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user, string $wanted = ''): int
     {
+        [$form, $data, $chosen, $tags, $values] = $this->read($app, $type, $record, $input, $user, $wanted);
+
+        // Last, because an answer often counts only once.
+        if ($data->errors() === [] && $form->input('captcha') && !SpamCheck::passes((string) (\is_scalar($input['captcha'] ?? null) ? $input['captcha'] : ''))) {
+            $data->refuse('captcha', Text::_('COM_JOOMCCK_ERROR_CAPTCHA'));
+        }
+
+        if ($data->errors() !== []) {
+            throw new InvalidRecord($data->errors());
+        }
+
+        $row = $this->rowOf($app, $type, $record, $form, $data, $chosen, $user);
+        $id  = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $tags, $data, $user): int {
+            // The lock has to be the first query: from the first one on, MySQL shows this transaction the
+            // data as it was then, and making a table object already runs a query.
+            if ($record !== null) {
+                $row['version'] = $this->lockVersion($record->id, (int) $data->get('version')) + 1;
+            }
+
+            $table = $this->mvc->createTable('Record', 'Administrator');
+
+            if ($record !== null) {
+                $table->load($record->id);
+            }
+
+            if (!$table->bind($row) || !$table->check() || !$table->store()) {
+                throw new \RuntimeException('The record could not be saved.');
+            }
+
+            $stored = $record !== null ? $this->storedSlots($record->id) : [];
+
+            foreach ($values as [$field, $list]) {
+                $this->storeValues((int) $table->id, $field, $list, $stored[$field->id] ?? []);
+
+                if ($this->registry->get($field->fieldType) instanceof FileField) {
+                    $this->files->attach((int) $table->id, $field->id, $list);
+                }
+            }
+
+            $this->storeCategories((int) $table->id, $chosen);
+
+            if ($tags !== null) {
+                $this->tags->put((int) $table->id, $this->tagChoice->ids($tags, $user), (int) $user->id);
+            }
+
+            return (int) $table->id;
+        });
+
+        $this->files->tidy($id);
+
+        return $id;
+    }
+
+    /**
+     * What the record would be after save(), as this person would see it. Nothing is stored, and mistakes do not
+     * matter: what is wrong is left out.
+     *
+     * @param array<string, mixed> $input
+     */
+    public function preview(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user, string $wanted = ''): Preview
+    {
+        [$form, $data, $chosen, $tags, $values] = $this->read($app, $type, $record, $input, $user, $wanted);
+
+        $row   = $this->rowOf($app, $type, $record, $form, $data, $chosen, $user);
+        $open  = $this->policy->viewableCategories($user, $app);
+        $seen  = $record->values ?? [];
+        $wrong = [];
+
+        foreach ($values as [$field, $list]) {
+            $seen[$field->name] = $list;
+        }
+
+        foreach ($form->inputs as $path => $question) {
+            if ($data->isRefused($path)) {
+                $wrong[] = $question->labelText();
+                unset($seen[preg_replace('/^fields\./', '', $path)]);
+            }
+        }
+
+        foreach ($this->structure->fieldsOf($type->id) as $field) {
+            if (!$this->policy->canViewField($user, $field)) {
+                unset($seen[$field->name]);
+            }
+        }
+
+        $shown = $tags === null ? $record->tags ?? [] : array_map(static fn (Tag|string $tag) => \is_string($tag) ? new Tag(0, $tag) : $tag, $tags);
+
+        return new Preview(new Record(
+            id: $record->id ?? 0,
+            appId: $app->id,
+            typeId: $type->id,
+            title: $row['title'],
+            alias: $row['alias'],
+            state: $row['state'] ?? $record->state,
+            featured: (bool) ($row['featured'] ?? $record->featured ?? false),
+            access: $row['access'] ?? $record->access,
+            created: $record->created ?? $row['created'],
+            createdBy: $record->createdBy ?? $row['created_by'],
+            modified: $row['modified'],
+            publishUp: $record?->publishUp,
+            publishDown: $record?->publishDown,
+            metadesc: $record->metadesc ?? '',
+            values: $seen,
+            version: $record->version ?? 0,
+            categoryIds: array_values(array_filter($chosen ?? $record->categoryIds ?? [], static fn (int $id) => $open->get($id) !== null)),
+            tags: $this->policy->canViewTags($user, $type) ? array_values($shown) : [],
+            stars: $record->stars ?? 0,
+            votes: $record->votes ?? 0
+        ), $wrong);
+    }
+
+    /**
+     * Checks the permission and all answers. What is wrong is in the answers.
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array{Form, Answers, int[]|null, array<Tag|string>|null, array<int, array{FieldDefinition, string[]}>}
+     *         The form, the answers, the categories, the tags when the form asks for them, and the values of the fields
+     */
+    private function read(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user, string $wanted): array
+    {
         if ($record !== null && $record->typeId !== $type->id) {
             throw new AccessDenied();
         }
@@ -67,8 +188,7 @@ final class RecordSaver
 
         $form    = $this->forms->build($app, $type, $this->formChoice->of($app, $type, $record === null, $user, $wanted), $record, $user);
         $data    = $form->read($input);
-        // What is locked stays in a record that exists. A new one gets what the form says.
-        $isAsked = static fn (string $path): bool => $form->input($path) !== null && !$data->isSkipped($path) && ($record === null || !$data->isKept($path));
+        $isAsked = self::isAsked($form, $data, $record);
         $chosen  = $this->orRefuse($data, fn () => $this->categories->check(
             $app,
             $type,
@@ -84,14 +204,25 @@ final class RecordSaver
             $data->refuse('title', $form->input('title')->requiredText());
         }
 
-        // Last, because an answer often counts only once.
-        if ($data->errors() === [] && $form->input('captcha') && !SpamCheck::passes((string) (\is_scalar($input['captcha'] ?? null) ? $input['captcha'] : ''))) {
-            $data->refuse('captcha', Text::_('COM_JOOMCCK_ERROR_CAPTCHA'));
-        }
+        return [$form, $data, $chosen, $tags, $values];
+    }
 
-        if ($data->errors() !== []) {
-            throw new InvalidRecord($data->errors());
-        }
+    /** What is locked stays in a record that exists. A new one gets what the form says. */
+    private static function isAsked(Form $form, Answers $data, ?Record $record): \Closure
+    {
+        return static fn (string $path): bool => $form->input($path) !== null && !$data->isSkipped($path) && ($record === null || !$data->isKept($path));
+    }
+
+    /**
+     * What is written into the row of the record.
+     *
+     * @param int[]|null $chosen The categories
+     *
+     * @return array<string, mixed>
+     */
+    private function rowOf(AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, Answers $data, ?array $chosen, User $user): array
+    {
+        $isAsked = self::isAsked($form, $data, $record);
 
         $now = Factory::getDate()->toSql();
         $row = [
@@ -133,45 +264,7 @@ final class RecordSaver
             $row += ['app_id' => $app->id, 'type_id' => $type->id, 'created' => $now, 'created_by' => (int) $user->id];
         }
 
-        $id = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $tags, $data, $user): int {
-            // The lock has to be the first query: from the first one on, MySQL shows this transaction the
-            // data as it was then, and making a table object already runs a query.
-            if ($record !== null) {
-                $row['version'] = $this->lockVersion($record->id, (int) $data->get('version')) + 1;
-            }
-
-            $table = $this->mvc->createTable('Record', 'Administrator');
-
-            if ($record !== null) {
-                $table->load($record->id);
-            }
-
-            if (!$table->bind($row) || !$table->check() || !$table->store()) {
-                throw new \RuntimeException('The record could not be saved.');
-            }
-
-            $stored = $record !== null ? $this->storedSlots($record->id) : [];
-
-            foreach ($values as [$field, $list]) {
-                $this->storeValues((int) $table->id, $field, $list, $stored[$field->id] ?? []);
-
-                if ($this->registry->get($field->fieldType) instanceof FileField) {
-                    $this->files->attach((int) $table->id, $field->id, $list);
-                }
-            }
-
-            $this->storeCategories((int) $table->id, $chosen);
-
-            if ($tags !== null) {
-                $this->tags->put((int) $table->id, $this->tagChoice->ids($tags, $user), (int) $user->id);
-            }
-
-            return (int) $table->id;
-        });
-
-        $this->files->tidy($id);
-
-        return $id;
+        return $row;
     }
 
     /** Publish (1), unpublish (0), archive (2) or trash (-2). */

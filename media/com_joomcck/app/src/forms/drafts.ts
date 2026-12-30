@@ -36,7 +36,7 @@ export function useDraft(form: FormState, page: PageSettings) {
   }
 
   async function keep(now: string, isLeaving = false): Promise<void> {
-    const answer = await post<string>(page.send, draft!.url, bodyFor(now), isLeaving);
+    const answer = await post<string>(page.send, draft!.url, bodyFor(now), { isLeaving });
     const isFirst = kept.value === '';
     const wasFailed = isFailed.value;
     isFailed.value = answer.data === undefined;

@@ -11,17 +11,25 @@ export async function ready(form: FormState, extra = new URLSearchParams()): Pro
   return Object.keys(form.errors).length === 0;
 }
 
+interface How {
+  /** Goes on after the page is gone. */
+  isLeaving?: boolean;
+  /** Is the answer a whole page? Mistakes come as JSON all the same. */
+  isPage?: boolean;
+}
+
 /** Sends something about a form. Nothing comes back when the server could not be reached. */
-export async function post<Data>(target: PageSettings['send'], url: string, body: URLSearchParams, isLeaving = false, isAgain = false): Promise<Answer<Data>> {
+export async function post<Data>(target: PageSettings['send'], url: string, body: URLSearchParams, how: How = {}, isAgain = false): Promise<Answer<Data>> {
   for (const [name, value] of Object.entries(target.with)) body.set(name, String(value));
 
   try {
-    const response = await fetch(url, { method: 'POST', body, headers: { 'X-CSRF-Token': target.token }, keepalive: isLeaving });
+    const response = await fetch(url, { method: 'POST', body, headers: { 'X-CSRF-Token': target.token }, keepalive: how.isLeaving });
+    if (how.isPage && response.ok) return { data: await response.text() as Data };
     const answer = await response.json() as Answer<Data>;
 
     // The page was open longer than the session: the server gave a new token.
     if (answer.token) target.token = answer.token;
-    return answer.token && !isAgain ? await post(target, url, body, isLeaving, true) : answer;
+    return answer.token && !isAgain ? await post(target, url, body, how, true) : answer;
   } catch {
     return {};
   }

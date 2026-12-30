@@ -66,6 +66,10 @@ class HtmlView extends BaseHtmlView
 
         $page = FormPage::ofRecord($component, $user, $app, $type, $record, $form, $this->ui->url($record), $this->getModel()->getWanted(), $after);
 
+        if ((int) $type->params->get('preview', 1) === 1) {
+            $page->offerPreview();
+        }
+
         if ($drafts->areKept($type, $user)) {
             $page->keepDraft($draft, $isOpen, $record);
         }

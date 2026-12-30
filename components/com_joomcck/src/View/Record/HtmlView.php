@@ -22,18 +22,27 @@ class HtmlView extends BaseHtmlView
 
     protected array $data = [];
 
+    /** @var string[] In a preview: the questions whose answers are left out */
+    protected array $wrong = [];
+
     public function display($tpl = null)
     {
         $cms      = Factory::getApplication();
         $record   = $this->getModel()->getRecord();
         $app      = $this->getModel()->getAppOf($record);
-        $this->ui = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity());
+        $preview  = $this->getModel()->getPreview();
+        $this->ui = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity(), isPreview: $preview !== null);
 
-        $this->data = ['ui' => $this->ui, 'app' => $app, 'record' => $record];
+        $this->data  = ['ui' => $this->ui, 'app' => $app, 'record' => $record];
+        $this->wrong = $preview->wrong ?? [];
 
         $document = $this->getDocument();
         $document->setTitle($record->title);
-        $document->addHeadLink(RouteHelper::record($record, $app), 'canonical');
+
+        if ($preview === null) {
+            $document->addHeadLink(RouteHelper::record($record, $app), 'canonical');
+            Breadcrumbs::add($this->ui, $this->ui->categoriesOf($record)[0] ?? null, $record->title);
+        }
 
         if ($record->metadesc !== '') {
             $document->setDescription($record->metadesc);
@@ -43,7 +52,6 @@ class HtmlView extends BaseHtmlView
             $document->setMetaData('robots', 'noindex, nofollow');
         }
 
-        Breadcrumbs::add($this->ui, $this->ui->categoriesOf($record)[0] ?? null, $record->title);
         $cms->bootComponent('com_joomcck')->themes()->apply($document, $app);
         $document->getWebAssetManager()->useScript('com_joomcck.site');
 

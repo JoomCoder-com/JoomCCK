@@ -72,6 +72,8 @@ export interface PageSettings extends FormSettings {
   cancel: string;
   /** Only when drafts are kept: where they are sent, and one that is there already. */
   draft?: { url: string; found?: FoundDraft };
+  /** Where the page of the record comes from before it is saved. */
+  preview?: string;
 }
 
 export interface FoundDraft {

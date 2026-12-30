@@ -47,6 +47,9 @@ final class FormPage
     /** @var array<string, mixed>|null For the script: where drafts go, and the one there is; null when none are kept */
     private ?array $draft = null;
 
+    /** Where the preview comes from; empty when there is none */
+    private string $preview = '';
+
     /**
      * @param array<string, int|string> $send Sent along, to say what the form is about
      * @param string             $cancel Where people go who do not want to save
@@ -104,6 +107,14 @@ final class FormPage
         return $page;
     }
 
+    /** People can look at the page of the record before they save it. */
+    public function offerPreview(): self
+    {
+        $this->preview = Route::_('index.php?option=com_joomcck&task=record.preview&tmpl=component', false);
+
+        return $this;
+    }
+
     /** What is filled in is kept until it is saved. @param bool $isOpen Is the draft in the form already? */
     public function keepDraft(?Draft $draft, bool $isOpen, ?Record $record): self
     {
@@ -144,7 +155,7 @@ final class FormPage
             $assets->useScript('@joomcck/vue')->useScript('@joomcck/forms');
         }
 
-        $texts = FormTexts::all(array_filter($this->form->inputs, static fn (Input $input) => $input->is === 'files') !== [], $this->draft !== null);
+        $texts = FormTexts::all(array_filter($this->form->inputs, static fn (Input $input) => $input->is === 'files') !== [], $this->draft !== null, $this->preview !== '');
         $json  = json_encode([
             'form'    => $this->form,
             'send'    => ['url' => $this->url($this->task), 'token' => Session::getFormToken(), 'with' => $this->send],
@@ -152,7 +163,7 @@ final class FormPage
             'parts'   => (object) $parts,
             'scripts' => (object) $scripts,
             'texts'   => $texts,
-        ] + array_filter(['draft' => $this->draft]), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
+        ] + array_filter(['draft' => $this->draft, 'preview' => $this->preview]), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
 
         $html = '<script type="application/json" data-jcck-data>' . $json . '</script>';
 

@@ -11,12 +11,14 @@ namespace JoomCoder\Component\Joomcck\Site\Controller;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Record\InvalidRecord;
+use JoomCoder\Component\Joomcck\Administrator\Record\Preview;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use JoomCoder\Component\Joomcck\Site\Helper\RouteHelper;
 use JoomCoder\Component\Joomcck\Site\Model\FormModel;
+use JoomCoder\Component\Joomcck\Site\Model\RecordModel;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
@@ -83,6 +85,27 @@ class RecordController extends BaseController
 
         // The time as the rest of the website shows it, not by the clock of the computer.
         $this->answer(200, ['data' => Text::sprintf('COM_JOOMCCK_DRAFT_KEPT', HTMLHelper::_('date', 'now', Text::_('COM_JOOMCCK_TIME_FORMAT')))]);
+    }
+
+    /** The page the record would have, as a page without menus and modules. Nothing is saved. */
+    public function preview(): void
+    {
+        $saver = $this->app->bootComponent('com_joomcck')->saver();
+        $user  = $this->app->getIdentity();
+
+        $preview = $this->take(static fn (AppDefinition $app, TypeDefinition $type, ?Record $record, Arrangement $form, array $input): Preview => (int) $type->params->get('preview', 1) === 1
+            ? $saver->preview($app, $type, $record, $input, $user, $form->alias)
+            : throw new AccessDenied())[4];
+
+        /** @var RecordModel $model */
+        $model = $this->getModel('Record', 'Site');
+        $model->showPreview($preview);
+
+        $view           = $this->getView('Record', 'html');
+        $view->document = $this->app->getDocument();
+        $view->setModel($model, true);
+        $this->app->setHeader('Cache-Control', 'no-store', true);
+        $view->display();
     }
 
     /**

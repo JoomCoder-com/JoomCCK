@@ -48,6 +48,7 @@ final class TypeSettings
             Input::toggle('edit_own', true)->label(Text::_('COM_JOOMCCK_EDIT_OWN')),
             Input::toggle('review_edits', true)->label(Text::_('COM_JOOMCCK_REVIEW_EDITS'))->help(Text::_('COM_JOOMCCK_REVIEW_EDITS_DESC')),
             Input::toggle('delete_own')->label(Text::_('COM_JOOMCCK_DELETE_OWN')),
+            Input::toggle('preview', true)->label(Text::_('COM_JOOMCCK_PREVIEW'))->help(Text::_('COM_JOOMCCK_PREVIEW_DESC')),
             Input::toggle('drafts', true)->label(Text::_('COM_JOOMCCK_DRAFTS'))->help(Text::_('COM_JOOMCCK_DRAFTS_DESC')),
             Input::level('default_access')->label(Text::_('COM_JOOMCCK_DEFAULT_ACCESS'))->default(1)
         );

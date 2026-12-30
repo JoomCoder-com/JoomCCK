@@ -121,6 +121,15 @@ when somebody else changed it since then.
 
 "Keep drafts" in the settings of the content type switches them off. Then the browser asks everybody.
 
+### Preview
+
+"Preview" shows the page the record will have, made by the same rules and layouts as the real one, and saves nothing. The
+answers may still have mistakes in them: those are left out, and the preview names the questions. Links and buttons in it
+do nothing. "Preview" in the settings of the content type takes the button away.
+
+A layout can ask for `$ui->isPreview`, for example to leave out something that needs a record that exists. A new record
+has the number 0 in a preview.
+
 ## Change the look with a theme
 
 A theme is a set of colours and sizes for everything JoomCCK shows. Four are included: Clean, Soft, Compact and
@@ -342,7 +351,7 @@ The label, the box and the buttons are components too:
 | `form/parts/text.js` | A text between the questions | `title`, and `text` or `html` |
 | `form/parts/picture.js` | A picture | `src`, `alt` |
 | `form/parts/line.js` | A line | |
-| `form/parts/buttons.js` | Save and Cancel | `cancel`, the address to go back to |
+| `form/parts/buttons.js` | Save, Preview and Cancel | `cancel`, the address to go back to; and `preview()`, or `null` where there is none |
 | `form/parts/summary.js` | The list of mistakes | `general`, the messages that belong to no question |
 | `form/parts/draft.js` | The note about a draft | `found`, with `text`, `isOpen`, `isNew` and `go`, the address of the form with the draft; and `drop()` |
 
