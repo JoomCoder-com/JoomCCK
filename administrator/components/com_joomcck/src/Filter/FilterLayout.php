@@ -14,6 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\FormLayout;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
@@ -53,13 +54,13 @@ final class FilterLayout extends FormLayout
     {
         $kind  = $input->prop('kind', '');
         $parts = [
-            Input::text('label')->label(Text::_('COM_JOOMCCK_QUESTION_LABEL'))->placeholder($input->labelText())->max(255),
+            Input::text('label')->label(Text::_('COM_JOOMCCK_QUESTION_LABEL'))->placeholder($input->labelText())->max(255)->inLanguages(),
             Input::toggle('bare')->label(Text::_('COM_JOOMCCK_FILTER_BARE'))->help(Text::_('COM_JOOMCCK_FILTER_BARE_DESC')),
-            Input::textarea('help', 2)->label(Text::_('COM_JOOMCCK_QUESTION_HELP'))->max(2000),
+            Input::textarea('help', 2)->label(Text::_('COM_JOOMCCK_QUESTION_HELP'))->max(2000)->inLanguages(),
         ];
 
         if ($kind === Filter::TEXT || $kind === '') {
-            $parts[] = Input::text('placeholder')->label(Text::_('COM_JOOMCCK_QUESTION_PLACEHOLDER'))->help(Text::_('COM_JOOMCCK_QUESTION_PLACEHOLDER_DESC'))->max(255);
+            $parts[] = Input::text('placeholder')->label(Text::_('COM_JOOMCCK_QUESTION_PLACEHOLDER'))->help(Text::_('COM_JOOMCCK_QUESTION_PLACEHOLDER_DESC'))->max(255)->inLanguages();
         }
 
         $looks = array_map(
@@ -100,8 +101,8 @@ final class FilterLayout extends FormLayout
             }
         }
 
-        $settings = new SettingsForm($this->questionSettings($input, false));
-        $answers  = $settings->change(array_filter($sent, 'is_string'));
+        $settings = new SettingsForm($this->questionSettings($input, false), [], Translations::KEY);
+        $answers  = $this->change($settings, $sent);
         $others   = array_values(array_diff($paths, [$path]));
 
         foreach ($answers->errors() as $name => $texts) {
@@ -117,6 +118,7 @@ final class FilterLayout extends FormLayout
 
         return array_filter([
             ...array_replace($change, array_map('intval', array_intersect_key($change, ['several' => 0, 'bare' => 0]))),
+            Translations::KEY => $answers->get(Translations::KEY),
             'only' => $this->readRules($sent, $path, 'only', $others, $errors, static fn (array $rule) => self::readChoices($rule['options'] ?? null, $inputs[$path] ?? null)),
             'when' => $this->readCondition($sent['when'] ?? null, $others, $path, $errors),
         ]);

@@ -9,45 +9,112 @@
 namespace JoomCoder\Component\Joomcck\Site\Controller;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
-use JoomCoder\Component\Joomcck\Administrator\Filter\DraftSeal;
+use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
+use JoomCoder\Component\Joomcck\Administrator\Form\DraftSeal;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Site\Helper\Ui;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\LanguageFactoryInterface;
+use Joomla\CMS\Language\LanguageHelper;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\User\User;
 use Joomla\CMS\User\UserFactoryInterface;
 use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
 
-/** Draws a set of filters that somebody is building right now, for the preview of the builder. */
+/** Draws the form or the set of filters that somebody is building right now, for the preview of the builder. */
 class PreviewController extends BaseController
 {
-    /** People can be signed in in the backend only, so the seal says who asks. It is good for a few minutes. */
+    public function form(): void
+    {
+        [$component, , $draft, $form] = $this->open(Arrangement::FORM);
+        $structure = $component->structure();
+        $type      = $structure->type($form->subjectId);
+        $app       = $structure->app((int) $draft['app']);
+        $app       = \in_array($type?->id, $app->typeIds ?? [], true) ? $app : null;
+        $drawn     = $component->recordForms()->draft($form, $app, $type);
+        $scripts   = $component->scripts();
+        $kinds     = [];
+
+        foreach ($structure->fieldsOf($type->id) as $field) {
+            $kinds['fields.' . $field->name] = [$field->name, $field->fieldType];
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'form'    => $drawn,
+            'parts'   => (object) $scripts->parts($app),
+            'scripts' => (object) array_filter(array_map(
+                static fn (Input $input) => $scripts->input($app, $input->is, ...($kinds[$input->path()] ?? [])) ?: ScriptOverrides::module($input),
+                $drawn->inputs
+            ), 'strlen'),
+            'texts'   => FormTexts::all(true),
+        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $this->app->close();
+    }
+
     public function filters(): void
+    {
+        [$component, $user, , $set] = $this->open(Arrangement::FILTERS);
+        $app    = $component->structure()->app($set->subjectId);
+        $chosen = $component->filters()->everything($app, $user)->chosen([], (string) $app->params->get('sort', 'newest'));
+
+        header('Content-Type: text/html; charset=utf-8');
+        echo (new Ui($component, $app, $user))->filterForm($set, $chosen, isDraft: true)?->render() ?? '';
+        $this->app->close();
+    }
+
+    /**
+     * What was sealed for this page. People can be signed in in the backend only, so the seal says who asks. It is good
+     * for a few minutes.
+     *
+     * @return array{JoomcckComponent, User, array, Arrangement}
+     */
+    private function open(string $kind): array
     {
         $component = $this->app->bootComponent('com_joomcck');
         $sealed    = (new DraftSeal($this->app))->open($this->input->post->getString('draft', ''));
-        $user      = $sealed ? Factory::getContainer()->get(UserFactoryInterface::class)->loadUserById($sealed['by']) : null;
-        $app       = $sealed ? $component->structure()->app((int) ($sealed['draft']['app'] ?? 0)) : null;
+        $draft     = $sealed['draft'] ?? [];
 
-        header('Content-Type: text/html; charset=utf-8');
+        // The one somebody chose in the builder. Texts of Joomla come from the factory, everything else from the application.
+        if (LanguageHelper::exists((string) ($draft['language'] ?? ''))) {
+            Factory::$language = Factory::getContainer()->get(LanguageFactoryInterface::class)->createLanguage($draft['language'], (bool) $this->app->get('debug_lang'));
+            Factory::$language->load('lib_joomla', JPATH_SITE);
+            $this->app->loadLanguage(Factory::$language);
+        }
+
+        $component->loadTexts($this->app->getLanguage());
+
+        $user      = $sealed ? Factory::getContainer()->get(UserFactoryInterface::class)->loadUserById($sealed['by']) : null;
+        $subject   = (int) ($draft['subject'] ?? 0);
+        $isThere   = ($kind === Arrangement::FORM ? $component->structure()->type($subject) : $component->structure()->app($subject)) !== null;
+
         header('Cache-Control: no-store');
         header('X-Robots-Tag: noindex');
 
         // Nobody who lost the right in the meantime.
-        if ($app === null || $user === null || (int) $user->id === 0 || $user->block || !$component->policy()->can($user, Ability::ManageStructure)) {
+        if (!$isThere || $draft['kind'] !== $kind || $user === null || (int) $user->id === 0 || $user->block || !$component->policy()->can($user, Ability::ManageStructure)) {
             http_response_code(403);
             $this->app->close();
         }
 
-        ['alias' => $alias, 'layout' => $layout, 'params' => $params] = $sealed['draft'];
+        ['alias' => $alias, 'layout' => $layout, 'params' => $params] = $draft;
 
-        $component->loadTexts($this->app->getLanguage());
-        $set    = new Arrangement(0, Arrangement::FILTERS, $app->id, '', (string) $alias, 1, $layout['blocks'], $layout['inputs'], $layout['unused'], new Registry($params));
-        $chosen = $component->filters()->everything($app, $user)->chosen([], (string) $app->params->get('sort', 'newest'));
-        $form   = (new Ui($component, $app, $user))->filterForm($set, $chosen, isDraft: true);
-
-        echo $form?->render() ?? '';
-        $this->app->close();
+        return [$component, $user, $draft, new Arrangement(
+            0,
+            $kind,
+            $subject,
+            '',
+            (string) $alias,
+            1,
+            $layout['blocks'],
+            $layout['inputs'],
+            $layout['unused'],
+            new Registry($params)
+        )];
     }
 }

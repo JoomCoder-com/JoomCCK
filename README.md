@@ -58,6 +58,7 @@ Joomla, and JoomCCK is locked on that site: removing or updating it there would 
 | Build it and update the local test sites | `bash build/install-dev.sh 7.0.0-dev1` |
 | Remove it from the test sites and install it again | `bash build/reinstall-dev.sh 7.0.0-dev1` |
 | Test accounts, once per site | `bash tests/users.sh` |
+| A second language for the tests, once per site | `bash tests/german.sh` |
 | End-to-end and security test | `node tests/e2e.mjs [part ...] [site ...]` |
 | Browser and accessibility test | `node tests/browser.mjs jcck-j62` |
 | Copy the data of version 6 | `php cli/joomla.php joomcck:upgrade` ([how it works](docs/migration.md)) |

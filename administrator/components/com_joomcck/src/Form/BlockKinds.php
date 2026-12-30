@@ -52,7 +52,7 @@ final class BlockKinds
     /** @return array<string, BlockKind> */
     private static function core(): array
     {
-        $title  = static fn (): Input => Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->max(255);
+        $title  = static fn (): Input => Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->max(255)->inLanguages();
         $widths = ['' => 'COM_JOOMCCK_BLOCK_WIDTHS_SAME', '2-1' => '2 : 1', '1-2' => '1 : 2', '3-1' => '3 : 1', '1-3' => '1 : 3', '2-1-1' => '2 : 1 : 1', '1-2-1' => '1 : 2 : 1', '1-1-2' => '1 : 1 : 2'];
         $both   = [Arrangement::FORM, Arrangement::FILTERS];
         $kinds  = [
@@ -70,14 +70,14 @@ final class BlockKinds
             ], uses: $both),
             new BlockKind('text', Text::_('COM_JOOMCCK_BLOCK_TEXT'), 'align-left', BlockKind::NOTHING, [
                 $title(),
-                Input::textarea('html', 4)->label(Text::_('COM_JOOMCCK_BLOCK_TEXT'))->help(Text::_('COM_JOOMCCK_BLOCK_TEXT_DESC'))->filter('group-html'),
+                Input::textarea('html', 4)->label(Text::_('COM_JOOMCCK_BLOCK_TEXT'))->help(Text::_('COM_JOOMCCK_BLOCK_TEXT_DESC'))->filter('group-html')->inLanguages(),
             ], uses: $both),
             new BlockKind(
                 'picture',
                 Text::_('COM_JOOMCCK_BLOCK_PICTURE'),
                 'image',
                 BlockKind::NOTHING,
-                [Input::media('picture', true)->label(Text::_('COM_JOOMCCK_BLOCK_PICTURE'))],
+                [Input::media('picture', true)->label(Text::_('COM_JOOMCCK_BLOCK_PICTURE'))->inLanguages()],
                 self::picture(...),
                 uses: $both
             ),

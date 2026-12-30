@@ -48,8 +48,7 @@ class Dispatcher extends AbstractModuleDispatcher
             return null;
         }
 
-        $cms->getLanguage()->load('com_joomcck', JPATH_SITE . '/components/com_joomcck');
-        $cms->getLanguage()->load('com_joomcck', JPATH_SITE);
+        $component->loadTexts($cms->getLanguage(), [JPATH_SITE]);
         $component->themes()->apply($cms->getDocument(), $app);
         $cms->getDocument()->getWebAssetManager()->useScript('com_joomcck.site');
 

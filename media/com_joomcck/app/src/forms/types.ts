@@ -26,6 +26,8 @@ export interface InputSchema {
   multiple?: true;
   props?: Record<string, unknown>;
   inputs?: Record<string, InputSchema>;
+  /** Settings only: the paths of the same text in the other languages of the website. */
+  languages?: string[];
 }
 
 export interface BlockSchema {

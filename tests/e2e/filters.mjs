@@ -201,11 +201,11 @@ export default async function (w) {
   check('the website draws a set that is not saved', seen.status === 200 && seen.text.includes('New box') && seen.text.includes('data-jcck-key="part-1"') && seen.text.includes('data-jcck-key="fields.city"') && !(await open()).text.includes('New box'), seen.text.slice(0, 300));
   clean('preview of a set', seen);
   const secret = readFileSync(`${folderOf(site)}/configuration.php`, 'utf8').match(/\$secret = '([^']+)'/)[1];
-  const seal = (content) => { const text = Buffer.from(JSON.stringify(content)).toString('base64'); return `${text}.${createHmac('sha256', secret).update(`joomcck-filter-draft:${text}`).digest('hex')}`; };
+  const seal = (content) => { const text = Buffer.from(JSON.stringify(content)).toString('base64'); return `${text}.${createHmac('sha256', secret).update(`joomcck-draft:${text}`).digest('hex')}`; };
   const content = JSON.parse(Buffer.from(drawn.data.sealed.split('.')[0], 'base64').toString());
   const memberId = Number(await sql(site, "SELECT id FROM jc7_users WHERE username='member1'"));
   const [text, sign] = drawn.data.sealed.split('.');
-  const seals = { nothing: '', 'a changed one': `${Buffer.from(JSON.stringify({ ...content, by: content.by, draft: { ...content.draft, alias: 'x' } })).toString('base64')}.${sign}`, 'one without its end': `${text}.`, 'an old one': seal({ ...content, until: Math.floor(Date.now() / 1000) - 5 }), 'one of somebody who may not build': seal({ ...content, by: memberId }), 'one of nobody': seal({ ...content, by: 0 }), 'one for no App': seal({ ...content, draft: { ...content.draft, app: 0 } }) };
+  const seals = { nothing: '', 'a changed one': `${Buffer.from(JSON.stringify({ ...content, by: content.by, draft: { ...content.draft, alias: 'x' } })).toString('base64')}.${sign}`, 'one without its end': `${text}.`, 'an old one': seal({ ...content, until: Math.floor(Date.now() / 1000) - 5 }), 'one of somebody who may not build': seal({ ...content, by: memberId }), 'one of nobody': seal({ ...content, by: 0 }), 'one of a form': seal({ ...content, draft: { ...content.draft, kind: 'form' } }), 'one for no App': seal({ ...content, draft: { ...content.draft, subject: 0 } }) };
   const tries = await Promise.all(Object.values(seals).map((one) => view(admin, one)));
   check('it draws nothing else', tries.every((answer) => answer.status === 403 && answer.text.trim() === ''), Object.keys(seals).map((name, i) => `${name}: ${tries[i].status}`).join('; '));
   check('control: the same seal made here works', (await view(guest, seal(content))).status === 200);

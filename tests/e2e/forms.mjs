@@ -14,7 +14,7 @@ export default async function (w) {
   const { appId, typeId } = ids;
   const get = async (alias = 'main') => (await call('forms.get', { typeId, alias })).data;
   const save = (layout, alias = 'main', values = {}, more = {}) => call('forms.save', { typeId, alias, layout, values, ...more });
-  const draw = (layout, alias = 'main') => call('forms.draw', { typeId, alias, appId, layout });
+  const draw = (layout, alias = 'main', who = undefined) => w.draw('forms', { typeId, alias, appId, layout }, who);
   const formFor = async (who, more = '') => formIn(await who.go(ids.formUrl + more));
   const recordOf = async (title) => (await call('records.list', { appId, search: title })).data.items[0];
   const all = ['title', 'fields.city', 'fields.about', 'fields.price', 'fields.garden', 'fields.free_from', 'fields.kind', 'fields.contact', 'fields.website', 'fields.secret'];
@@ -46,7 +46,7 @@ export default async function (w) {
   check('the website shows it', top.is === 'steps' && top.blocks.map(({ props }) => props.title).join() === 'Where,More' && top.blocks[0].blocks[1].props.widths === '2-1' && !JSON.stringify(seen.form.blocks).includes('"key"'), JSON.stringify(seen.form.blocks));
   check('with its own words, and without what was taken out', seen.form.inputs['fields.city'].label === 'Which town?' && seen.form.inputs['fields.city'].help === 'Only its name' && !seen.form.inputs['fields.city'].required && !('fields.about' in seen.form.inputs), JSON.stringify(seen.form.inputs['fields.city']));
   const builder = await w.visitor().loginAdmin('builder1');
-  const text = (await builder.api('forms.draw', { typeId, alias: 'main', appId, layout: steps }, { lane: 'administrator/' })).data.form.blocks[0].blocks[0].blocks[2].props.html;
+  const text = (await draw(steps, 'main', builder)).data.form.blocks[0].blocks[0].blocks[2].props.html;
   check('HTML in it is cleaned, as Joomla does for the group of a person', text.includes('<b>per month</b>') && !/onclick|script/.test(text), text);
   check('a new field takes its place in the last step by itself', (await field(typeId, 'text', 'Late')).status === 200 && pathsIn([(await formFor(member)).form.blocks[0].blocks[1]]).includes('fields.late'));
   const boss = (await formFor(admin)).form.blocks[0].blocks[1];

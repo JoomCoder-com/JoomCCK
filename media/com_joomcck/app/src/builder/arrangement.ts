@@ -12,6 +12,8 @@ export interface Change {
   label?: string;
   help?: string;
   placeholder?: string;
+  /** By their tag, the same texts in other languages */
+  languages?: Record<string, Record<string, string>>;
   required?: string;
   required_when?: Condition | null;
   when?: Condition | null;

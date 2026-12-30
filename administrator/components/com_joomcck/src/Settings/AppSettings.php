@@ -33,9 +33,9 @@ final class AppSettings
         return new Form(
             Block::box(
                 Text::_('COM_JOOMCCK_TAB_GENERAL'),
-                Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255),
+                Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255)->inLanguages(),
                 Input::text('alias')->label(Text::_('JFIELD_ALIAS_LABEL'))->help(Text::_('COM_JOOMCCK_APP_ALIAS_DESC'))->max(191),
-                Input::textarea('description', 3)->label(Text::_('JGLOBAL_DESCRIPTION'))->help(Text::_('COM_JOOMCCK_APP_DESCRIPTION_DESC'))->filter('html'),
+                Input::textarea('description', 3)->label(Text::_('JGLOBAL_DESCRIPTION'))->help(Text::_('COM_JOOMCCK_APP_DESCRIPTION_DESC'))->filter('html')->inLanguages(),
                 Input::choice('types')->multiple()->label(Text::_('COM_JOOMCCK_CONTENT_TYPES'))->help(Text::_('COM_JOOMCCK_APP_TYPES_DESC'))->options($this->choices->types()),
                 Input::level('access')->label(Text::_('JFIELD_ACCESS_LABEL'))->default(1),
                 Input::menu('state')->label(Text::_('JSTATUS'))->required()->options($this->choices->states())->default(1)

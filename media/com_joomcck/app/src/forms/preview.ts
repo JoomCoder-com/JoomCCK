@@ -1,17 +1,10 @@
 // The page inside the form builder: it draws what the builder sends, and says what was clicked.
 import { createApp, nextTick, shallowReactive, toRaw } from 'vue';
+import { drawnBy, dress, type PreviewMessage } from '../site/preview-messages';
 import PreviewRoot from './PreviewRoot.vue';
 import { ready, refuse } from './send';
 import { createForm, type FormState } from './state';
 import type { FormSettings, InputSchema } from './types';
-
-/** What the builder and the preview say to each other. */
-export type PreviewPage = Omit<FormSettings, 'texts'>;
-export type PreviewMessage =
-  | { type: 'jcck-ready' }
-  | { type: 'jcck-draw'; page: PreviewPage; alias: string }
-  | { type: 'jcck-show'; part: string; path: string }
-  | { type: 'jcck-pick'; part: string };
 
 /** Joomla draws these on the real page. Here something with the same place stands for them. */
 const PLAIN: Record<string, string> = { editor: 'textarea', media: 'text' };
@@ -23,12 +16,18 @@ const element = root?.querySelector('form');
 if (root && element && builder !== window) {
   const shown = shallowReactive<{ form: FormState | null; turn: number }>({ form: null, turn: 0 });
   const say = (message: PreviewMessage): void => builder.postMessage(message, location.origin);
-  const texts = JSON.parse(root.dataset.jcckPreview ?? '{}') as FormSettings['texts'];
   const kept: Record<string, unknown> = {};
 
   createApp(PreviewRoot, { shown }).mount(element);
 
-  const draw = (page: PreviewPage, alias: string): void => {
+  let latest = 0;
+  let picked = { part: '', path: '' };
+
+  const draw = async (message: PreviewMessage & { type: 'jcck-draw' }): Promise<void> => {
+    const mine = ++latest;
+    const page = await (await drawnBy(root.dataset.jcckPreview!, message.sealed, () => mine === latest))?.json() as FormSettings | undefined;
+    if (!page || mine !== latest) return;
+
     if (shown.form) {
       for (const path of Object.keys(shown.form.inputs)) {
         if (shown.form.isFilledIn(path)) delete kept[path];
@@ -39,14 +38,16 @@ if (root && element && builder !== window) {
     for (const [path, input] of Object.entries(page.form.inputs)) page.form.inputs[path] = plain(input, path in page.scripts);
 
     // What was typed to try something stays, also when a question changes its place.
-    const form = createForm({ ...page, texts }, element);
+    const form = createForm(page, element);
     for (const path of Object.keys(page.form.inputs)) if (path in kept) form.set(path, kept[path]);
-    root.className = `com-joomcck jcck-page jcck-app-${alias}`;
+    dress(root, message);
     shown.form = form;
     shown.turn += 1;
+    await show();
   };
 
-  const show = async (part: string, path: string): Promise<void> => {
+  const show = async (): Promise<void> => {
+    const { part, path } = picked;
     if (path) shown.form?.reveal(path);
     await nextTick();
     for (const marked of element.querySelectorAll('.jcck-preview-picked')) marked.classList.remove('jcck-preview-picked');
@@ -60,8 +61,11 @@ if (root && element && builder !== window) {
 
   window.addEventListener('message', ({ origin, source, data }: MessageEvent<PreviewMessage>) => {
     if (origin !== location.origin || source !== builder) return;
-    if (data.type === 'jcck-draw') draw(data.page, data.alias);
-    if (data.type === 'jcck-show') void show(data.part, data.path);
+    if (data.type === 'jcck-draw') void draw(data);
+    if (data.type === 'jcck-show') {
+      picked = data;
+      void show();
+    }
   });
 
   element.addEventListener('click', (event) => {

@@ -6,15 +6,15 @@
  * @license    GNU General Public License version 2 or later
  */
 
-namespace JoomCoder\Component\Joomcck\Administrator\Filter;
+namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
 use Joomla\CMS\Application\CMSApplicationInterface;
 
 \defined('_JEXEC') or die;
 
 /**
- * A set of filters somebody is still building, on its way from the management app to the page of the website that
- * shows it. The website only draws what the server sealed a moment ago, and only for the person who builds it.
+ * A form or a set of filters somebody is still building, on its way from the management app to the page of the website
+ * that shows it. The website only draws what the server sealed a moment ago, and only for the person who builds it.
  */
 final class DraftSeal
 {
@@ -48,6 +48,6 @@ final class DraftSeal
 
     private function sign(string $text): string
     {
-        return hash_hmac('sha256', 'joomcck-filter-draft:' . $text, (string) $this->cms->get('secret'));
+        return hash_hmac('sha256', 'joomcck-draft:' . $text, (string) $this->cms->get('secret'));
     }
 }

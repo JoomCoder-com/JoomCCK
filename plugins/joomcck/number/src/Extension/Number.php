@@ -37,8 +37,8 @@ final class Number extends FieldType implements ReadsVersion6
             Input::number('min', 6)->label(Text::_('PLG_JOOMCCK_NUMBER_MIN')),
             Input::number('max', 6)->label(Text::_('PLG_JOOMCCK_NUMBER_MAX')),
             Input::number('decimals')->label(Text::_('PLG_JOOMCCK_NUMBER_DECIMALS'))->min(0)->max(6)->default(0),
-            Input::text('prefix')->label(Text::_('PLG_JOOMCCK_NUMBER_PREFIX'))->filter('spaces')->max(100),
-            Input::text('suffix')->label(Text::_('PLG_JOOMCCK_NUMBER_SUFFIX'))->filter('spaces')->max(100),
+            Input::text('prefix')->label(Text::_('PLG_JOOMCCK_NUMBER_PREFIX'))->filter('spaces')->max(100)->inLanguages(),
+            Input::text('suffix')->label(Text::_('PLG_JOOMCCK_NUMBER_SUFFIX'))->filter('spaces')->max(100)->inLanguages(),
         ];
     }
 

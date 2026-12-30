@@ -37,7 +37,7 @@ class HtmlView extends RecordsView
     {
         $set = $this->getModel()->getSet();
 
-        return ($set->isMain() || $set->title === '' ? Text::_('COM_JOOMCCK_SEARCH') : $set->title) . ' - ' . $this->ui->app->title;
+        return ($set->isMain() || $set->title === '' ? Text::_('COM_JOOMCCK_SEARCH') : $set->text()) . ' - ' . $this->ui->app->title;
     }
 
     protected function isOwnPage(?object $menu): bool

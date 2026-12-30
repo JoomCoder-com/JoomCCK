@@ -1,5 +1,5 @@
 // End-to-end test over HTTP: node tests/e2e.mjs [part ...] [site ...]
-// Run tests/users.sh once before. Every part makes its own Apps, so the sites and most parts run at
+// Run tests/users.sh and tests/german.sh once before. Every part makes its own Apps, so the sites and most parts run at
 // the same time, and it can run again and again.
 import { readdirSync } from 'node:fs';
 import { world } from './lib/world.mjs';

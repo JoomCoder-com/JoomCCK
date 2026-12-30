@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Packages;
 
+use JoomCoder\Component\Joomcck\Administrator\Extension\PluginTexts;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\RegisterFieldsEvent;
 use JoomCoder\Component\Joomcck\Administrator\Form\BlockKind;
@@ -30,6 +31,8 @@ use Joomla\Event\SubscriberInterface;
  */
 class AppPackage extends CMSPlugin implements SubscriberInterface
 {
+    use PluginTexts;
+
     protected $autoloadLanguage = true;
 
     private string $namespace = '';

@@ -64,6 +64,14 @@ final class Input implements \JsonSerializable
 
     private bool $isLevel = false;
 
+    /** Can it be written in other languages too? The name of what they are stored as, and what people read about it. */
+    private ?string $inLanguages = null;
+
+    private string $languagesHelp = '';
+
+    /** @var self[] The same question in the other languages of the website */
+    private array $translations = [];
+
     /** @var array<string, mixed> What only this kind of input knows */
     private array $props = [];
 
@@ -226,6 +234,22 @@ final class Input implements \JsonSerializable
     public function default(mixed $value): self
     {
         $this->default = $value;
+
+        return $this;
+    }
+
+    /**
+     * A text that can be written in every language of the website. Who reads it gets theirs, without any work for you:
+     * $field->params->get('hint') is in the right language already.
+     *
+     * @param string $name When it is more than a text, such as lines with values that are stored: the other languages
+     *                     come as a setting with this name, and this one stays as it is
+     * @param string $help What people have to know when they write it
+     */
+    public function inLanguages(string $name = '', string $help = ''): self
+    {
+        $this->inLanguages   = $name;
+        $this->languagesHelp = $help;
 
         return $this;
     }
@@ -405,6 +429,38 @@ final class Input implements \JsonSerializable
     }
 
     // ---- For the form
+
+    /**
+     * With one more question for each language, if it can have them.
+     *
+     * @param array<string, string> $languages Tag => name
+     * @param string                $at        Where the answers are kept, for example "params.languages"
+     */
+    public function translated(array $languages, string $at): self
+    {
+        if ($this->inLanguages === null) {
+            return $this;
+        }
+
+        $copy = clone $this;
+        $path = $this->inLanguages === '' ? $this->path : preg_replace('/[^.]+$/', $this->inLanguages, $this->path);
+
+        foreach ($languages as $tag => $name) {
+            $one = $this->at($at . '.' . $tag . '.' . $path)->label(Text::sprintf('COM_JOOMCCK_LABEL_IN_LANGUAGE', $this->label, $name))->help($this->languagesHelp);
+            $one->required        = false;
+            $one->default         = null;
+            $one->inLanguages     = null;
+            $copy->translations[] = $one;
+        }
+
+        return $copy;
+    }
+
+    /** @return self[] */
+    public function translations(): array
+    {
+        return $this->translations;
+    }
 
     public function path(): string
     {
@@ -740,6 +796,7 @@ final class Input implements \JsonSerializable
             'multiple'    => $this->isMultiple(),
             'props'       => $this->props,
             'inputs'      => array_combine(array_map(static fn (self $input) => $input->path(), $this->inputs), $this->inputs),
+            'languages'   => array_map(static fn (self $input) => $input->path(), $this->translations),
         ], static fn (mixed $value) => $value !== '' && $value !== false && $value !== null && $value !== []);
     }
 

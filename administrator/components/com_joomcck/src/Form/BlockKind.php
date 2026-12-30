@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
 
 \defined('_JEXEC') or die;
 
@@ -46,7 +47,7 @@ final class BlockKind
     /** What is set, each time new: the inputs hold the answers of one block. */
     public function form(array $props = []): SettingsForm
     {
-        return new SettingsForm(new Form(...$this->settings), $props);
+        return new SettingsForm(new Form(...$this->settings), $props, Translations::KEY);
     }
 
     /** @param array<string, mixed> $props As they are stored */

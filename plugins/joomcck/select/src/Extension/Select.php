@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
 use Joomla\CMS\Language\Text;
 use Joomla\Registry\Registry;
 
@@ -32,7 +33,8 @@ final class Select extends FieldType implements ReadsVersion6
     public function settings(): array
     {
         return [
-            Input::textarea('options', 8)->label(Text::_('PLG_JOOMCCK_SELECT_OPTIONS'))->help(Text::_('PLG_JOOMCCK_SELECT_OPTIONS_DESC'))->required(),
+            Input::textarea('options', 8)->label(Text::_('PLG_JOOMCCK_SELECT_OPTIONS'))->help(Text::_('PLG_JOOMCCK_SELECT_OPTIONS_DESC'))->required()
+                ->inLanguages('option_texts', Text::_('PLG_JOOMCCK_SELECT_OPTION_TEXTS_DESC')),
             Input::toggle('multiple')->label(Text::_('PLG_JOOMCCK_SELECT_MULTIPLE')),
             Input::menu('look')->label(Text::_('PLG_JOOMCCK_SELECT_LOOK'))->required()->options([
                 'auto'    => Text::_('PLG_JOOMCCK_SELECT_LOOK_AUTO'),
@@ -55,17 +57,10 @@ final class Select extends FieldType implements ReadsVersion6
     /** One choice per line: "value | Label", or only a label. */
     public function options(FieldDefinition $field): array
     {
-        $options = [];
+        $options = self::lines((string) $field->params->get('options', ''));
 
-        foreach (preg_split('/\R/', (string) $field->params->get('options', '')) as $line) {
-            $parts = array_map('trim', explode('|', $line, 2));
-
-            if ($parts[0] !== '') {
-                $options[mb_substr($parts[0], 0, 191)] = $parts[1] ?? $parts[0];
-            }
-        }
-
-        return $options;
+        // What is stored stays the same in every language, so these only bring other labels.
+        return array_map(Translations::words(...), array_replace($options, array_intersect_key(self::lines((string) $field->params->get('option_texts', '')), $options)));
     }
 
     public function normalise(mixed $raw, FieldDefinition $field): array
@@ -129,6 +124,22 @@ final class Select extends FieldType implements ReadsVersion6
         if (max([0, ...array_map('count', $records)]) > 1) {
             $settings->set('multiple', 1);
         }
+    }
+
+    /** @return array<string, string> Value => label */
+    private static function lines(string $text): array
+    {
+        $lines = [];
+
+        foreach (preg_split('/\R/', $text) as $line) {
+            $parts = array_map('trim', explode('|', $line, 2));
+
+            if ($parts[0] !== '') {
+                $lines[mb_substr($parts[0], 0, 191)] = $parts[1] ?? $parts[0];
+            }
+        }
+
+        return $lines;
     }
 
     /** "Red^#f00" had a color behind the text, and "|" now separates a value from its label. */

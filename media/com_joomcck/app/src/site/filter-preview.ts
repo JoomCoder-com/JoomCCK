@@ -1,22 +1,21 @@
 // The page inside the builder for a set of filters. The website draws the set as it is now, and this puts it here.
-import type { FilterMessage } from './filter-messages';
 import { prepare } from './filters';
+import { drawnBy, dress, type PreviewMessage } from './preview-messages';
 
 const builder = window.parent;
 const root = document.querySelector<HTMLElement>('[data-jcck-filter-preview]');
 
 if (root && builder !== window) {
-  const say = (message: FilterMessage): void => builder.postMessage(message, location.origin);
+  const say = (message: PreviewMessage): void => builder.postMessage(message, location.origin);
   let latest = 0;
   let picked = '';
 
-  const draw = async ({ sealed, alias, isNarrow }: FilterMessage & { type: 'jcck-filters' }): Promise<void> => {
+  const draw = async (message: PreviewMessage & { type: 'jcck-draw' }): Promise<void> => {
     const mine = ++latest;
-    const response = await fetch(root.dataset.jcckFilterPreview!, { method: 'POST', body: new URLSearchParams({ draft: sealed }) });
-    const html = await response.text();
-    if (mine !== latest || !response.ok) return;
+    const html = await (await drawnBy(root.dataset.jcckFilterPreview!, message.sealed, () => mine === latest))?.text();
+    if (html === undefined || mine !== latest) return;
 
-    root.className = `com-joomcck jcck-page jcck-app-${alias}${isNarrow ? ' jcck-preview-narrow' : ''}`;
+    dress(root, message);
     root.innerHTML = html;
     for (const form of root.querySelectorAll('form')) prepare(form, true);
     mark(false);
@@ -33,9 +32,9 @@ if (root && builder !== window) {
     if (hasMoved && (top < 0 || (bottom > innerHeight && height < innerHeight))) scrollBy(0, top - Math.max(16, (innerHeight - height) / 2));
   };
 
-  addEventListener('message', ({ origin, source, data }: MessageEvent<FilterMessage>) => {
+  addEventListener('message', ({ origin, source, data }: MessageEvent<PreviewMessage>) => {
     if (origin !== location.origin || source !== builder) return;
-    if (data.type === 'jcck-filters') void draw(data);
+    if (data.type === 'jcck-draw') void draw(data);
     if (data.type === 'jcck-show') {
       picked = data.part;
       mark(true);

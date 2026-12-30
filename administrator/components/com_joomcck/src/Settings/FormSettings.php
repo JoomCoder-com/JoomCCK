@@ -77,7 +77,7 @@ final class FormSettings
                 ])->default(''),
                 Input::text('after_url')->label(Text::_('COM_JOOMCCK_FORM_AFTER_ADDRESS'))->help(Text::_('COM_JOOMCCK_FORM_AFTER_ADDRESS_DESC'))
                     ->max(2000)->rule('address')->required()->showWhen('after', 'url'),
-                Input::textarea('after_text', 3)->label(Text::_('COM_JOOMCCK_FORM_AFTER_TEXT'))->help(Text::_('COM_JOOMCCK_FORM_AFTER_TEXT_DESC') . ' ' . $help)->max(2000)
+                Input::textarea('after_text', 3)->label(Text::_('COM_JOOMCCK_FORM_AFTER_TEXT'))->help(Text::_('COM_JOOMCCK_FORM_AFTER_TEXT_DESC') . ' ' . $help)->max(2000)->inLanguages()
             ),
             Block::box(
                 Text::_('COM_JOOMCCK_FORM_MAIL'),
@@ -90,8 +90,8 @@ final class FormSettings
                 Input::rows('mail_to', Input::email('address')->label(Text::_('COM_JOOMCCK_FORM_MAIL_ADDRESS'))->required()->max(255))
                     ->label(Text::_('COM_JOOMCCK_FORM_MAIL_TO'))->max(10)->showWhen('mail_when'),
                 Input::toggle('mail_author')->label(Text::_('COM_JOOMCCK_FORM_MAIL_AUTHOR'))->help(Text::_('COM_JOOMCCK_FORM_MAIL_AUTHOR_DESC'))->showWhen('mail_when'),
-                Input::text('mail_subject')->label(Text::_('COM_JOOMCCK_FORM_MAIL_SUBJECT'))->placeholder(Text::_('COM_JOOMCCK_MAIL_NEW'))->max(255)->showWhen('mail_when'),
-                Input::textarea('mail_text', 6)->label(Text::_('COM_JOOMCCK_FORM_MAIL_TEXT'))->placeholder(Text::_('COM_JOOMCCK_MAIL_TEXT'))->help($help)->max(10000)->showWhen('mail_when')
+                Input::text('mail_subject')->label(Text::_('COM_JOOMCCK_FORM_MAIL_SUBJECT'))->placeholder(Text::_('COM_JOOMCCK_MAIL_NEW'))->max(255)->showWhen('mail_when')->inLanguages(),
+                Input::textarea('mail_text', 6)->label(Text::_('COM_JOOMCCK_FORM_MAIL_TEXT'))->placeholder(Text::_('COM_JOOMCCK_MAIL_TEXT'))->help($help)->max(10000)->showWhen('mail_when')->inLanguages()
             ),
         ];
     }

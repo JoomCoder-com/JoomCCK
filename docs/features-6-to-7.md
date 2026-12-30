@@ -121,7 +121,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
 | F1 | Several Apps on one site, each with own types, categories, look and access | Keep | Free | done | Same as in 6. |
-| F2 | Status, access, language, description | Keep | Free | part | Language is planned. |
+| F2 | Status, access, language, description | Keep | Free | part | Title and description can be written in each language of the site. An App for one language only is planned. |
 | F3 | Offline App with a message | Keep | Free | planned | Same as in 6. |
 | F4 | Start page of the App with own rules | Keep | Free | planned | Same as in 6. |
 | F5 | Featured records first | Keep | Free | done | Same as in 6. |
@@ -160,6 +160,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F191 | Several forms for one type | New | Free | done | For new or existing records, an App, a user group, an own link or a menu item. |
 | F192 | Themes for everything JoomCCK shows, light and dark | New | Free | done | Four are included, for the whole site or one App. An own theme is made in the editor, with a preview that says which colours are hard to read, or is a folder. It can be based on another one, be downloaded, and comes along in the file of an App. See `forms.md`. |
 | F219 | Own input for one field, one kind of field, or all of them, as one script | New | Free | done | In the site template, a theme or an App package, without a build tool. See `forms.md`. |
+| F220 | Texts of Apps, types, fields, categories, forms and filters in each language of the site | New | Free | done | Written next to the first text, with a preview in every language. Language keys still work. See `forms.md`. |
 
 ### Field types
 

@@ -141,7 +141,7 @@ final class AppActions extends Actions
 
     private function stored(Table $row, AppDefinition $app): array
     {
-        return ['params' => $app->params->toArray(), 'types' => $app->typeIds] + $this->columns($row);
+        return ['params' => (new Registry($row->params))->toArray(), 'types' => $app->typeIds] + $this->columns($row);
     }
 
     /** @param int[] $types */

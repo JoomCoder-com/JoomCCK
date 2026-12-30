@@ -12,13 +12,12 @@ import PreviewFrame from '../builder/PreviewFrame.vue';
 import PageHead from '../components/PageHead.vue';
 import SettingsBlocks from '../components/SettingsBlocks.vue';
 import { ready, refuse } from '../forms/send';
-import type { PreviewMessage, PreviewPage } from '../forms/preview';
 import { createForm, type FormState } from '../forms/state';
 import type { BlockSchema, Errors, FormSchema } from '../forms/types';
 import { ApiError, call, formTexts, t } from '../lib/api';
 import { useLoad } from '../lib/load';
 import { useUnsaved } from '../lib/unsaved';
-import type { FilterMessage } from '../site/filter-messages';
+import type { Language, PreviewMessage } from '../site/preview-messages';
 
 interface Loaded {
   /** The content type a form is for, or the App of the filters */
@@ -35,6 +34,8 @@ interface Loaded {
   questions: Question[];
   kinds: Kind[];
   apps: { id: number; title: string; alias: string }[];
+  /** Nothing on a website in one language */
+  languages: Language[];
   /** Only for filters: the fields one filter can be made for */
   fields?: { name: string; label: string; kind: string }[];
 }
@@ -78,6 +79,7 @@ watch(data, async (answer) => {
   chosen.value = '';
   errors.value = {};
   appId.value = loaded.apps[0]?.id ?? 0;
+  language.value ||= loaded.languages[0]?.tag ?? '';
   await nextTick();
   if (settingsForm.value) settings.value = createForm({ form: loaded.settings, prefix: 'jcck-form-set', heading: 4, parts: {}, scripts: {}, texts: formTexts() }, settingsForm.value);
   savedSettings = JSON.stringify(settings.value?.values);
@@ -291,7 +293,8 @@ provide(BUILDER, {
 
 // ---- The preview
 const appId = ref(0);
-const drawn = shallowRef<PreviewMessage | FilterMessage | null>(null);
+const language = ref('');
+const drawn = shallowRef<PreviewMessage | null>(null);
 const previewUrl = `index.php?option=com_joomcck&view=preview${isForm ? '' : '&layout=filters'}`;
 const chosenPart = computed(() => ({
   part: chosen.value,
@@ -305,10 +308,10 @@ async function draw(): Promise<void> {
 
   try {
     // A rule somebody is still making does not count yet.
-    const answer = await call<PreviewPage & { sealed: string }>(`${props.kind}.draw`, { ...subject, alias: props.alias, appId: appId.value, layout: model.toSend(model.finished(form.value), data.value?.questions ?? []) });
+    const { sealed } = await call<{ sealed: string }>(`${props.kind}.draw`, { ...subject, alias: props.alias, appId: appId.value, language: language.value, layout: model.toSend(model.finished(form.value), data.value?.questions ?? []) });
     if (mine !== latest) return;
     const alias = data.value?.apps.find(({ id }) => id === appId.value)?.alias ?? '';
-    drawn.value = isForm ? { type: 'jcck-draw', page: answer, alias } : { type: 'jcck-filters', sealed: answer.sealed, alias, isNarrow: isNarrow.value };
+    drawn.value = { type: 'jcck-draw', sealed, alias, isNarrow: isNarrow.value, language: data.value?.languages.find(({ tag }) => tag === language.value) };
     errors.value = {};
     notDrawn.value = '';
   } catch (reason) {
@@ -319,7 +322,7 @@ async function draw(): Promise<void> {
 /** Beside a list there is less room. */
 const isNarrow = computed(() => ['start', 'end'].includes(String((settings.value?.values.params as { place?: string } | undefined)?.place ?? '')));
 
-watch([form, appId, isNarrow], () => {
+watch([form, appId, isNarrow, language], () => {
   clearTimeout(wait);
   wait = window.setTimeout(() => void draw(), 350);
 });
@@ -460,7 +463,7 @@ async function takeAway(): Promise<void> {
         <NewFilter v-if="data.fields" :fields="data.fields" :make="combine" />
       </section>
 
-      <PreviewFrame v-model:app="appId" :address="previewUrl" :page="drawn" :apps="data.apps" :chosen="chosenPart" @pick="pick" />
+      <PreviewFrame v-model:app="appId" v-model:language="language" :address="previewUrl" :page="drawn" :apps="data.apps" :languages="data.languages" :chosen="chosenPart" @pick="pick" />
     </div>
 
     <div class="jcck-savebar">

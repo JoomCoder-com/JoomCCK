@@ -10,16 +10,15 @@ namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Form\Filling;
-use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormLayout;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
-use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Settings\FormSettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
@@ -45,35 +44,15 @@ final class FormActions extends ArrangementActions
         ] + $this->builder($form, $this->describe($type, $inputs), $inputs);
     }
 
-    /** The form as the website will show it, before it is saved. Every question is in it, whoever may answer it. */
-    public function draw(array $input, User $user): array
-    {
-        $form    = $this->one($input);
-        $type    = $this->structure()->type($form->subjectId);
-        $appId   = (int) ($input['appId'] ?? 0);
-        $app     = $appId > 0 && \in_array($type->id, $this->structure()->app($appId)?->typeIds ?? [], true) ? $this->structure()->app($appId) : null;
-        $inputs  = $this->container->get(RecordFormBuilder::class)->questions($app, $type);
-        $read    = $this->read($type->id, (array) ($input['layout'] ?? []), true);
-        $draft   = $form->arranged($read['blocks'], $read['inputs'], $read['unused']);
-        $drawn   = (new Form(...$this->layout($type->id)->draw($draft, $inputs, static fn () => null, true)))->fill(RecordFormBuilder::published($type))->prefill();
-        $scripts = $this->container->get(ScriptOverrides::class);
-
-        return [
-            'form'    => $drawn,
-            'parts'   => (object) $scripts->parts($app),
-            'scripts' => (object) $this->scripts($scripts, $app, $type, $drawn),
-        ];
-    }
-
     /** After a question got another path: every form asks it where it did. */
     public function rename(int $typeId, string $from, string $to): void
     {
         foreach ($this->structure()->formsOf($typeId) as $form) {
             if ($form->id > 0) {
-                $texts = array_map(
-                    static fn (mixed $text) => Filling::renamed((string) $text, $from, $to),
-                    array_intersect_key($form->params->toArray(), array_flip(AfterSaving::TEXTS))
-                );
+                $texts = array_intersect_key($form->params->toArray(), array_flip([...AfterSaving::TEXTS, Translations::KEY]));
+                array_walk_recursive($texts, static function (mixed &$text) use ($from, $to): void {
+                    $text = Filling::renamed((string) $text, $from, $to);
+                });
                 $this->rewrite($form, FormLayout::renamed(self::stored($form), $from, $to), $texts);
             }
         }
@@ -186,25 +165,10 @@ final class FormActions extends ArrangementActions
                 $layout,
                 $path,
                 $inputs[$path] ?? null,
-                $field ? Text::_($field->label) : $titles[$path] ?? '',
+                $field ? $field->label : $titles[$path] ?? '',
                 $kind?->title() ?? $field->fieldType ?? '',
                 $icons[$path] ?? $kind?->icon() ?? 'triangle-exclamation'
             );
         }, $this->paths($type->id, $inputs, []));
-    }
-
-    /** @return array<string, string> Path of an input => the own script that draws it */
-    private function scripts(ScriptOverrides $scripts, ?AppDefinition $app, TypeDefinition $type, Form $form): array
-    {
-        $kinds = [];
-
-        foreach ($this->structure()->fieldsOf($type->id) as $field) {
-            $kinds['fields.' . $field->name] = [$field->name, $field->fieldType];
-        }
-
-        return array_filter(array_map(
-            static fn (Input $input) => $scripts->input($app, $input->is, ...($kinds[$input->path()] ?? [])) ?: ScriptOverrides::module($input),
-            $form->inputs
-        ), 'strlen');
     }
 }

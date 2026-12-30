@@ -8,4 +8,4 @@
 
 \defined('_JEXEC') or die;
 ?>
-<div class="com-joomcck jcck-page" data-jcck-preview="<?php echo $this->escape($this->texts); ?>"><form class="jcck-form" novalidate></form></div>
+<div class="com-joomcck jcck-page" data-jcck-preview="<?php echo $this->escape($this->address); ?>"><form class="jcck-form" novalidate></form></div>

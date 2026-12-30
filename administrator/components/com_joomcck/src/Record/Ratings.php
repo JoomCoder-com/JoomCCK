@@ -64,6 +64,16 @@ final class Ratings
             }
         }
 
+        // "Price | Preis": in another language only the words change.
+        foreach (explode("\n", (string) $settings->get('rating_line_texts', '')) as $line) {
+            [$label, $text] = array_map('trim', explode('|', $line, 2)) + ['', ''];
+            $key            = self::key((string) preg_replace('/\s+/u', ' ', $label));
+
+            if ($text !== '' && isset($lines[$key])) {
+                $lines[$key] = $text;
+            }
+        }
+
         return \array_slice($lines ?: ['' => ''], 0, 20, true);
     }
 

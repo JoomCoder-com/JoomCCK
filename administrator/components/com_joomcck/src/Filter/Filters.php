@@ -142,7 +142,7 @@ final class Filters
         $kind    = $kindOf($fields[0]);
         $fields  = array_values(array_filter($fields, static fn (FieldDefinition $field) => $kindOf($field) === $kind));
         $plugins = array_map(fn (FieldDefinition $field) => $this->registry->get($field->fieldType), $fields);
-        $labels  = array_unique(array_map(static fn (FieldDefinition $field) => Text::_($field->label), $fields));
+        $labels  = array_unique(array_map(static fn (FieldDefinition $field) => $field->label, $fields));
         $options = [];
 
         foreach ($kind[0] === 'options' ? $fields : [] as $i => $field) {
@@ -200,8 +200,8 @@ final class Filters
         foreach ($fields as $field) {
             if ($field->sortable) {
                 $sorts += [
-                    $field->name . '.asc'  => Text::sprintf('COM_JOOMCCK_SORT_ASC', Text::_($field->label)),
-                    $field->name . '.desc' => Text::sprintf('COM_JOOMCCK_SORT_DESC', Text::_($field->label)),
+                    $field->name . '.asc'  => Text::sprintf('COM_JOOMCCK_SORT_ASC', $field->label),
+                    $field->name . '.desc' => Text::sprintf('COM_JOOMCCK_SORT_DESC', $field->label),
                 ];
             }
         }

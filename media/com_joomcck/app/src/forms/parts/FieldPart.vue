@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import ControlSlot from '../ControlSlot.vue';
 import { lookOf, useField } from '../field';
+import LanguageTexts from '../LanguageTexts.vue';
 import type { InputSchema } from '../types';
 
 const props = defineProps<{ path: string; input: InputSchema }>();
@@ -22,6 +23,7 @@ const role = computed(() => (props.input.is === 'choice' && !props.input.multipl
       <p v-if="input.help" :id="`${id}-help`" class="jcck-help">{{ input.help }}</p>
       <ControlSlot :path="path" :input="input" />
       <p v-if="errors.length" :id="`${id}-error`" class="jcck-error"><span v-for="error in errors" :key="error">{{ error }}</span></p>
+      <LanguageTexts v-if="input.languages" :path="path" :input="input" />
     </div>
   </div>
 </template>

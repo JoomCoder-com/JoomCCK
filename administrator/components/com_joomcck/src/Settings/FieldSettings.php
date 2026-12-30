@@ -31,9 +31,9 @@ final class FieldSettings
         return new Form(...[
             Block::box(
                 Text::_('COM_JOOMCCK_TAB_GENERAL'),
-                Input::text('label')->label(Text::_('COM_JOOMCCK_FIELD_LABEL'))->required()->max(255),
+                Input::text('label')->label(Text::_('COM_JOOMCCK_FIELD_LABEL'))->required()->max(255)->inLanguages(),
                 Input::text('name')->label(Text::_('COM_JOOMCCK_FIELD_NAME'))->help(Text::_('COM_JOOMCCK_FIELD_NAME_DESC'))->max(64),
-                Input::textarea('description', 2)->label(Text::_('COM_JOOMCCK_FIELD_HELP')),
+                Input::textarea('description', 2)->label(Text::_('COM_JOOMCCK_FIELD_HELP'))->inLanguages(),
                 Input::toggle('required')->label(Text::_('COM_JOOMCCK_REQUIRED')),
                 Input::menu('state')->label(Text::_('JSTATUS'))->required()->options($this->choices->states())->default(1)
             ),

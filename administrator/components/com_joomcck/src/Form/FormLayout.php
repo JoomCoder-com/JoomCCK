@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
@@ -167,12 +168,12 @@ class FormLayout
     public function questionSettings(Input $input, bool $isAlwaysAsked): Form
     {
         $parts = [
-            Input::text('label')->label(Text::_('COM_JOOMCCK_QUESTION_LABEL'))->placeholder($input->labelText())->max(255),
-            Input::textarea('help', 2)->label(Text::_('COM_JOOMCCK_QUESTION_HELP'))->placeholder($input->helpText())->max(2000),
+            Input::text('label')->label(Text::_('COM_JOOMCCK_QUESTION_LABEL'))->placeholder($input->labelText())->max(255)->inLanguages(),
+            Input::textarea('help', 2)->label(Text::_('COM_JOOMCCK_QUESTION_HELP'))->placeholder($input->helpText())->max(2000)->inLanguages(),
         ];
 
         if (\in_array($input->is, ['text', 'textarea', 'email', 'link', 'number'], true)) {
-            $parts[] = Input::text('placeholder')->label(Text::_('COM_JOOMCCK_QUESTION_PLACEHOLDER'))->help(Text::_('COM_JOOMCCK_QUESTION_PLACEHOLDER_DESC'))->max(255);
+            $parts[] = Input::text('placeholder')->label(Text::_('COM_JOOMCCK_QUESTION_PLACEHOLDER'))->help(Text::_('COM_JOOMCCK_QUESTION_PLACEHOLDER_DESC'))->max(255)->inLanguages();
         }
 
         if (!$isAlwaysAsked) {
@@ -194,21 +195,29 @@ class FormLayout
         return new Form(...$parts);
     }
 
-    /** A text somebody typed into the builder; the name of a language text becomes that text. */
-    public static function words(string $text): string
-    {
-        return preg_match('/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/', $text) === 1 ? Text::_($text) : $text;
-    }
-
     /** @return array<string, string> The names of language texts in an arrangement, with what they say here */
     public static function wordsIn(array $layout): array
     {
         $found = [];
         array_walk_recursive($layout, static function (mixed $text) use (&$found): void {
-            if (\is_string($text) && ($words = self::words($text)) !== $text) {
+            if (\is_string($text) && ($words = Translations::words($text)) !== $text) {
                 $found[$text] = $words;
             }
         });
+
+        return $found;
+    }
+
+    /** @return array<string, array> The languages there are texts in, by their tag */
+    public static function languagesIn(array $layout): array
+    {
+        $found = [];
+
+        foreach ($layout as $name => $part) {
+            if (\is_array($part)) {
+                $found += $name === Translations::KEY ? array_fill_keys(array_keys($part), []) : self::languagesIn($part);
+            }
+        }
 
         return $found;
     }
@@ -408,7 +417,7 @@ class FormLayout
                 continue;
             }
 
-            $props = array_map(static fn (mixed $value) => \is_string($value) ? self::words($value) : $value, (array) ($block['props'] ?? []));
+            $props = array_map(static fn (mixed $value) => \is_string($value) ? Translations::words($value) : $value, array_diff_key(Translations::of((array) ($block['props'] ?? [])), [Translations::KEY => 0]));
             $made  = new Block($kind->name, $kind->draw($props), $kind->holds === BlockKind::NOTHING ? null : $children);
 
             // In a record that exists everything is answered already: people go straight to what they want to change.
@@ -426,14 +435,15 @@ class FormLayout
     /** @return Input|null Null when it is certain that nobody has to be asked */
     protected function refined(Input $input, array $change, callable $isAsked, callable $valueOf, callable $textOf): ?Input
     {
-        $input = $input->at($input->path());
+        $input  = $input->at($input->path());
+        $change = Translations::of($change);
         // True and false when it is certain already.
         $left  = static fn (mixed $rule): Condition|bool => \is_bool($rule) || $rule === null ? $rule ?? true
             : (Condition::from($rule, Condition::pathsIn($rule))?->settled($isAsked, $valueOf) ?? true);
 
         foreach (['label', 'help', 'placeholder'] as $text) {
             if (($change[$text] ?? '') !== '') {
-                $input->$text(self::words($change[$text]));
+                $input->$text(Translations::words($change[$text]));
             }
         }
 
@@ -451,7 +461,7 @@ class FormLayout
             if (($when = $left($rule['when'] ?? null)) !== false) {
                 $filling = \is_array($rule['value']) || $input->choices() !== null
                     ? Filling::choices($rule['value'])
-                    : Filling::text(self::words($rule['value']))->settled($isAsked, $textOf);
+                    : Filling::text(Translations::words($rule['value']))->settled($isAsked, $textOf);
                 $input->fillWith($filling, $when === true ? null : $when);
             }
         }
@@ -553,14 +563,14 @@ class FormLayout
             default                          => [],
         } + $sent;
 
-        $answers  = (new SettingsForm($this->questionSettings(Input::text($path), $isAlwaysAsked)))->change(array_filter($sent, 'is_string'));
+        $answers  = $this->change(new SettingsForm($this->questionSettings(Input::text($path), $isAlwaysAsked), [], Translations::KEY), $sent);
         $required = $answers->get('required');
 
         foreach ($answers->errors() as $name => $texts) {
             $errors[$path . '.' . $name] = $texts;
         }
 
-        $change = array_filter(array_intersect_key($answers->all(), ['label' => 0, 'help' => 0, 'placeholder' => 0]), 'strlen');
+        $change = Translations::written(array_intersect_key($answers->all(), ['label' => 0, 'help' => 0, 'placeholder' => 0, Translations::KEY => 0]));
         $others = array_values(array_diff($paths, [$path]));
 
         if ($answers->get('lock') === 'when') {
@@ -585,6 +595,12 @@ class FormLayout
         }
 
         return array_filter($change + ['when' => $this->readCondition($sent['when'] ?? null, $others, $path, $errors)], static fn (mixed $value) => $value !== null);
+    }
+
+    /** What was sent about one question, without what has an editor of its own. */
+    protected function change(SettingsForm $settings, array $sent): Answers
+    {
+        return $settings->change(array_filter($sent, 'is_string') + array_filter([Translations::KEY => $sent[Translations::KEY] ?? null], 'is_array'));
     }
 
     /**

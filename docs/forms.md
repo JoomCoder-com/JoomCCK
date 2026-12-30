@@ -9,6 +9,7 @@ needs no build tool, unless you want one.
 - [Arrange a form](#arrange-a-form)
 - [Rules between questions](#rules-between-questions)
 - [Several forms for one content type](#several-forms-for-one-content-type)
+- [Texts in several languages](#texts-in-several-languages)
 - [Change the look with a theme](#change-the-look-with-a-theme)
 - [Give the questions another place](#give-the-questions-another-place)
 - [Replace an input with your own](#replace-an-input-with-your-own)
@@ -155,6 +156,27 @@ An own layout puts the pencil where it likes. It is empty for who may not change
 
 After a change the part with the class `jcck-record` is replaced, or the list. A script that did something to it listens
 for `joomla:updated`, the event Joomla has for this.
+
+## Texts in several languages
+
+On a website with more than one content language, every text people read has "In other languages" below it: labels, help,
+examples, choices, titles and descriptions of Apps, content types and categories, the texts in a form or a set of filters,
+the lines of a rating, and the message and the e-mail after saving. Write the text of the website's own language above,
+and the others below it.
+
+- **What you leave empty** is shown in the first language.
+- **Choices** have one line for each: the stored value, then its text, for example `flat | Wohnung`. The lines of a rating
+  work the same way, with the first text in place of the value. Records and stars belong to the value, so it does not
+  matter in which language somebody chose it.
+- **The preview** of the builder has a menu with the languages of the website. It shows the form as people with that
+  language get it, also the texts of Joomla and JoomCCK.
+- **The name of a language text**, such as `COM_EXAMPLE_CITY`, still works in all of these places. It is good for an App
+  that comes with language files.
+- **E-mails** to the addresses in the form use the first text. Who saved the record gets the language of the page.
+- **The file of an App** has all languages, also those the other website does not have yet.
+- Where a translation of JoomCCK is not complete, people read English.
+
+What a record says is not translated, and neither are texts that fill in a question: they become an answer.
 
 ## Change the look with a theme
 
@@ -509,6 +531,7 @@ $form = new Form(
 | Method | |
 |---|---|
 | `label()`, `help()`, `placeholder()` | Texts, already translated |
+| `inLanguages()` | In settings: people can write this text in the other languages of the website too, see below |
 | `required()` | Also with a condition: `->required(Condition::filled('price'))` |
 | `showWhen()` | Only asked when it is true. A question that is not shown is not checked and not saved |
 | `locked()` | People can't change it, always or with a condition. `concealed()` does not show it either |
@@ -592,6 +615,17 @@ public function settings(): array
 // In your code and your layouts:
 $most = (int) $field->params->get('most', 5);
 ```
+
+A text that visitors read gets `->inLanguages()`. People can then write it in the other languages of the website, and
+`$field->params` has the one for whoever reads the page:
+
+```php
+Input::text('hint')->label(Text::_('PLG_JOOMCCK_STARS_HINT'))->inLanguages(),
+```
+
+It works in the settings of a part for the builder too. When a setting is more than a text, such as lines with values, give
+the translations a name and a help text of their own: `->inLanguages('line_texts', 'One per line: value | text')`. The
+setting itself then stays the same in every language, and your code looks for the texts in `line_texts`.
 
 Use `Input::level()` for who can see or do something. People who set up fields can then only give the access they have
 themselves. Several boxes are possible too: `return [Block::box('Stars', ...), Block::box('Results', ...)]`.

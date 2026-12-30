@@ -9,7 +9,6 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
-use JoomCoder\Component\Joomcck\Administrator\Filter\DraftSeal;
 use JoomCoder\Component\Joomcck\Administrator\Filter\Filter;
 use JoomCoder\Component\Joomcck\Administrator\Filter\FilterLayouts;
 use JoomCoder\Component\Joomcck\Administrator\Filter\FilterList;
@@ -52,15 +51,6 @@ final class FilterActions extends ArrangementActions
         ] + $this->builder($set, $this->describe($app, $inputs, $set->blocks), $inputs);
     }
 
-    /** The set checked and sealed: the website itself draws it, with its template, its language and its own files. */
-    public function draw(array $input, User $user): array
-    {
-        $set  = $this->one($input);
-        $read = $this->read($set->subjectId, (array) ($input['layout'] ?? []), true);
-
-        return ['sealed' => (new DraftSeal(Factory::getApplication()))->seal(['app' => $set->subjectId, 'alias' => $set->alias, 'layout' => $read, 'params' => $set->params], (int) $user->id)];
-    }
-
     /** What the builder has to know about one filter for several fields, once somebody asks for it. */
     public function combine(array $input, User $user): array
     {
@@ -73,7 +63,7 @@ final class FilterActions extends ArrangementActions
             throw new ApiError(422, Text::_('COM_JOOMCCK_ERROR_FILTER_FIELDS'));
         }
 
-        return $this->describe($app, [$path => $filter->input()], [], [$path])[0];
+        return self::inLanguages($this->describe($app, [$path => $filter->input()], [], [$path])[0]);
     }
 
     /**
@@ -230,7 +220,7 @@ final class FilterActions extends ArrangementActions
                 static fn (FieldDefinition $field) => $registry->get($field->fieldType)?->title() ?? $field->fieldType,
                 array_values(array_intersect_key($fields, array_flip($names)))
             ));
-            $label = implode(', ', array_map(static fn (string $name) => isset($fields[$name]) ? Text::_($fields[$name]->label) : $name, $names));
+            $label = implode(', ', array_map(static fn (string $name) => isset($fields[$name]) ? $fields[$name]->label : $name, $names));
 
             return $this->question(
                 $layout,

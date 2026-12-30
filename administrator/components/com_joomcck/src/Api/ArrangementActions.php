@@ -9,13 +9,17 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Form\BlockKind;
+use JoomCoder\Component\Joomcck\Administrator\Form\DraftSeal;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormLayout;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\InvalidLayout;
 use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Helper\UserGroupsHelper;
+use Joomla\CMS\Language\LanguageHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
 use Joomla\Database\ParameterType;
@@ -99,6 +103,22 @@ abstract class ArrangementActions extends Actions
         return $this->write($one, $data, $layout, $user);
     }
 
+    /** What somebody builds, checked and sealed: the website itself draws it, with its template, its texts and its own files. */
+    public function draw(array $input, User $user): array
+    {
+        $one = $this->one($input);
+
+        return ['sealed' => (new DraftSeal(Factory::getApplication()))->seal([
+            'kind'     => $this->kind(),
+            'subject'  => $one->subjectId,
+            'alias'    => $one->alias,
+            'layout'   => $this->read($one->subjectId, (array) ($input['layout'] ?? []), true),
+            'params'   => $one->params,
+            'app'      => (int) ($input['appId'] ?? 0),
+            'language' => \in_array($input['language'] ?? null, array_column(self::languages(), 'tag'), true) ? $input['language'] : '',
+        ], (int) $user->id)];
+    }
+
     /** The order in which they are tried or shown; the main one has its own place. */
     public function order(array $input, User $user): array
     {
@@ -170,8 +190,10 @@ abstract class ArrangementActions extends Actions
     /** Everything the builder needs. */
     protected function builder(Arrangement $one, array $questions, array $inputs): array
     {
-        $layout = $this->layout($one->subjectId);
-        $blocks = $layout->complete($one, $this->paths($one->subjectId, $inputs, $one->blocks));
+        $layout  = $this->layout($one->subjectId);
+        $blocks  = $layout->complete($one, $this->paths($one->subjectId, $inputs, $one->blocks));
+        // Texts in a language that is gone from the website can still be changed, and taken away.
+        $written = FormLayout::languagesIn([$one->blocks, $one->inputs]);
 
         return [
             'title'     => $one->isMain() ? $this->mainTitle() : $one->title,
@@ -182,13 +204,14 @@ abstract class ArrangementActions extends Actions
             'settings'  => $this->settings($one),
             'layout'    => ['blocks' => $blocks, 'inputs' => (object) $one->inputs],
             'words'     => (object) FormLayout::wordsIn([$blocks, $one->inputs]),
-            'questions' => $questions,
+            'questions' => array_map(static fn (array $question) => self::inLanguages($question, $written), $questions),
+            'languages' => self::languages(),
             'kinds'     => array_values(array_map(static fn (BlockKind $kind) => [
                 'name'  => $kind->name,
                 'title' => $kind->title,
                 'icon'  => $kind->icon,
                 'holds' => $kind->holds,
-                'form'  => $kind->settings === [] ? null : $kind->form(),
+                'form'  => $kind->settings === [] ? null : $kind->form([Translations::KEY => $written]),
             ], $layout->kinds())),
         ];
     }
@@ -292,7 +315,14 @@ abstract class ArrangementActions extends Actions
     {
         $groups   = array_map(static fn (object $group) => $group->title, UserGroupsHelper::getInstance()->getAll());
         $portable = static function (array $blocks) use (&$portable): array {
-            $kept = array_filter($blocks, static fn (array $block) => $block['is'] !== 'picture' || preg_match('~^https?://~i', $block['props']['picture']['imagefile'] ?? '') === 1);
+            $isElsewhere = static fn (array $props): bool => preg_match('~^https?://~i', $props['picture']['imagefile'] ?? '') === 1;
+            $kept        = array_filter($blocks, static fn (array $block) => $block['is'] !== 'picture' || $isElsewhere($block['props'] ?? []));
+
+            foreach ($kept as $i => $block) {
+                if ($block['is'] === 'picture' && isset($block['props'][Translations::KEY])) {
+                    $kept[$i]['props'][Translations::KEY] = array_filter($block['props'][Translations::KEY], $isElsewhere);
+                }
+            }
 
             return array_values(array_map(static fn (array $block) => isset($block['blocks']) ? ['blocks' => $portable($block['blocks'])] + $block : $block, $kept));
         };
@@ -306,6 +336,30 @@ abstract class ArrangementActions extends Actions
             ] + $this->ownParams($one->params->toArray()),
             'layout' => FormLayout::withoutRulesAbout(['blocks' => $portable($one->blocks)] + self::stored($one), $local),
         ];
+    }
+
+    /**
+     * With what can be written in every language of the website.
+     *
+     * @param array $question From question()
+     * @param array $written  The languages there is something in: see FormLayout::languagesIn()
+     */
+    protected static function inLanguages(array $question, array $written = []): array
+    {
+        return ['form' => new SettingsForm($question['form'], [Translations::KEY => $written], Translations::KEY)] + $question;
+    }
+
+    /** @return array[] What the preview can speak: nothing to choose on a website in one language */
+    private static function languages(): array
+    {
+        $languages = LanguageHelper::getContentLanguages(orderField: 'ordering');
+        $metadata  = LanguageHelper::getInstalledLanguages(0, true);
+
+        return \count($languages) < 2 ? [] : array_values(array_map(static fn (object $language) => [
+            'tag'   => $language->lang_code,
+            'title' => $language->title,
+            'isRtl' => (bool) ($metadata[$language->lang_code]->metadata['rtl'] ?? false),
+        ], $languages));
     }
 
     protected static function stored(Arrangement $one): array

@@ -36,6 +36,12 @@ final class Form implements \JsonSerializable
         $this->fill([]);
     }
 
+    /** With one more question for each language where there can be one: see Input::translated(). */
+    public function translated(array $languages, string $at): self
+    {
+        return $languages === [] ? $this : new self(...array_map(static fn (Block|Input $part) => $part->translated($languages, $at), $this->blocks));
+    }
+
     public function input(string $path): ?Input
     {
         return $this->inputs[$path] ?? null;
@@ -296,14 +302,16 @@ final class Form implements \JsonSerializable
                 continue;
             }
 
-            $path = $part->path();
+            foreach ([$part, ...$part->translations()] as $input) {
+                $path = $input->path();
 
-            if ($path === '' || isset($inputs[$path])) {
-                throw new \LogicException('Every input of a form needs a path of its own: "' . $path . '"');
+                if ($path === '' || isset($inputs[$path])) {
+                    throw new \LogicException('Every input of a form needs a path of its own: "' . $path . '"');
+                }
+
+                $inputs[$path]           = $input;
+                $this->conditions[$path] = $conditions;
             }
-
-            $inputs[$path]           = $part;
-            $this->conditions[$path] = $conditions;
         }
     }
 }

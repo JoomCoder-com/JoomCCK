@@ -19,7 +19,7 @@ use Joomla\CMS\Language\Text;
  */
 ['form' => $form, 'set' => $set] = $displayData;
 
-$title = $set->isMain() || $set->title === '' ? Text::_('COM_JOOMCCK_FILTERS') : $set->title;
+$title = $set->isMain() || $set->title === '' ? Text::_('COM_JOOMCCK_FILTERS') : $set->text();
 $sheet = $form->hasSheet();
 $used  = $form->used();
 ?>

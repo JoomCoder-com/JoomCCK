@@ -35,14 +35,29 @@ final class StructureRepository
     /** @var int[]|null */
     private ?array $appIds = null;
 
-    public function __construct(private readonly DatabaseInterface $db)
+    /** The language everything was read in */
+    private string $language = '';
+
+    /** @param bool $isPlain With every text as it was typed */
+    public function __construct(private readonly DatabaseInterface $db, private readonly bool $isPlain = false)
     {
+    }
+
+    /**
+     * The same with every text as it was typed, for a file or a change. This one has them as who reads the page gets
+     * them: in their language, and what a language text says instead of its name.
+     */
+    public function plain(): self
+    {
+        return new self($this->db, true);
     }
 
     public function app(int $id): ?AppDefinition
     {
+        $this->listen();
+
         if (!\array_key_exists($id, $this->apps)) {
-            $row = $this->row('#__joomcck_apps', $id);
+            $row = $this->said($this->row('#__joomcck_apps', $id));
 
             $this->apps[$id] = $row === null ? null : new AppDefinition(
                 (int) $row->id,
@@ -86,8 +101,10 @@ final class StructureRepository
 
     public function type(int $id): ?TypeDefinition
     {
+        $this->listen();
+
         if (!\array_key_exists($id, $this->types)) {
-            $row = $this->row('#__joomcck_types', $id);
+            $row = $this->said($this->row('#__joomcck_types', $id));
 
             $this->types[$id] = $row === null ? null : new TypeDefinition(
                 (int) $row->id,
@@ -113,6 +130,8 @@ final class StructureRepository
     /** @return FieldDefinition[] Every field of a type, also the unpublished ones. */
     public function fieldsOf(int $typeId): array
     {
+        $this->listen();
+
         if (!isset($this->fields[$typeId])) {
             $query = $this->db->createQuery()
                 ->select('*')
@@ -141,7 +160,7 @@ final class StructureRepository
                     (int) $row->access_edit,
                     new Registry($row->params)
                 ),
-                $this->db->setQuery($query)->loadObjectList() ?: []
+                array_map($this->said(...), $this->db->setQuery($query)->loadObjectList() ?: [])
             );
         }
 
@@ -236,6 +255,8 @@ final class StructureRepository
     /** Every category of an App, also the unpublished ones. */
     public function categories(int $appId): CategoryTree
     {
+        $this->listen();
+
         if (!isset($this->trees[$appId])) {
             $query = $this->db->createQuery()
                 ->select($this->db->quoteName(['id', 'app_id', 'parent_id', 'title', 'alias', 'state', 'access', 'language', 'image', 'params']))
@@ -255,7 +276,7 @@ final class StructureRepository
                 (string) $row->language,
                 (string) $row->image,
                 (string) $row->params
-            ), $this->db->setQuery($query)->loadObjectList() ?: []));
+            ), array_map($this->said(...), $this->db->setQuery($query)->loadObjectList() ?: [])));
         }
 
         return $this->trees[$appId];
@@ -264,6 +285,8 @@ final class StructureRepository
     /** A category when only its number is known. */
     public function category(int $id): ?Category
     {
+        $this->listen();
+
         foreach ($this->trees as $tree) {
             if (($category = $tree->get($id)) !== null) {
                 return $category;
@@ -288,12 +311,12 @@ final class StructureRepository
             return [];
         }
 
-        return $this->db->setQuery(
+        return array_map($this->said(...), $this->db->setQuery(
             $this->db->createQuery()
-                ->select($this->db->quoteName(['id', 'description', 'metadesc']))
+                ->select($this->db->quoteName(['id', 'description', 'metadesc', 'params']))
                 ->from($this->db->quoteName('#__joomcck_categories'))
                 ->where($this->db->quoteName('id') . ' IN (' . implode(',', array_map('intval', $ids)) . ')')
-        )->loadObjectList('id') ?: [];
+        )->loadObjectList('id') ?: []);
     }
 
     /** Forget what was read, after the structure changed. */
@@ -301,6 +324,40 @@ final class StructureRepository
     {
         $this->apps = $this->types = $this->fields = $this->arrangements = $this->trees = [];
         $this->appIds = null;
+    }
+
+    /** What was read before the language of the page changed says the wrong thing. */
+    private function listen(): void
+    {
+        $language = $this->isPlain ? '' : Translations::reader();
+
+        if ($language !== $this->language) {
+            $this->reset();
+            $this->language = $language;
+        }
+    }
+
+    /** A row as who reads it now gets it. */
+    private function said(?object $row): ?object
+    {
+        if ($row === null || $this->isPlain) {
+            return $row;
+        }
+
+        // An App can have thousands of categories, and most say nothing in other languages.
+        if (str_contains((string) $row->params, '"' . Translations::KEY . '"')) {
+            $params      = (array) json_decode((string) $row->params, true);
+            $row         = (object) Translations::of(['params' => $params, Translations::KEY => $params[Translations::KEY] ?? []] + get_object_vars($row));
+            $row->params = json_encode($row->params, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        }
+
+        foreach (['title', 'label', 'description', 'metadesc'] as $name) {
+            if (isset($row->$name)) {
+                $row->$name = Translations::words($row->$name);
+            }
+        }
+
+        return $row;
     }
 
     /** @return int[] */

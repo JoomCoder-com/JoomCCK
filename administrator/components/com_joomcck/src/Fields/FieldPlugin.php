@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Fields;
 
+use JoomCoder\Component\Joomcck\Administrator\Extension\PluginTexts;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
 
@@ -16,6 +17,8 @@ use Joomla\Event\SubscriberInterface;
 /** The plugin around a field type. Field authors never touch it: they write one FieldType class. */
 final class FieldPlugin extends CMSPlugin implements SubscriberInterface
 {
+    use PluginTexts;
+
     protected $autoloadLanguage = true;
 
     private ?FieldType $field = null;

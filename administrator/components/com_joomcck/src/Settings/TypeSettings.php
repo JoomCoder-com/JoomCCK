@@ -30,9 +30,9 @@ final class TypeSettings
         return new Form(
             Block::box(
                 Text::_('COM_JOOMCCK_TAB_GENERAL'),
-                Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255),
+                Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255)->inLanguages(),
                 Input::text('alias')->label(Text::_('JFIELD_ALIAS_LABEL'))->max(191),
-                Input::textarea('description', 3)->label(Text::_('JGLOBAL_DESCRIPTION')),
+                Input::textarea('description', 3)->label(Text::_('JGLOBAL_DESCRIPTION'))->inLanguages(),
                 Input::menu('state')->label(Text::_('JSTATUS'))->required()->options($this->choices->states())->default(1)
             ),
             ...Block::under('params', [$this->adding(), $this->categories($id), $this->rating(), $this->tags()])
@@ -87,7 +87,8 @@ final class TypeSettings
             Text::_('COM_JOOMCCK_RATING'),
             Input::level('rating_access', 0, -1)->label(Text::_('COM_JOOMCCK_RATING_ACCESS'))->help(Text::_('COM_JOOMCCK_RATING_ACCESS_DESC'))->default(0),
             Input::toggle('rating_own')->label(Text::_('COM_JOOMCCK_RATING_OWN'))->showWhen(Condition::isNot('rating_access', 0, -1)),
-            Input::textarea('rating_lines', 4)->label(Text::_('COM_JOOMCCK_RATING_LINES'))->help(Text::_('COM_JOOMCCK_RATING_LINES_DESC'))->showWhen($isOn),
+            Input::textarea('rating_lines', 4)->label(Text::_('COM_JOOMCCK_RATING_LINES'))->help(Text::_('COM_JOOMCCK_RATING_LINES_DESC'))->showWhen($isOn)
+                ->inLanguages('rating_line_texts', Text::_('COM_JOOMCCK_RATING_LINE_TEXTS_DESC')),
             Input::menu('rating_mode')->label(Text::_('COM_JOOMCCK_RATING_MODE'))->help(Text::_('COM_JOOMCCK_RATING_MODE_DESC'))->required()->options([
                 'plain'    => Text::_('COM_JOOMCCK_RATING_MODE_PLAIN'),
                 'bayesian' => Text::_('COM_JOOMCCK_RATING_MODE_BAYESIAN'),

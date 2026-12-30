@@ -33,8 +33,8 @@ final class Boolean extends FieldType implements ReadsVersion6
     public function settings(): array
     {
         return [
-            Input::text('label_yes')->label(Text::_('PLG_JOOMCCK_BOOLEAN_LABEL_YES'))->placeholder(Text::_('JYES'))->max(100),
-            Input::text('label_no')->label(Text::_('PLG_JOOMCCK_BOOLEAN_LABEL_NO'))->placeholder(Text::_('JNO'))->max(100),
+            Input::text('label_yes')->label(Text::_('PLG_JOOMCCK_BOOLEAN_LABEL_YES'))->placeholder(Text::_('JYES'))->max(100)->inLanguages(),
+            Input::text('label_no')->label(Text::_('PLG_JOOMCCK_BOOLEAN_LABEL_NO'))->placeholder(Text::_('JNO'))->max(100)->inLanguages(),
         ];
     }
 

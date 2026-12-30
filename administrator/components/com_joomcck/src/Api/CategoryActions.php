@@ -14,6 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Settings\CategorySettings;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
+use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Table\Table;
 use Joomla\CMS\User\User;
@@ -206,7 +207,7 @@ final class CategoryActions extends Actions
             // Styles and orders this site does not have are left out, then those of the App count.
             $form = $this->container->get(CategorySettings::class)->form($app, 0);
 
-            foreach ($params as $name => $value) {
+            foreach (array_diff_key($params, [Translations::KEY => 0]) as $name => $value) {
                 $params[$name] = $form->input('params.' . $name)?->known($value);
             }
 

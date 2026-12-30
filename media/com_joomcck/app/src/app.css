@@ -64,6 +64,13 @@
 .jcck-app .jcck-settings-list button { @apply jcck:block jcck:w-full jcck:cursor-pointer jcck:rounded-md jcck:border-0 jcck:bg-transparent jcck:px-3 jcck:py-2 jcck:text-left jcck:text-sm; color: inherit; }
 .jcck-app .jcck-settings-list button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 
+/* The same text in other languages. */
+.jcck-app .jcck-languages { @apply jcck:m-0 jcck:mt-1.5 jcck:border-0 jcck:bg-transparent jcck:p-0 jcck:text-sm; }
+/* Joomla's admin template cuts off the ring around what has the focus. */
+.jcck-app .jcck-languages::details-content { overflow: visible; }
+.jcck-app .jcck-languages > summary { @apply jcck:w-fit jcck:cursor-pointer jcck:py-0.5; color: var(--jcck-muted); }
+.jcck-app .jcck-languages .jcck-input { @apply jcck:mt-1.5 jcck:py-0 jcck:ps-3; grid-template-columns: minmax(0, 1fr); border-inline-start: 2px solid var(--jcck-border); }
+
 /* The form builder. */
 .jcck-app .jcck-form-who > summary { @apply jcck:cursor-pointer jcck:text-base jcck:font-semibold; }
 .jcck-app .jcck-builder { @apply jcck:mb-5 jcck:grid jcck:items-start jcck:gap-5; grid-template-columns: minmax(0, 1fr); }

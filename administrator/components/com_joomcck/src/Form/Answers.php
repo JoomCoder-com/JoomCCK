@@ -47,6 +47,23 @@ final class Answers
         $place = $value;
     }
 
+    public function drop(string $path): void
+    {
+        $keys  = explode('.', $path);
+        $last  = array_pop($keys);
+        $place = &$this->values;
+
+        foreach ($keys as $key) {
+            if (!\is_array($place[$key] ?? null)) {
+                return;
+            }
+
+            $place = &$place[$key];
+        }
+
+        unset($place[$last]);
+    }
+
     /** @return array<string, mixed> */
     public function all(): array
     {

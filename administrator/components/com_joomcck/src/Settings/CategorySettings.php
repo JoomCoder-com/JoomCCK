@@ -34,19 +34,19 @@ final class CategorySettings
     {
         return new Form(...[
             Block::box(Text::_('COM_JOOMCCK_TAB_GENERAL'), ...[
-                Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255),
+                Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255)->inLanguages(),
                 Input::text('alias')->label(Text::_('JFIELD_ALIAS_LABEL'))->help(Text::_('COM_JOOMCCK_CATEGORY_ALIAS_DESC'))->max(191),
                 Input::menu('parent_id')->label(Text::_('COM_JOOMCCK_CATEGORY_PARENT'))->required()->options($this->parents($app, $id))->default(0),
                 Input::menu('state')->label(Text::_('JSTATUS'))->help(Text::_('COM_JOOMCCK_CATEGORY_STATE_DESC'))->required()->options($this->choices->states(true))->default(1),
                 Input::level('access')->label(Text::_('JFIELD_ACCESS_LABEL'))->help(Text::_('COM_JOOMCCK_CATEGORY_ACCESS_DESC'))->default(1),
                 ...$this->language($language),
-                Input::textarea('description', 4)->label(Text::_('JGLOBAL_DESCRIPTION'))->help(Text::_('COM_JOOMCCK_APP_DESCRIPTION_DESC'))->filter('html'),
+                Input::textarea('description', 4)->label(Text::_('JGLOBAL_DESCRIPTION'))->help(Text::_('COM_JOOMCCK_APP_DESCRIPTION_DESC'))->filter('html')->inLanguages(),
                 Input::media('image')->label(Text::_('COM_JOOMCCK_PICTURE')),
             ]),
             ...Block::under('params', [$this->records($app), $this->adding($app)]),
             Block::box(
                 Text::_('COM_JOOMCCK_TAB_META'),
-                Input::textarea('metadesc', 2)->label(Text::_('JFIELD_META_DESCRIPTION_LABEL'))->max(320),
+                Input::textarea('metadesc', 2)->label(Text::_('JFIELD_META_DESCRIPTION_LABEL'))->max(320)->inLanguages(),
                 ...Block::under('params', $this->meta())
             ),
         ]);
@@ -90,7 +90,7 @@ final class CategorySettings
         $robots = ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow'];
 
         return [
-            Input::text('meta_keywords')->label(Text::_('JFIELD_META_KEYWORDS_LABEL')),
+            Input::text('meta_keywords')->label(Text::_('JFIELD_META_KEYWORDS_LABEL'))->inLanguages(),
             Input::text('meta_author')->label(Text::_('JAUTHOR')),
             Input::menu('meta_robots')->label(Text::_('COM_JOOMCCK_META_ROBOTS'))->options(['' => Text::_('JGLOBAL_USE_GLOBAL')] + array_combine($robots, $robots))->default(''),
         ];

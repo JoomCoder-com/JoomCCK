@@ -172,6 +172,14 @@ final class RecordFormBuilder
         return $inputs + $this->publishing(null, null);
     }
 
+    /** A new record in a form as it is being built. Every question is in it, whoever may answer it. */
+    public function draft(Arrangement $form, ?AppDefinition $app, TypeDefinition $type): Form
+    {
+        $blocks = $this->layout->draw($form, $this->questions($app, $type), static fn () => null, true);
+
+        return (new Form(...$blocks))->fill(self::published($type))->prefill();
+    }
+
     /** @return array<string, string> The answers about publishing, for a new record those it starts with */
     public static function published(TypeDefinition $type, ?Record $record = null): array
     {
@@ -186,8 +194,8 @@ final class RecordFormBuilder
     {
         return $this->registry->get($field->fieldType)->input($field)
             ->at('fields.' . $field->name)
-            ->label(Text::_($field->label))
-            ->help($field->description === '' ? '' : Text::_($field->description))
+            ->label($field->label)
+            ->help($field->description)
             ->required($field->required);
     }
 

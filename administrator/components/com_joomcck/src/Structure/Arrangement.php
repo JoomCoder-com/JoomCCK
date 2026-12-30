@@ -52,6 +52,15 @@ final class Arrangement
         return new self(0, $kind, $subjectId, $title, $alias, 1, [], [], [], new Registry());
     }
 
+    /** Its title, or a text in its settings, for who reads it now. What is in the blocks is translated when they are drawn. */
+    public function text(string $name = 'title'): string
+    {
+        $params = $this->params->toArray();
+        $texts  = Translations::of(['title' => $this->title, 'params' => $params, Translations::KEY => $params[Translations::KEY] ?? []]);
+
+        return Translations::words((string) ($name === 'title' ? $texts['title'] : $texts['params'][$name] ?? ''));
+    }
+
     public function isMain(): bool
     {
         return $this->alias === self::MAIN;

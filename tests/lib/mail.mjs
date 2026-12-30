@@ -18,8 +18,17 @@ function read(to, raw) {
   return { to, subject: words(get('subject')), text: text.replaceAll('\r\n', '\n').trim(), head };
 }
 
+/** Site => the last one that waits for its mails: every site sends to one place, so two parts of a test take turns. */
+const turns = new Map();
+
 /** Runs some work while the site sends its mails here. "mails" has what came, newest last. */
-export async function withMail(site, work) {
+export function withMail(site, work) {
+  const mine = (turns.get(site) ?? Promise.resolve()).then(() => take(site, work));
+  turns.set(site, mine.catch(() => {}));
+  return mine;
+}
+
+async function take(site, work) {
   const mails = [];
   const server = createServer((socket) => {
     let to = [];
@@ -55,7 +64,7 @@ export async function withMail(site, work) {
   try {
     return await work(mails);
   } finally {
-    server.close();
+    await new Promise((done) => { server.close(done); });
   }
 }
 

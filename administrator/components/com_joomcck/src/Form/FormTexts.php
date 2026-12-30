@@ -59,6 +59,11 @@ final class FormTexts
         'previewNote'  => 'COM_JOOMCCK_PREVIEW_NOTE',
     ];
 
+    private const SETTINGS_TEXTS = [
+        'languages'        => 'COM_JOOMCCK_LANGUAGES',
+        'languagesWritten' => 'COM_JOOMCCK_LANGUAGES_WRITTEN',
+    ];
+
     private const FILE_TEXTS = [
         'fileLink'    => 'COM_JOOMCCK_FILE_ADD_LINK',
         'fileCheck'   => 'COM_JOOMCCK_FILE_CHECK',
@@ -83,5 +88,11 @@ final class FormTexts
     public static function all(bool $withFiles = false, bool $withDrafts = false, bool $withPreview = false): array
     {
         return array_map(Text::_(...), self::TEXTS + ($withFiles ? self::FILE_TEXTS : []) + ($withDrafts ? self::DRAFT_TEXTS : []) + ($withPreview ? self::PREVIEW_TEXTS : []));
+    }
+
+    /** @return array<string, string> For the forms with settings in the management app */
+    public static function forSettings(): array
+    {
+        return array_map(Text::_(...), self::TEXTS + self::SETTINGS_TEXTS);
     }
 }

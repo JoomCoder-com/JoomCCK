@@ -19,6 +19,11 @@ const admin = `${base}/administrator/index.php?option=com_joomcck`;
 const stamp = Date.now().toString(36);
 const results = [];
 const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail });
+/** Waits for what a page works out with the server, like a preview: how long that takes depends on the computer. */
+const settles = async (test) => {
+  for (const end = Date.now() + 9000; Date.now() < end; await new Promise((next) => { setTimeout(next, 100); })) if (await test()) return true;
+  return false;
+};
 
 if (pictures) mkdirSync(pictures, { recursive: true });
 
@@ -670,7 +675,8 @@ async function upgrade() {
   // A run before this one may have stopped half way.
   await joomla(site, ['joomcck:upgrade', '--undo'], 'yes\n');
   uploads6.write(site);
-  await sqlFile(site, version6(1, 30));
+  const loaded = await sqlFile(site, version6(1, 30));
+  if (loaded.code) throw new Error(`The data of version 6 could not be loaded: ${loaded.text}`);
   await login(page);
   await page.waitForSelector('text=This site has data of JoomCCK 6');
   await look(page, 'upgrade-found', APP);
@@ -1053,6 +1059,90 @@ async function walk(w, ids) {
 }
 
 /** Questions that are locked, filled in by themselves, or have fewer choices: made in the builder, then used on the website. */
+/** The same texts in the other languages of the website: where they are written, and what the preview shows. */
+async function languages() {
+  const w = await world(site, results, 'bl');
+  const ids = await w.homes('Languages');
+  const page = await open({ width: 1500, height: 1000 });
+  await login(page);
+  const cityId = (await w.call('types.get', { id: ids.typeId })).data.fields.find(({ name }) => name === 'city').id;
+  const kindId = (await w.call('types.get', { id: ids.typeId })).data.fields.find(({ name }) => name === 'kind').id;
+  const saved = async (id) => (await w.call('fields.get', { id })).data.form.values.params.languages?.['de-DE'];
+  const form = page.locator('section form').first();
+  const openField = async (name) => { await page.goto(`${admin}#/types/${ids.typeId}`); await page.getByRole('button', { name: new RegExp(`^${name}`) }).click(); await form.locator('[data-jcck-path="label"]').waitFor(); };
+  const foldOf = (path) => form.locator(`[data-jcck-path="${path}"] .jcck-languages`);
+  const store = () => form.locator('button[type=submit]').first().click();
+
+  // ---- Settings
+  await openField('City');
+  const label = foldOf('label');
+  check('a text has its other languages closed below it', await form.locator('.jcck-languages').count() === 3 && !await label.getByRole('textbox').isVisible() && (await label.locator('summary').innerText()).replace(/\s+/g, ' ') === 'In other languages 0 of 1', await label.innerText());
+  await label.locator('summary').press('Enter');
+  const german = label.getByRole('textbox', { name: 'Label in German (Germany)' });
+  await german.waitFor();
+  check('they open with the keyboard, and show the first text as an example', await german.getAttribute('placeholder') === 'City', await german.getAttribute('placeholder'));
+  await german.fill('Stadt');
+  check('it says how many are written', (await label.locator('summary').innerText()).includes('1 of 1'));
+  await look(page, 'languages-settings', APP);
+  await store();
+  await form.locator('[data-jcck-path="label"]').waitFor({ state: 'detached' });
+  check('they are saved with the rest', (await saved(cityId))?.label === 'Stadt', JSON.stringify(await saved(cityId)));
+  await openField('City');
+  await label.locator('summary').click();
+  check('and are there again', await german.inputValue() === 'Stadt');
+  await german.evaluate((element) => element.removeAttribute('maxlength'));
+  await german.fill('x'.repeat(300));
+  await label.locator('summary').click();
+  await store();
+  await german.waitFor();
+  check('a mistake in one opens it again', await german.isVisible() && (await label.locator('.jcck-error').innerText()).length > 0 && await german.evaluate((element) => element === document.activeElement), await label.innerText());
+  await form.getByRole('button', { name: 'Cancel' }).click();
+
+  await openField('Kind');
+  const choices = foldOf('params.options');
+  await choices.locator('summary').click();
+  // Joomla's admin template lets it appear slowly.
+  await choices.getByRole('textbox').waitFor();
+  check('lines with values say how they are written', (await choices.innerText()).includes('value | Its text in this language'), await choices.innerText());
+  await choices.getByRole('textbox').fill('flat | Wohnung');
+  await store();
+  await choices.waitFor({ state: 'detached' });
+  check('and are saved', (await saved(kindId))?.params?.option_texts === 'flat | Wohnung', JSON.stringify(await saved(kindId)));
+
+  // ---- The builder
+  await page.goto(`${admin}#/types/${ids.typeId}`);
+  await page.getByRole('link', { name: 'Main form' }).click();
+  const preview = page.frameLocator('.jcck-preview iframe');
+  await preview.locator('[data-jcck-path="fields.city"]').waitFor();
+  const language = page.getByLabel('Language of the preview');
+  check('the preview starts in the language of the website', await language.inputValue() === 'en-GB' && await preview.getByLabel('City').isVisible(), await language.inputValue());
+  await preview.getByLabel('City').fill('Fes');
+  await language.selectOption({ label: 'German (Germany)' });
+  await preview.getByLabel('Stadt').waitFor();
+  check('it shows another one, with its choices, and keeps what was typed', await preview.getByText('Wohnung').isVisible() && await preview.getByLabel('Stadt').inputValue() === 'Fes' && await preview.locator('[data-jcck-preview]').getAttribute('lang') === 'de-DE');
+  await page.locator('[data-part="fields.city"] .jcck-part-name').first().click();
+  const own = page.locator('.jcck-input', { has: page.getByLabel('Label in this form', { exact: true }) }).first().locator('.jcck-languages');
+  await own.locator('summary').click();
+  await own.getByRole('textbox').fill('Welche Stadt?');
+  await preview.getByLabel('Welche Stadt?').waitFor();
+  check('a text of the form itself shows at once', true);
+  await look(page, 'languages-builder', APP);
+  await page.locator('.jcck-savebar').getByRole('button', { name: 'Save' }).click();
+  await page.locator('.jcck-saved').waitFor();
+  const { inputs } = (await w.call('forms.get', { typeId: ids.typeId, alias: 'main' })).data.layout;
+  check('and is saved', JSON.stringify(inputs['fields.city']) === '{"languages":{"de-DE":{"label":"Welche Stadt?"}}}', JSON.stringify(inputs));
+  await page.reload();
+  await page.locator('[data-part="fields.city"] .jcck-part-name').first().click();
+  check('it is there when somebody comes back', await own.locator('summary').innerText().then((text) => text.includes('1 of 1')) && await own.locator('input').inputValue() === 'Welche Stadt?', await own.innerText());
+
+  // ---- A phone
+  await page.setViewportSize({ width: 390, height: 800 });
+  await openField('City');
+  await label.locator('summary').click();
+  await look(page, 'languages-phone', APP);
+  await page.context().close();
+}
+
 async function answers() {
   const w = await world(site, results, 'ba');
   const ids = await w.homes('Answers');
@@ -1085,13 +1175,11 @@ async function answers() {
   await page.getByRole('combobox', { name: 'Insert an answer' }).selectOption({ label: 'City' });
   await page.keyboard.type('!');
   check('an answer goes in where the caret is', await text.inputValue() === 'A home in {fields.city}!, really', await text.inputValue());
-  await page.waitForTimeout(600);
   await shown('fields.city').getByRole('textbox').fill('Rabat');
-  await page.waitForTimeout(200);
-  check('the preview fills it in', await shown('fields.about').getByRole('textbox').inputValue() === 'A home in Rabat!, really', await shown('fields.about').getByRole('textbox').inputValue());
+  const about = async (wanted) => await shown('fields.about').getByRole('textbox').inputValue() === wanted;
+  check('the preview fills it in', await settles(() => about('A home in Rabat!, really')), await shown('fields.about').getByRole('textbox').inputValue());
   await text.fill('Home: {fields.city}');
-  await page.waitForTimeout(900);
-  check('and again when the rule changes', await shown('fields.about').getByRole('textbox').inputValue() === 'Home: Rabat' && await shown('fields.city').getByRole('textbox').inputValue() === 'Rabat', await shown('fields.about').getByRole('textbox').inputValue());
+  check('and again when the rule changes', await settles(() => about('Home: Rabat')) && await shown('fields.city').getByRole('textbox').inputValue() === 'Rabat', await shown('fields.about').getByRole('textbox').inputValue());
   await look(page, 'builder-fill', APP);
 
   // ---- Fewer choices, and locked
@@ -1099,13 +1187,11 @@ async function answers() {
   await page.getByRole('button', { name: 'Offer fewer choices' }).click();
   await page.getByRole('group', { name: 'Choices that are offered' }).getByText('Gas').click();
   await page.getByRole('group', { name: 'Choices that are offered' }).getByText('Oil').click();
-  await page.waitForTimeout(900);
   const heating = () => shown('fields.heating').locator('select option, .jcck-choice').allInnerTexts();
-  check('the preview offers fewer choices', !(await heating()).some((one) => one.includes('Sun')) && (await heating()).some((one) => one.includes('Oil')), JSON.stringify(await heating()));
+  check('the preview offers fewer choices', await settles(async () => { const now = (await heating()).join(' '); return !now.includes('Sun') && now.includes('Gas') && now.includes('Oil'); }), JSON.stringify(await heating()));
   await openPart('fields.price');
   await page.getByLabel('People can change it').selectOption({ label: 'No, it is only shown' });
-  await page.waitForTimeout(900);
-  check('a locked question is shown and can not be changed', await shown('fields.price').locator('input').isDisabled() && (await shown('fields.price').innerText()).includes("can't be changed"), await shown('fields.price').innerText());
+  check('a locked question is shown and can not be changed', await settles(async () => await shown('fields.price').locator('input').isDisabled() && (await shown('fields.price').innerText()).includes("can't be changed")), await shown('fields.price').innerText());
   check('the list says what is special about a question', (await row('fields.price').innerText()).includes("people can't change it") && (await row('fields.about').innerText()).includes('filled in by itself'), `${await row('fields.price').innerText()} ${await row('fields.about').innerText()}`);
   await look(page, 'builder-lock', APP);
   await saved();
@@ -1863,6 +1949,9 @@ async function dark(page, eventsId) {
   check('Save is always in reach, also on a phone', await page.locator('.jcck-savebar button').first().evaluate((button) => { const box = button.getBoundingClientRect(); return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === button; }));
 }
 
+/** The second language of the test sites: see tests/german.sh. */
+const speaksGerman = (does) => sql(site, `update jc7_languages set published=${does ? 1 : 0} where lang_code='de-DE'`);
+
 /** Five at a time. All at once is too much for a computer that does other things too: pages then take longer than a check waits. */
 async function inTurn(jobs) {
   const waiting = [...jobs];
@@ -1870,16 +1959,23 @@ async function inTurn(jobs) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples, builder, answers, editor, drafts, preview, change, filters, themes };
+  const parts = { categories, media, tags, forms, examples, builder, answers, editor, drafts, preview, change, filters, themes, upgrade };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
+  // Most websites have one language, so everything is looked at like that. The other tests have both all the time.
+  await speaksGerman(false);
+
   if (only.length) {
-    await inTurn(only.map((name) => parts[name]));
+    await inTurn(only.filter((name) => name !== 'languages').map((name) => parts[name]));
   } else {
     const { page, eventsId } = await manage();
-    await inTurn([() => visit(eventsId), () => dark(page, eventsId), ...Object.values(parts)]);
-    await upgrade();
+    const { upgrade: last, ...others } = parts;
+    await inTurn([() => visit(eventsId), () => dark(page, eventsId), ...Object.values(others)]);
+    await last();
   }
+
+  await speaksGerman(true);
+  if (!only.length || only.includes('languages')) await languages();
 } catch (error) {
   check('the test ran to its end', false, error.stack.split('\n').slice(0, 6).join('\n         '));
   // What every open page shows, to see where it stopped.
@@ -1892,6 +1988,7 @@ try {
 const odd = [...new Set(noise)].filter((line) => !/status of 422 .* @ .*(view=form|\/form)|status of 409 .* @ .*#\/themes\//.test(line));
 check('no errors in the console', odd.length === 0, odd.join('\n         '));
 await browser.close();
+await speaksGerman(true);
 const bad = results.filter((result) => !result.ok);
 console.log(`${site} browser: ${results.length - bad.length} passed, ${bad.length} failed`);
 for (const { name, detail } of bad) console.log(`  FAILED ${name}\n         ${detail}`);

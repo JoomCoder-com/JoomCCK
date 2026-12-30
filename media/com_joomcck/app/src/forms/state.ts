@@ -32,7 +32,7 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
     for (const block of list) {
       const all = block.when ? [...around, block.when] : around;
       const own = block.path ? inputs[block.path]?.when : undefined;
-      if (block.path) conditions[block.path] = own ? [...all, own] : all;
+      for (const path of block.path ? [block.path, ...(inputs[block.path]?.languages ?? [])] : []) conditions[path] = own ? [...all, own] : all;
       collect(block.blocks ?? [], all);
     }
   };

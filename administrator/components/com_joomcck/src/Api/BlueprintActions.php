@@ -15,6 +15,7 @@ use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Category;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
+use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
@@ -38,6 +39,8 @@ final class BlueprintActions extends Actions
 
     /** @var array<int, string>|null View level id => title */
     private ?array $levels = null;
+
+    private ?StructureRepository $typed = null;
 
     /** @var string[] What the person should know about the new App */
     private array $notes = [];
@@ -76,12 +79,12 @@ final class BlueprintActions extends Actions
 
     public function export(array $input, User $user): array
     {
-        $app = $this->structure()->app((int) ($input['id'] ?? 0)) ?? throw new ApiError(404, Text::_('COM_JOOMCCK_ERROR_NOT_FOUND'));
+        $app = $this->typed()->app((int) ($input['id'] ?? 0)) ?? throw new ApiError(404, Text::_('COM_JOOMCCK_ERROR_NOT_FOUND'));
 
         $types = [];
 
         foreach ($app->typeIds as $typeId) {
-            $type    = $this->structure()->type($typeId);
+            $type    = $this->typed()->type($typeId);
             $types[] = [
                 'title'       => $type->title,
                 'alias'       => $type->alias,
@@ -122,11 +125,17 @@ final class BlueprintActions extends Actions
         ] + array_filter(['theme' => (new ThemeActions($this->container))->exportFor($app)]);
     }
 
+    /** Every text as somebody typed it, and not as the person reads it who makes the file. */
+    private function typed(): StructureRepository
+    {
+        return $this->typed ??= $this->structure()->plain();
+    }
+
     /** The categories below one of them, each with its own, and without what only exists on this site. */
     private function categories(AppDefinition $app, int $parentId = 0): array
     {
-        $children = $this->structure()->categories($app->id)->children($parentId);
-        $texts    = $this->structure()->categoryTexts(array_column($children, 'id'));
+        $children = $this->typed()->categories($app->id)->children($parentId);
+        $texts    = $this->typed()->categoryTexts(array_column($children, 'id'));
 
         return array_map(fn (Category $category) => $this->namedLevels([
             'title'       => $category->title,
@@ -138,7 +147,7 @@ final class BlueprintActions extends Actions
             'language'    => $category->language,
             'picture'     => (int) ($category->image !== ''),
             'params'      => ['types' => array_values(array_filter(array_map(
-                fn (mixed $id) => $this->structure()->type((int) $id)?->alias,
+                fn (mixed $id) => $this->typed()->type((int) $id)?->alias,
                 (array) $category->setting('types', [])
             )))] + $category->settings(),
             'children'    => $this->categories($app, $category->id),
@@ -148,7 +157,7 @@ final class BlueprintActions extends Actions
     /** @return string[] The categories a type names, as "news/tips"; those of other Apps are not in the file */
     private function paths(AppDefinition $app, Registry $type): array
     {
-        $tree = $this->structure()->categories($app->id);
+        $tree = $this->typed()->categories($app->id);
         $ids  = array_filter(array_map('intval', (array) $type->get('categories_list', [])), static fn (int $id) => $tree->get($id) !== null);
 
         return array_values(array_map($tree->path(...), $ids));
@@ -164,7 +173,7 @@ final class BlueprintActions extends Actions
         $registry = $this->container->get(FieldRegistry::class);
 
         return array_values(array_filter(
-            $this->structure()->fieldsOf($typeId),
+            $this->typed()->fieldsOf($typeId),
             static fn (FieldDefinition $field) => $registry->get($field->fieldType) !== null
         ));
     }
@@ -223,7 +232,7 @@ final class BlueprintActions extends Actions
             $ids   = array_values(array_intersect_key($made, array_flip(array_filter($paths, 'is_string'))));
 
             if ($ids !== []) {
-                $params = new Registry($this->structure()->type($typeIds[$position])->params->toArray());
+                $params = new Registry($this->structure()->plain()->type($typeIds[$position])->params->toArray());
                 $params->set('categories_list', $ids);
                 $row = (object) ['id' => $typeIds[$position], 'params' => (string) $params];
                 $this->db->updateObject('#__joomcck_types', $row, 'id');

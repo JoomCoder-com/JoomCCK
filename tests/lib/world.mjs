@@ -18,7 +18,7 @@ const FIELDS = [
 
 export async function world(site, results, part) {
   const base = `http://localhost/${site}`;
-  const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail: String(detail).replace(/\s+/g, ' ').slice(0, 260) });
+  const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail: String(detail).replace(/\s+/g, ' ').slice(0, Number(process.env.JCCK_DETAIL ?? 260)) });
   const clean = (name, page) => check(`${name}: no PHP errors`, !NOTICE.test(page.text), page.text.match(NOTICE)?.[0]);
   const stamp = part + Date.now().toString(36);
   const guest = new Browser(base);
@@ -117,8 +117,16 @@ export async function world(site, results, part) {
     return answer;
   }
 
+  /** What somebody builds, as its preview shows it: the management app seals the draft, and the website draws it. */
+  async function draw(kind, data, who = { api: (action, sent) => call(action, sent) }) {
+    const sealed = await who.api(`${kind}.draw`, data, { lane: 'administrator/' });
+    if (!sealed.data) return sealed;
+    const page = await guest.post(`index.php?option=com_joomcck&format=raw&task=preview.${kind === 'forms' ? 'form' : 'filters'}`, { draft: sealed.data.sealed });
+    return { status: page.status, raw: page.text, text: page.text, sealed: sealed.data.sealed, data: kind === 'forms' && page.status === 200 ? JSON.parse(page.text) : null };
+  }
+
   /** The answer of a file field: { file: 12, title: '...' } or { url: '...' } for each row. */
   const rows = (name, items) => ({ [`fields.${name}`]: items });
 
-  return { upload, rows, formIn, press, site, base, stamp, check, clean, guest, person, boss, call, makeApp, field, homes, submit, home, has, visitor: () => new Browser(base) };
+  return { upload, draw, rows, formIn, press, site, base, stamp, check, clean, guest, person, boss, call, makeApp, field, homes, submit, home, has, visitor: () => new Browser(base) };
 }

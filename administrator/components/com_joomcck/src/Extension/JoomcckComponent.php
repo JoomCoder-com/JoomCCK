@@ -61,11 +61,14 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
 
     /**
      * All texts, whatever side of the website this is: the management app runs on both, and forms are the same
-     * everywhere. An installed language pack goes before the English texts of the component.
+     * everywhere. An installed language pack goes before the English texts of the component, and what it does not say
+     * is English.
+     *
+     * @param string[] $sides
      */
-    public function loadTexts(Language $language): void
+    public function loadTexts(Language $language, array $sides = [JPATH_SITE, JPATH_ADMINISTRATOR]): void
     {
-        foreach ([JPATH_SITE, JPATH_ADMINISTRATOR] as $side) {
+        foreach ($sides as $side) {
             $language->load('com_joomcck', $side . '/components/com_joomcck');
             $language->load('com_joomcck', $side);
         }

@@ -69,7 +69,7 @@ class HtmlView extends BaseHtmlView
                 ? $component->migrator()->state()
                 : 'none',
             'strings'   => self::strings(),
-            'texts'     => FormTexts::all(),
+            'texts'     => FormTexts::forSettings(),
         ];
     }
 

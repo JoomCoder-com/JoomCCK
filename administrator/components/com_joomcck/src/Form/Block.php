@@ -112,6 +112,19 @@ final class Block implements \JsonSerializable
         return $this;
     }
 
+    /** With one more question for each language where there can be one: see Input::translated(). */
+    public function translated(array $languages, string $at): self
+    {
+        $copy = $this->holds ? new self($this->is, $this->props, array_map(static fn (self|Input $child) => $child->translated($languages, $at), $this->children)) : $this;
+
+        if ($copy !== $this) {
+            $copy->shown = $this->shown;
+            $copy->key   = $this->key;
+        }
+
+        return $copy;
+    }
+
     /** Which one it is, for the form builder. */
     public function named(string $key): self
     {

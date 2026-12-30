@@ -8,6 +8,8 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Form;
 
+use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
+
 \defined('_JEXEC') or die;
 
 /**
@@ -16,10 +18,17 @@ namespace JoomCoder\Component\Joomcck\Administrator\Form;
  */
 final class SettingsForm implements \JsonSerializable
 {
-    /** @param array<string, mixed> $stored As they are now; nothing for something new */
-    public function __construct(private readonly Form $form, array $stored = [])
+    private readonly Form $form;
+
+    /**
+     * @param Form                 $basic  In one language
+     * @param array<string, mixed> $stored As they are now; nothing for something new
+     * @param string               $at     Where its texts in other languages are kept
+     */
+    public function __construct(private readonly Form $basic, array $stored = [], private readonly string $at = 'params.' . Translations::KEY)
     {
-        $known = new Answers();
+        $this->form = $form = $this->in($stored);
+        $known      = new Answers();
 
         foreach ($form->inputs as $path => $input) {
             if (($value = Answers::dig($stored, $path)) !== null) {
@@ -38,15 +47,17 @@ final class SettingsForm implements \JsonSerializable
     /** @param array<string, mixed> $sent */
     public function change(array $sent): Answers
     {
-        $all = new Answers();
+        // A file can have texts in a language this website does not have yet.
+        $form = $this->in($this->form->values(), $sent);
+        $all  = new Answers();
 
-        foreach ($this->form->inputs as $path => $input) {
+        foreach ($form->inputs as $path => $input) {
             $all->set($path, Answers::dig($sent, $path) ?? $this->value($path));
         }
 
-        $answers = $this->form->read($all->all());
+        $answers = $form->read($all->all());
 
-        foreach ($this->form->inputs as $path => $input) {
+        foreach ($form->inputs as $path => $input) {
             if ($input->isMisshapen(Answers::dig($sent, $path))) {
                 $answers->refuse($path, $input->invalidText());
                 continue;
@@ -60,6 +71,9 @@ final class SettingsForm implements \JsonSerializable
                 $answers->set($path, $input->typed($answers->get($path)));
             }
         }
+
+        $texts = Translations::written($answers->get($this->at, []));
+        $texts === [] ? $answers->drop($this->at) : $answers->set($this->at, $texts);
 
         return $answers;
     }
@@ -88,6 +102,14 @@ final class SettingsForm implements \JsonSerializable
         );
 
         return $this->form->jsonSerialize() + ['drawn' => (object) $drawn];
+    }
+
+    /** With a question for every language of the website, and for those there is something in already. */
+    private function in(array ...$known): Form
+    {
+        $texts = array_merge([], ...array_map(fn (array $values) => (array) Answers::dig($values, $this->at), $known));
+
+        return $this->basic->translated(Translations::languages($texts), $this->at);
     }
 
     /** Nobody sees it now, so nobody could put a mistake right: a wrong one stays as it was. */

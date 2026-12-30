@@ -41,6 +41,9 @@ fields have to be of the same kind, and need the same choices.
 
 A field you add later comes into the main set by itself.
 
+On a website with several languages, the texts of a set can be written in each of them: see
+[Texts in several languages](forms.md#texts-in-several-languages).
+
 ## Where they are, and when a choice counts
 
 "Where it is, who gets it, and how it works" is above the parts.

@@ -34,7 +34,7 @@ final class FilterSettings
                 ...[
                     // The main set is always there, and has its name from us.
                     ...($set->isMain() ? [] : [
-                        Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255),
+                        Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255)->inLanguages(),
                         Input::text('alias')->label(Text::_('JFIELD_ALIAS_LABEL'))->help(Text::_('COM_JOOMCCK_FILTER_ALIAS_DESC'))->max(60),
                     ]),
                     Input::menu('state')->label(Text::_('JSTATUS'))->required()->options($this->choices->states())->default(1),

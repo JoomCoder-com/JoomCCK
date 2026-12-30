@@ -28,7 +28,7 @@ final class Text extends FieldType implements ReadsVersion6
     {
         return [
             Input::number('maxlength')->label(Words::_('PLG_JOOMCCK_TEXT_MAXLENGTH'))->min(1)->max(10000)->default(255),
-            Input::text('placeholder')->label(Words::_('PLG_JOOMCCK_TEXT_PLACEHOLDER')),
+            Input::text('placeholder')->label(Words::_('PLG_JOOMCCK_TEXT_PLACEHOLDER'))->inLanguages(),
         ];
     }
 
