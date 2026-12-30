@@ -53,12 +53,29 @@ class HtmlView extends BaseHtmlView
             'again' => ['category_id' => $cms->getInput()->getInt('category_id', 0)],
             default => [],
         };
+        $form   = $this->getModel()->getForm();
+        $drafts = $component->drafts();
+        $draft  = $drafts->find($app, $type, $record, $this->getModel()->getDefinition(), $user);
+        // A new record goes on by itself. For one that is there already, people say whether they still want their changes.
+        $isOpen = $draft !== null && ($record === null || $cms->getInput()->getInt('draft', 0) === 1);
+
+        if ($isOpen) {
+            // The version it was started from: when somebody saved the record since then, they are told once more.
+            $form->resume($draft->answers + ($record === null ? [] : ['version' => (string) $draft->version]));
+        }
+
+        $page = FormPage::ofRecord($component, $user, $app, $type, $record, $form, $this->ui->url($record), $this->getModel()->getWanted(), $after);
+
+        if ($drafts->areKept($type, $user)) {
+            $page->keepDraft($draft, $isOpen, $record);
+        }
+
         $this->data = [
             'ui'     => $this->ui,
             'app'    => $app,
             'type'   => $type,
             'record' => $record,
-            'page'   => FormPage::ofRecord($component, $user, $app, $type, $record, $this->getModel()->getForm(), $this->ui->url($record), $this->getModel()->getWanted(), $after),
+            'page'   => $page,
         ];
 
         $document = $this->getDocument();

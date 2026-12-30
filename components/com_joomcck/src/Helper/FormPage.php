@@ -18,6 +18,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\MediaPicker;
 use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
 use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
+use JoomCoder\Component\Joomcck\Administrator\Record\Draft;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
@@ -25,6 +26,7 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use Joomla\CMS\Editor\Editor;
 use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
@@ -41,6 +43,9 @@ final class FormPage
 
     /** @var array<string, string> Path of an input => the script that draws it in place of ours */
     private array $scripts = [];
+
+    /** @var array<string, mixed>|null For the script: where drafts go, and the one there is; null when none are kept */
+    private ?array $draft = null;
 
     /**
      * @param array<string, int|string> $send Sent along, to say what the form is about
@@ -99,6 +104,33 @@ final class FormPage
         return $page;
     }
 
+    /** What is filled in is kept until it is saved. @param bool $isOpen Is the draft in the form already? */
+    public function keepDraft(?Draft $draft, bool $isOpen, ?Record $record): self
+    {
+        $this->draft = ['url' => $this->url('record.draft')];
+
+        if ($draft !== null) {
+            $here = clone Uri::getInstance();
+            $here->setVar('draft', '1');
+            $go = $here->toString(['path', 'query']);
+            $here->delVar('draft');
+
+            $text = Text::sprintf(
+                $record === null ? 'COM_JOOMCCK_DRAFT_NEW' : ($isOpen ? 'COM_JOOMCCK_DRAFT_OPEN' : 'COM_JOOMCCK_DRAFT_FOUND'),
+                HTMLHelper::_('date', $draft->modified, Text::_('DATE_FORMAT_LC2'))
+            );
+            $this->draft['found'] = [
+                'text'   => $text . ($record !== null && $record->version !== $draft->version ? ' ' . Text::_('COM_JOOMCCK_DRAFT_OLD') : ''),
+                'isOpen' => $isOpen,
+                'isNew'  => $record === null,
+                'go'     => $go,
+                'back'   => $here->toString(['path', 'query']),
+            ];
+        }
+
+        return $this;
+    }
+
     /** For the script of the form, in a tag that browsers do not run; and what Joomla draws, for it to put in its place. */
     public function data(): string
     {
@@ -112,7 +144,7 @@ final class FormPage
             $assets->useScript('@joomcck/vue')->useScript('@joomcck/forms');
         }
 
-        $texts = FormTexts::all(array_filter($this->form->inputs, static fn (Input $input) => $input->is === 'files') !== []);
+        $texts = FormTexts::all(array_filter($this->form->inputs, static fn (Input $input) => $input->is === 'files') !== [], $this->draft !== null);
         $json  = json_encode([
             'form'    => $this->form,
             'send'    => ['url' => $this->url($this->task), 'token' => Session::getFormToken(), 'with' => $this->send],
@@ -120,7 +152,7 @@ final class FormPage
             'parts'   => (object) $parts,
             'scripts' => (object) $scripts,
             'texts'   => $texts,
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
+        ] + array_filter(['draft' => $this->draft]), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
 
         $html = '<script type="application/json" data-jcck-data>' . $json . '</script>';
 

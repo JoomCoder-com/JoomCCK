@@ -27,6 +27,7 @@ use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
+use JoomCoder\Component\Joomcck\Administrator\Record\Drafts;
 use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
@@ -184,6 +185,10 @@ return new class () implements ServiceProviderInterface {
                 $c->get(RecordFiles::class),
                 $c->get(Policy::class)
             )
+        );
+        $container->share(
+            Drafts::class,
+            static fn (Container $c) => new Drafts($c->get(DatabaseInterface::class), $c->get(FileStore::class))
         );
         $container->share(
             AfterSaving::class,

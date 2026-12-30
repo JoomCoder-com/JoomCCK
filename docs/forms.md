@@ -108,6 +108,19 @@ The message, the subject and the text of the mail can hold answers: `{title}`, `
 `{user}`. The addresses get every answer you put in. People only get answers they may see. All three can be the name of a
 language text. The addresses are not in the file of an App.
 
+### Drafts
+
+What logged-in people fill in is kept while they type, also with mistakes in it. A new record goes on where they stopped,
+with a button to start again. For a record that is there already, the form offers the changes that were not saved, and says
+when somebody else changed it since then.
+
+- Only the person who typed it gets a draft back, and only what they may still fill in.
+- It is there until they save, for 30 days at most. Uploads in it stay as long.
+- Every form has a draft of its own. Nobody has more than 50.
+- Guests have none: the next person at the same computer would see it. Their browser asks before they leave the page.
+
+"Keep drafts" in the settings of the content type switches them off. Then the browser asks everybody.
+
 ## Change the look with a theme
 
 A theme is a set of colours and sizes for everything JoomCCK shows. Four are included: Clean, Soft, Compact and
@@ -275,7 +288,7 @@ import { useForm, inputs } from '@joomcck/forms';
 
 | From `@joomcck/forms` | |
 |---|---|
-| `useForm()` | The whole form: `get(path)`, `set(path, value)`, `errors`, `isBusy`, and `beforeSend(path, action)` for work that has to be done before saving |
+| `useForm()` | The whole form: `get(path)`, `set(path, value)`, `errors`, `isBusy`, and `beforeSend(path, action)` for work that has to be done before saving. With `true` as the third argument it also runs to keep a draft: for an input that only gives its answer when it is asked |
 | `useField(props)` | One question: `id`, `errors`, `required`, `locked`, `value`, `attrs`, `leave()`. For own parts |
 | `inputs`, `parts` | Ours, to put something around them instead of writing them again |
 | `ControlSlot` | The input of a question, also when it is an own one |
@@ -331,6 +344,7 @@ The label, the box and the buttons are components too:
 | `form/parts/line.js` | A line | |
 | `form/parts/buttons.js` | Save and Cancel | `cancel`, the address to go back to |
 | `form/parts/summary.js` | The list of mistakes | `general`, the messages that belong to no question |
+| `form/parts/draft.js` | The note about a draft | `found`, with `text`, `isOpen`, `isNew` and `go`, the address of the form with the draft; and `drop()` |
 
 A theme can have them too, as `parts/<part>.js`. This one puts the help below the input:
 

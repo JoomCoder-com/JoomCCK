@@ -6,7 +6,8 @@ import type { InputProps } from '../field';
 import { useForm } from '../state';
 
 /** Joomla's disable() switches it on with true. */
-interface Editor { getValue(): string; disable(isOn: boolean): unknown; getRawInstance?(): { initialized?: boolean; mode?: { set(mode: string): void } } }
+interface Editor { getValue(): string; disable(isOn: boolean): unknown; getRawInstance?(): Raw }
+interface Raw { initialized?: boolean; removed?: boolean; mode?: { set(mode: string): void }; options?: { isRegistered(name: string): boolean; set(name: string, value: unknown): unknown } }
 interface Editors { get(id: string): Editor | false }
 
 const props = defineProps<InputProps>();
@@ -45,14 +46,25 @@ async function lock(): Promise<void> {
 }
 watch(() => props.attrs.disabled, lock);
 
+/** Once it is known, its text can be had at once: when people leave the page there is no time to wait. */
+let known: Editor | undefined;
+
+function take(editor: Editor | false | undefined): void {
+  const raw = (editor || undefined)?.getRawInstance?.();
+  // While TinyMCE is still loading, it says that it is empty. The text is in the textarea then.
+  const isReady = editor && raw?.initialized !== false;
+  emit('update:modelValue', isReady ? editor.getValue() : (area()?.value ?? ''));
+  if (!isReady) return;
+
+  // TinyMCE asks people before they leave, whether their text is kept or not. The form knows better.
+  const question = 'autosave_ask_before_unload';
+  if (known !== editor && form.isWatched.value && raw?.options?.isRegistered(question)) raw.options.set(question, false);
+  known = editor;
+}
+
 useDrawn(form, props.path, host, (element) => {
   naming.observe(element, { childList: true, subtree: true });
-  form.beforeSend(props.path, async () => {
-    const editor = await find();
-    // While TinyMCE is still loading, it says that it is empty. The text is in the textarea then.
-    const isReady = editor && editor.getRawInstance?.()?.initialized !== false;
-    emit('update:modelValue', isReady ? editor.getValue() : (area()?.value ?? ''));
-  });
+  form.beforeSend(props.path, () => (known && !known.getRawInstance?.()?.removed ? take(known) : find().then(take)), true);
 });
 onBeforeUnmount(() => naming.disconnect());
 </script>

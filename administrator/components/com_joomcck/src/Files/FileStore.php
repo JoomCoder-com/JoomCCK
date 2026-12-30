@@ -169,9 +169,42 @@ final class FileStore
                 ->select('COUNT(*)')
                 ->from($this->db->quoteName(self::TABLE))
                 ->where($this->db->quoteName('state') . ' IN (' . FileState::Uploading->value . ',' . FileState::Ready->value . ')')
-                ->where($this->db->quoteName('created') . ' > ' . $this->db->quote(Factory::getDate('-' . self::HOURS . ' hours')->toSql()))
+                ->where('(' . $this->db->quoteName('created') . ' > ' . $this->db->quote(Factory::getDate('-' . self::HOURS . ' hours')->toSql())
+                    . ' OR ' . $this->db->quoteName('draft_id') . ' > 0)')
                 ->where($who)
         )->loadResult();
+    }
+
+    /** The uploads in a draft stay as long as it does. @param int[] $ids All that are in it now */
+    public function hold(int $draftId, array $ids, User $user): void
+    {
+        $draft = $this->db->quoteName('draft_id');
+        $in    = $this->db->quoteName('id') . ' IN (' . implode(',', array_map('intval', $ids) ?: [0]) . ')';
+        $query = fn () => $this->db->createQuery()->update($this->db->quoteName(self::TABLE));
+
+        $this->db->setQuery($query()->set($draft . ' = 0')->where($draft . ' = ' . $draftId)->where('NOT ' . $in))->execute();
+
+        if ($ids !== []) {
+            $this->db->setQuery(
+                $query()->set($draft . ' = ' . $draftId)->where($in)
+                    ->where($this->db->quoteName('state') . ' = ' . FileState::Ready->value)
+                    ->where($this->db->quoteName('created_by') . ' = ' . (int) $user->id)
+            )->execute();
+        }
+    }
+
+    /** After drafts are gone: their uploads wait for a record like all others, and leave after the same time. */
+    public function release(): void
+    {
+        $drafts = $this->db->createQuery()->select($this->db->quoteName('id'))->from($this->db->quoteName('#__joomcck_drafts'));
+
+        $this->db->setQuery(
+            $this->db->createQuery()
+                ->update($this->db->quoteName(self::TABLE))
+                ->set($this->db->quoteName('draft_id') . ' = 0')
+                ->where($this->db->quoteName('draft_id') . ' > 0')
+                ->where($this->db->quoteName('draft_id') . ' NOT IN (' . $drafts . ')')
+        )->execute();
     }
 
     /**
@@ -204,6 +237,7 @@ final class FileStore
                 ->set($this->db->quoteName('state') . ' = ' . FileState::Attached->value)
                 ->set($this->db->quoteName('record_id') . ' = ' . $recordId)
                 ->set($this->db->quoteName('field_id') . ' = ' . $fieldId)
+                ->set($this->db->quoteName('draft_id') . ' = 0')
                 ->set($this->db->quoteName('guest') . " = ''")
                 ->set($this->db->quoteName('address') . " = ''")
                 ->where($this->db->quoteName('id') . ' IN (' . implode(',', array_map('intval', $new)) . ')')
@@ -245,7 +279,7 @@ final class FileStore
         return $this->select(
             $this->db->quoteName('state') . ' = ' . FileState::Removed->value
             . ' OR (' . $this->db->quoteName('state') . ' IN (' . FileState::Uploading->value . ',' . FileState::Ready->value . ')'
-            . ' AND ' . $this->db->quoteName('created') . ' < ' . $old . ')',
+            . ' AND ' . $this->db->quoteName('created') . ' < ' . $old . ' AND ' . $this->db->quoteName('draft_id') . ' = 0)',
             $most
         );
     }

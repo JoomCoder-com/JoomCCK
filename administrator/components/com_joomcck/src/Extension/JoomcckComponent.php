@@ -25,6 +25,7 @@ use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
+use JoomCoder\Component\Joomcck\Administrator\Record\Drafts;
 use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
@@ -98,6 +99,11 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function saver(): RecordSaver
     {
         return $this->services->get(RecordSaver::class);
+    }
+
+    public function drafts(): Drafts
+    {
+        return $this->services->get(Drafts::class);
     }
 
     public function afterSaving(): AfterSaving

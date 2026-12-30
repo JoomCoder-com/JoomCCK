@@ -46,6 +46,13 @@ final class FormTexts
         'wrongIn'  => 'COM_JOOMCCK_FORM_WRONG_IN',
     ];
 
+    private const DRAFT_TEXTS = [
+        'draftAgain'  => 'COM_JOOMCCK_DRAFT_AGAIN',
+        'draftDrop'   => 'COM_JOOMCCK_DRAFT_DROP',
+        'draftFailed' => 'COM_JOOMCCK_DRAFT_FAILED',
+        'draftGo'     => 'COM_JOOMCCK_DRAFT_GO',
+    ];
+
     private const FILE_TEXTS = [
         'fileLink'    => 'COM_JOOMCCK_FILE_ADD_LINK',
         'fileCheck'   => 'COM_JOOMCCK_FILE_CHECK',
@@ -67,8 +74,8 @@ final class FormTexts
     ];
 
     /** @return array<string, string> */
-    public static function all(bool $withFiles = false): array
+    public static function all(bool $withFiles = false, bool $withDrafts = false): array
     {
-        return array_map(Text::_(...), self::TEXTS + ($withFiles ? self::FILE_TEXTS : []));
+        return array_map(Text::_(...), self::TEXTS + ($withFiles ? self::FILE_TEXTS : []) + ($withDrafts ? self::DRAFT_TEXTS : []));
     }
 }

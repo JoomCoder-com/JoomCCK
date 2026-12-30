@@ -70,6 +70,22 @@ export interface PageSettings extends FormSettings {
   send: NonNullable<FormSettings['send']>;
   /** Where Cancel goes. */
   cancel: string;
+  /** Only when drafts are kept: where they are sent, and one that is there already. */
+  draft?: { url: string; found?: FoundDraft };
 }
+
+export interface FoundDraft {
+  /** When it is from, in words. */
+  text: string;
+  /** Is it in the form already? */
+  isOpen: boolean;
+  isNew: boolean;
+  /** The page with it, and without. */
+  go: string;
+  back: string;
+}
+
+/** What the server says to something that was sent. */
+export interface Answer<Data = unknown> { data?: Data; errors?: Errors; version?: string; token?: string }
 
 export type Errors = Record<string, string[]>;

@@ -2,6 +2,7 @@ import { defineAsyncComponent, type Component } from 'vue';
 import BoxPart from './parts/BoxPart.vue';
 import ButtonsPart from './parts/ButtonsPart.vue';
 import ColumnPart from './parts/ColumnPart.vue';
+import DraftPart from './parts/DraftPart.vue';
 import FieldPart from './parts/FieldPart.vue';
 import FoldPart from './parts/FoldPart.vue';
 import LinePart from './parts/LinePart.vue';
@@ -19,7 +20,7 @@ import TextareaInput from './inputs/TextareaInput.vue';
 
 export const parts: Record<string, Component> = {
   field: FieldPart, box: BoxPart, row: RowPart, column: ColumnPart, tabs: TabsPart, steps: StepsPart, fold: FoldPart,
-  text: TextPart, picture: PicturePart, line: LinePart, buttons: ButtonsPart, summary: SummaryPart,
+  text: TextPart, picture: PicturePart, line: LinePart, buttons: ButtonsPart, summary: SummaryPart, draft: DraftPart,
 };
 
 export const inputs: Record<string, Component> = {

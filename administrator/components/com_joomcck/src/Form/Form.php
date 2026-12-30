@@ -84,6 +84,47 @@ final class Form implements \JsonSerializable
         return $this;
     }
 
+    /**
+     * What was sent, cleaned but not checked: for a draft. Answers to questions that are not shown now are in it too.
+     *
+     * @param array<string, mixed> $raw
+     *
+     * @return array<string, mixed>
+     */
+    public function typed(array $raw): array
+    {
+        $typed = new Answers();
+
+        foreach ($this->inputs as $path => $input) {
+            if ($input->is !== 'hidden' && $input->is !== 'captcha' && ($value = Answers::dig($raw, $path)) !== null) {
+                $typed->set($path, $input->clean($value));
+            }
+        }
+
+        return $typed->all();
+    }
+
+    /**
+     * Goes on with what typed() gave. What the form fills in or locks is worked out again when it is saved.
+     *
+     * @param array<string, mixed> $typed
+     */
+    public function resume(array $typed): self
+    {
+        $values = new Answers($this->values);
+
+        foreach (array_keys($this->inputs) as $path) {
+            // Anything else is a question that is new since then.
+            if (($value = Answers::dig($typed, $path)) !== null) {
+                $values->set($path, $value);
+            }
+        }
+
+        $this->values = $values->all();
+
+        return $this;
+    }
+
     public function value(string $path): mixed
     {
         return Answers::dig($this->values, $path);

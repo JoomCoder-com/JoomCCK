@@ -24,7 +24,7 @@ useDrawn(form, props.path, host, (element) => {
   input.removeAttribute('name');
   input.setAttribute('aria-label', props.input.label ?? '');
   element.addEventListener('change', () => change({ imagefile: input.value }));
-  form.beforeSend(props.path, () => { if (input.value !== value.value.imagefile) change({ imagefile: input.value }); });
+  form.beforeSend(props.path, () => { if (input.value !== value.value.imagefile) change({ imagefile: input.value }); }, true);
 });
 </script>
 

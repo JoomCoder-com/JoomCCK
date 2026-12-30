@@ -2375,7 +2375,7 @@ A pack holds Apps to install on another site. In 7 it is an App export or an App
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 996 | `deleted_articles`, `unsaved_articles`, `unlinked` | Deleted article; Unsaved articles; Unlinked files | Keep | Free | planned | Delete files of deleted records, of forms that were not saved, and files without a record. |
+| 996 | `deleted_articles`, `unsaved_articles`, `unlinked` | Deleted article; Unsaved articles; Unlinked files | Keep | Free | planned | Delete files of deleted records, of forms that were not saved, and files without a record. Uploads that were not saved go by themselves after a day, or with their draft. |
 
 #### Rebuild the index (reindex)
 

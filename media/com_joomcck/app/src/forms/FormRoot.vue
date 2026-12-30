@@ -3,9 +3,10 @@
 import { provide } from 'vue';
 import BlockSlot from './BlockSlot.vue';
 import { partFor } from './registry';
-import { ready, refuse } from './send';
+import { useDraft } from './drafts';
+import { post, ready, refuse } from './send';
 import { FORM, type FormState } from './state';
-import type { Errors, PageSettings } from './types';
+import type { PageSettings } from './types';
 
 const { form, page } = defineProps<{ form: FormState; page: PageSettings }>();
 provide(FORM, form);
@@ -29,6 +30,9 @@ const part = (name: string) => partFor(name, page.parts[name]);
 const fieldPart = part('field');
 const summaryPart = part('summary');
 const buttonsPart = part('buttons');
+const draftPart = part('draft');
+const draft = useDraft(form, page);
+const { kept, isFailed } = draft;
 
 let movedAt = -500;
 
@@ -67,9 +71,12 @@ async function send(event: SubmitEvent): Promise<void> {
   }
 
   form.message.value = form.text('busy');
-  const answer = await ask(extra);
+  await draft.settled();
+  extra.set('data', JSON.stringify(form.values));
+  const answer = await post<{ id: number; url: string }>(page.send, page.send.url, extra);
 
   if (answer.data) {
+    draft.end();
     location.assign(answer.data.url);
     return;
   }
@@ -79,34 +86,19 @@ async function send(event: SubmitEvent): Promise<void> {
   await refuse(form, answer.errors ?? { '': [form.text('failed')] });
 }
 
-interface Answer { data?: { id: number; url: string }; errors?: Errors; version?: string; token?: string }
-
-async function ask(extra: URLSearchParams, isAgain = false): Promise<Answer> {
-  const { send: target } = page;
-  const body = new URLSearchParams(extra);
-  for (const [name, value] of Object.entries(target.with)) body.set(name, String(value));
-  body.set('data', JSON.stringify(form.values));
-
-  try {
-    const response = await fetch(target.url, { method: 'POST', body, headers: { 'X-CSRF-Token': target.token } });
-    const answer = await response.json() as Answer;
-
-    // The page was open longer than the session: the server gave a new token.
-    if (answer.token) target.token = answer.token;
-    return answer.token && !isAgain ? await ask(extra, true) : answer;
-  } catch {
-    return {};
-  }
-}
-
 form.element.addEventListener('submit', (event) => void send(event));
 // Back from the next page: the browser shows this one as it was left.
-window.addEventListener('pageshow', (event) => { if (event.persisted) form.isBusy.value = false; });
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  form.isBusy.value = false;
+  draft.begin();
+});
 </script>
 
 <template>
   <Teleport :to="summary">
     <p class="jcck-unseen" role="status">{{ form.message.value }}</p>
+    <component :is="draftPart" v-if="page.draft?.found" :found="page.draft.found" :drop="draft.drop" />
     <component :is="summaryPart" :general="form.general.value" />
   </Teleport>
   <Teleport v-for="{ element, path } in fields" :key="path" :to="element">
@@ -117,5 +109,6 @@ window.addEventListener('pageshow', (event) => { if (event.persisted) form.isBus
   </Teleport>
   <Teleport :to="buttons">
     <component :is="buttonsPart" :cancel="page.cancel" />
+    <p v-if="isFailed || kept" class="jcck-draft-kept" :class="{ 'jcck-draft-failed': isFailed }">{{ isFailed ? form.text('draftFailed') : kept }}</p>
   </Teleport>
 </template>

@@ -1,6 +1,6 @@
 import { nextTick } from 'vue';
 import type { FormState } from './state';
-import type { Errors } from './types';
+import type { Answer, Errors, PageSettings } from './types';
 
 /** Lets the inputs finish and checks all answers. Returns whether they can be sent. */
 export async function ready(form: FormState, extra = new URLSearchParams()): Promise<boolean> {
@@ -9,6 +9,22 @@ export async function ready(form: FormState, extra = new URLSearchParams()): Pro
   form.checkAll();
   Object.assign(form.errors, late);
   return Object.keys(form.errors).length === 0;
+}
+
+/** Sends something about a form. Nothing comes back when the server could not be reached. */
+export async function post<Data>(target: PageSettings['send'], url: string, body: URLSearchParams, isLeaving = false, isAgain = false): Promise<Answer<Data>> {
+  for (const [name, value] of Object.entries(target.with)) body.set(name, String(value));
+
+  try {
+    const response = await fetch(url, { method: 'POST', body, headers: { 'X-CSRF-Token': target.token }, keepalive: isLeaving });
+    const answer = await response.json() as Answer<Data>;
+
+    // The page was open longer than the session: the server gave a new token.
+    if (answer.token) target.token = answer.token;
+    return answer.token && !isAgain ? await post(target, url, body, isLeaving, true) : answer;
+  } catch {
+    return {};
+  }
 }
 
 const TARGET = 'input:not([type="hidden"]), select, textarea, button, iframe';

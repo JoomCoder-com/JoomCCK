@@ -135,6 +135,10 @@
 .com-joomcck .jcck-form-errors :is(p, ul) { @apply jcck:m-0; }
 .com-joomcck .jcck-form-errors ul { @apply jcck:mt-2 jcck:ps-5; }
 .com-joomcck .jcck-form-errors a { color: inherit; }
+.com-joomcck .jcck-draft { @apply jcck:mb-4 jcck:flex jcck:flex-wrap jcck:items-center jcck:justify-between jcck:gap-3 jcck:border jcck:border-solid jcck:p-4; background: color-mix(in srgb, var(--jcck-accent) 7%, var(--jcck-surface)); border-color: var(--jcck-accent); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-draft > p { @apply jcck:m-0; }
+.com-joomcck .jcck-draft-kept { @apply jcck:mt-2 jcck:mb-0 jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-draft-failed { color: var(--jcck-danger); }
 @container jcck-form (width <= 30rem) { .com-joomcck .jcck-rows-row { flex-wrap: wrap; } .com-joomcck .jcck-rows-row > .jcck-tools { margin-block-start: 0; } }
 /* The colours of the person's own high contrast mode. */
 @media (forced-colors: active) {

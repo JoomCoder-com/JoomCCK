@@ -21,7 +21,9 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
   /** Was it sent and not taken? Until then a mistake is only shown at its question. */
   const isRefused = ref(false);
   const waiting = ref(0);
-  const before = new Map<string, BeforeSend>();
+  /** Does somebody ask people before they leave with answers that are not kept? */
+  const isWatched = ref(false);
+  const before = new Map<string, { ask: BeforeSend; isRead: boolean }>();
   const openers = new Set<(path: string) => void>();
   const steps = shallowRef<Steps | null>(null);
   const conditions: Record<string, Condition[]> = {};
@@ -196,7 +198,7 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
   });
 
   return {
-    settings, element, inputs, blocks, values, errors, message, isBusy, isRefused, waiting, shown, general, steps,
+    settings, element, inputs, blocks, values, errors, message, isBusy, isRefused, waiting, isWatched, shown, general, steps,
     get, set, isAsked, isMet, isLocked, isRequired, text, clear, check, checkAll, checkThese, dropEmptyRows, questionOf,
     /** The options that can be chosen now, or null for all of them. */
     left: (path: string): Option[] | null => left[path]?.value ?? null,
@@ -212,14 +214,20 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
       onScopeDispose(() => openers.delete(open));
     },
     reveal: (path: string): void => { for (const open of openers) open(questionOf(path)); },
-    beforeSend: (path: string, ask: BeforeSend): void => {
-      before.set(path, ask);
-      onScopeDispose(() => { if (before.get(path) === ask) before.delete(path); });
+    /** @param isRead True when it only writes the last value: then it is also run to keep a draft */
+    beforeSend: (path: string, ask: BeforeSend, isRead = false): void => {
+      before.set(path, { ask, isRead });
+      onScopeDispose(() => { if (before.get(path)?.ask === ask) before.delete(path); });
+    },
+    /** Gets the answers of the inputs that only say theirs when they are asked. */
+    async read(): Promise<void> {
+      // All are asked at once: most can answer without waiting.
+      await Promise.all([...before].map(([path, { ask, isRead }]) => (isRead && shown.value[path] !== false ? ask(new URLSearchParams()) : undefined)));
     },
     /** Runs what the inputs still have to do. Returns the messages of those that are not ready. */
     async prepare(extra: URLSearchParams): Promise<Errors> {
       const found: Errors = {};
-      for (const [path, ask] of before) {
+      for (const [path, { ask }] of before) {
         const wrong = shown.value[path] === false ? undefined : await ask(extra);
         if (wrong) found[path] = [wrong];
       }

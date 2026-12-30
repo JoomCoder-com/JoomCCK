@@ -23,7 +23,7 @@ use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
 final class ScriptOverrides
 {
     /** The parts of a form that are there without anybody putting them there. */
-    private const PARTS = ['field', 'buttons', 'summary'];
+    private const PARTS = ['field', 'buttons', 'summary', 'draft'];
 
     public function __construct(
         private readonly LayoutRenderer $layouts,

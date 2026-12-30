@@ -11,11 +11,13 @@ namespace JoomCoder\Component\Joomcck\Site\Controller;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Record\InvalidRecord;
+use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
 use JoomCoder\Component\Joomcck\Site\Helper\RouteHelper;
 use JoomCoder\Component\Joomcck\Site\Model\FormModel;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
@@ -32,34 +34,16 @@ class RecordController extends BaseController
     /** Takes the form of a record. Whatever goes wrong, the page stays, with all that was typed. */
     public function save(): void
     {
-        if (!$this->checkToken('post', false)) {
-            // Often only the session is over: with the new token the form tries once more.
-            $this->answer(403, ['errors' => ['' => [Text::_('JINVALID_TOKEN_NOTICE')]], 'token' => Session::getFormToken()]);
-        }
+        $component = $this->app->bootComponent('com_joomcck');
+        $user      = $this->app->getIdentity();
 
-        /** @var FormModel $model */
-        $model  = $this->getModel('Form', 'Site');
-        $post   = $this->input->post;
-        $record = null;
+        [$app, $type, $record, $form, $id] = $this->take(function (AppDefinition $app, TypeDefinition $type, ?Record $record, Arrangement $form, array $input) use ($component, $user): int {
+            $id = $component->saver()->save($app, $type, $record, $input, $user, $form->alias);
+            $component->drafts()->drop($app, $type, $record, $form, $user);
 
-        try {
-            [$app, $type, $record] = $model->getSubject();
+            return $id;
+        });
 
-            $component = $this->app->bootComponent('com_joomcck');
-            $form      = $model->getDefinition();
-            $input     = (array) json_decode($post->get('data', '', 'raw'), true, 16);
-            $id        = $component->saver()->save($app, $type, $record, ['captcha' => $post->get('captcha', '', 'raw')] + $input, $this->app->getIdentity(), $model->getWanted());
-        } catch (InvalidRecord $error) {
-            // They see the message about a newer version now, so the next save counts.
-            $this->answer(422, ['errors' => $error->errors] + (isset($error->errors['version']) ? ['version' => (string) $record?->version] : []));
-        } catch (AccessDenied) {
-            $this->answer(403, ['errors' => ['' => [Text::_($this->app->getIdentity()->guest ? 'COM_JOOMCCK_ERROR_SESSION' : 'JERROR_ALERTNOAUTHOR')]]]);
-        } catch (\Throwable $error) {
-            Log::add('record.save: ' . $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine(), Log::ERROR, 'com_joomcck');
-            $this->answer($error->getCode() === 404 ? 404 : 500, ['errors' => ['' => [Text::_($error->getCode() === 404 ? 'COM_JOOMCCK_ERROR_NOT_FOUND' : 'COM_JOOMCCK_ERROR_SERVER')]]]);
-        }
-
-        $user   = $this->app->getIdentity();
         $saved  = $component->finder()->find($id, $user);
         $stored = $component->finder()->stored($id);
         $link   = Uri::getInstance()->toString(['scheme', 'host', 'port']) . RouteHelper::record($stored, $app);
@@ -76,6 +60,68 @@ class RecordController extends BaseController
         $component->afterSaving()->mail($form, $app, $stored, $record === null, $user, $link);
         $this->app->getSession()->set('application.queue', $this->app->getMessageQueue());
         $this->answer(200, ['data' => ['id' => $id, 'url' => $this->next($form, $app, $type, $record === null) ?: ($saved ? RouteHelper::record($saved, $app) : RouteHelper::records($app))]]);
+    }
+
+    /** Keeps what is filled in now until it is saved, or forgets it. Nothing is checked, and only this person gets it back. */
+    public function draft(): void
+    {
+        $drafts = $this->app->bootComponent('com_joomcck')->drafts();
+        $user   = $this->app->getIdentity();
+
+        $this->take(function (AppDefinition $app, TypeDefinition $type, ?Record $record, Arrangement $form, array $input, FormModel $model) use ($drafts, $user): void {
+            if ($this->input->post->getInt('drop', 0) === 1) {
+                $drafts->drop($app, $type, $record, $form, $user);
+                $this->answer(200, ['data' => '']);
+            }
+
+            if ($drafts->areKept($type, $user)) {
+                $drafts->keep($app, $type, $record, $form, $model->getForm(), $input, $user);
+            } else {
+                throw new AccessDenied();
+            }
+        });
+
+        // The time as the rest of the website shows it, not by the clock of the computer.
+        $this->answer(200, ['data' => Text::sprintf('COM_JOOMCCK_DRAFT_KEPT', HTMLHelper::_('date', 'now', Text::_('COM_JOOMCCK_TIME_FORMAT')))]);
+    }
+
+    /**
+     * Gives what a form sent to some work, and answers for it when that is refused.
+     *
+     * @param callable(AppDefinition, TypeDefinition, ?Record, Arrangement, array, FormModel): mixed $work
+     *
+     * @return array{AppDefinition, TypeDefinition, ?Record, Arrangement, mixed} The last one is what the work returned
+     */
+    private function take(callable $work): array
+    {
+        if (!$this->checkToken('post', false)) {
+            // Often only the session is over: with the new token the form tries once more.
+            $this->answer(403, ['errors' => ['' => [Text::_('JINVALID_TOKEN_NOTICE')]], 'token' => Session::getFormToken()]);
+        }
+
+        /** @var FormModel $model */
+        $model  = $this->getModel('Form', 'Site');
+        $post   = $this->input->post;
+        $record = null;
+
+        try {
+            [$app, $type, $record] = $model->getSubject();
+
+            $form  = $model->getDefinition();
+            $input = ['captcha' => $post->get('captcha', '', 'raw')] + (array) json_decode($post->get('data', '', 'raw'), true, 16);
+
+            return [$app, $type, $record, $form, $work($app, $type, $record, $form, $input, $model)];
+        } catch (InvalidRecord $error) {
+            // They see the message about a newer version now, so the next save counts.
+            $this->answer(422, ['errors' => $error->errors] + (isset($error->errors['version']) ? ['version' => (string) $record?->version] : []));
+        } catch (AccessDenied) {
+            $this->answer(403, ['errors' => ['' => [Text::_($this->app->getIdentity()->guest ? 'COM_JOOMCCK_ERROR_SESSION' : 'JERROR_ALERTNOAUTHOR')]]]);
+        } catch (\LengthException) {
+            $this->answer(413, ['errors' => ['' => [Text::_('COM_JOOMCCK_FORM_FAILED')]]]);
+        } catch (\Throwable $error) {
+            Log::add('A form of a record: ' . $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine(), Log::ERROR, 'com_joomcck');
+            $this->answer($error->getCode() === 404 ? 404 : 500, ['errors' => ['' => [Text::_($error->getCode() === 404 ? 'COM_JOOMCCK_ERROR_NOT_FOUND' : 'COM_JOOMCCK_ERROR_SERVER')]]]);
+        }
     }
 
     /** Where the form sends people who saved it, or '' for the page of the record. */

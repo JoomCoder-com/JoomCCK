@@ -183,11 +183,28 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_files` (
   `hits` int unsigned NOT NULL DEFAULT 0,
   `created` datetime NOT NULL,
   `created_by` int unsigned NOT NULL DEFAULT 0,
+  `draft_id` int unsigned NOT NULL DEFAULT 0,
   `guest` char(64) CHARACTER SET ascii NOT NULL DEFAULT '',
   `address` char(64) CHARACTER SET ascii NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
   KEY `idx_joomcck_files_record` (`record_id`, `field_id`),
-  KEY `idx_joomcck_files_state` (`state`, `created`)
+  KEY `idx_joomcck_files_state` (`state`, `created`),
+  KEY `idx_joomcck_files_draft` (`draft_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_drafts` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int unsigned NOT NULL,
+  `record_id` int unsigned NOT NULL DEFAULT 0,
+  `app_id` int unsigned NOT NULL,
+  `type_id` int unsigned NOT NULL,
+  `form` varchar(64) NOT NULL DEFAULT '',
+  `version` int unsigned NOT NULL DEFAULT 0,
+  `answers` mediumtext,
+  `modified` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_drafts_subject` (`user_id`, `record_id`, `app_id`, `type_id`, `form`),
+  KEY `idx_joomcck_drafts_modified` (`modified`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `#__joomcck_record_categories` (

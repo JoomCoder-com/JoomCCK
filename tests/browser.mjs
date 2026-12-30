@@ -1531,6 +1531,111 @@ async function themes() {
   await look(page, 'phone-theme', APP);
 }
 
+/** Drafts: what was typed is there again, and nobody leaves a page without knowing what is lost. */
+async function drafts() {
+  const w = await world(site, results, 'd');
+  const ids = await w.homes('Drafts');
+  await w.field(ids.typeId, 'html', 'Story', { required: '0' });
+  const form = `${base}/${ids.formUrl}`;
+  const draft = (page) => page.locator('.jcck-draft');
+  const kept = (page) => page.locator('.jcck-draft-kept');
+  const title = (page) => page.getByRole('textbox', { name: 'Title' });
+  /** Leaves the page, and says whether the browser asked first. */
+  const leaves = async (page, how) => {
+    let isAsked = false;
+    const answer = (dialog) => { isAsked = true; void dialog.accept(); };
+    page.on('dialog', answer);
+    await how();
+    page.off('dialog', answer);
+    return !isAsked;
+  };
+  const home = (page) => page.goto(`${base}/index.php`);
+
+  const page = await open({ width: 1200, height: 900 });
+  await logIn(page);
+  await page.goto(form);
+  const frame = page.frameLocator('.jcck-editor iframe').locator('body');
+  await frame.waitFor();
+  await page.waitForTimeout(2600);
+  check('a form nobody touched has no draft', await kept(page).count() === 0 && await leaves(page, () => page.reload()));
+  await frame.waitFor();
+  await frame.click();
+  await page.keyboard.type('Only in the editor');
+  await kept(page).waitFor();
+  check('a text in the editor is kept, and people read when', /^Draft kept at \d\d:\d\d$/.test(await kept(page).innerText()), await kept(page).innerText());
+  check('who only hears the page hears it once', await page.locator('jcck-errors [role=status]').innerText() === await kept(page).innerText());
+  await title(page).fill('Typed just before leaving');
+  await frame.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(', also at the end');
+  check('the browser does not ask when all of it is kept', await leaves(page, () => home(page)));
+  await page.goto(form);
+  await draft(page).waitFor();
+  await frame.getByText('Only in the editor, also at the end').waitFor();
+  check('everything is there again, also what was typed last', await title(page).inputValue() === 'Typed just before leaving', await title(page).inputValue());
+  await look(page, 'draft', '.com-joomcck');
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await draft(page).waitFor({ state: 'detached' });
+  await title(page).waitFor();
+  check('people can start again', await title(page).inputValue() === '');
+  await title(page).fill('Typed');
+  await kept(page).waitFor();
+  await title(page).fill('');
+  await kept(page).waitFor({ state: 'detached' });
+  check('an empty form is no draft', (await sql(site, `select count(*) from jc7_joomcck_drafts where app_id=${ids.appId}`)) === '0');
+
+  // The server is away for a moment.
+  await page.route('**/*record.draft*', (route) => route.abort());
+  await title(page).fill('Not kept');
+  await page.locator('.jcck-draft-failed').waitFor();
+  check('people are told when a draft could not be kept, and asked before they leave', !await leaves(page, () => page.reload()));
+  noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('ERR_FAILED')));
+  await page.unroute('**/*record.draft*');
+
+  // Saving while a draft is on its way
+  await title(page).fill('Saved at once');
+  await page.getByRole('textbox', { name: 'City' }).fill('Fes');
+  await kept(page).waitFor();
+  await title(page).fill('Saved at once!');
+  await frame.click();
+  await page.keyboard.type('With a text');
+  check('a form that is saved does not ask either', await leaves(page, async () => { await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.locator('.jcck-record').waitFor(); }));
+  check('with the text of the editor', (await page.locator('.jcck-record').innerText()).includes('With a text'));
+  await page.waitForTimeout(400);
+  check('and leaves no draft behind', (await sql(site, `select count(*) from jc7_joomcck_drafts where app_id=${ids.appId}`)) === '0');
+
+  // ---- A record that is there already
+  const edit = `${form}&id=${page.url().match(/(\d+)-saved/)[1]}`;
+  await page.goto(edit);
+  await title(page).fill('Changed on the way');
+  await kept(page).waitFor();
+  await page.goto(edit);
+  await page.getByText('You changed this on').waitFor();
+  check('the changes are offered', await title(page).inputValue() === 'Saved at once!');
+  await look(page, 'draft-offered', '.com-joomcck');
+  await title(page).fill('Something else');
+  await page.waitForTimeout(2600);
+  check('until people decide, nothing is written over them, and the browser asks', await kept(page).count() === 0 && !await leaves(page, () => page.reload()));
+  await page.getByRole('link', { name: 'Go on with it' }).click();
+  await page.getByText('These are your changes of').waitFor();
+  check('they go on with them', await title(page).inputValue() === 'Changed on the way');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await look(page, 'draft-phone', '.com-joomcck');
+  await page.getByRole('button', { name: 'Delete the draft' }).click();
+  await draft(page).waitFor({ state: 'detached' });
+  check('or delete them', await title(page).inputValue() === 'Saved at once!' && !page.url().includes('draft='), page.url());
+
+  // ---- Guests
+  await w.call('types.save', { id: ids.typeId, values: { params: { submit_access: '1' } } });
+  const guest = await open({ width: 1200, height: 900 });
+  await guest.goto(form);
+  await title(guest).waitFor();
+  check('the browser does not ask guests who typed nothing', await leaves(guest, () => guest.reload()));
+  await title(guest).fill('Of a guest');
+  await guest.waitForTimeout(2300);
+  check('but it asks who did, because nothing is kept for them', await kept(guest).count() === 0 && !await leaves(guest, () => home(guest)));
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -1547,7 +1652,7 @@ async function dark(page, eventsId) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples, builder, answers, editor, filters, themes };
+  const parts = { categories, media, tags, forms, examples, builder, answers, editor, drafts, filters, themes };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   if (only.length) {
