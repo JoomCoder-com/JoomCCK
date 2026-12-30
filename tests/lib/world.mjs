@@ -1,7 +1,7 @@
 // What every part of the end-to-end test starts with: people, and an App with nine fields.
 import { Browser } from './browser.mjs';
 
-export const NOTICE = /(<b>(Warning|Notice|Deprecated|Fatal error)<\/b>|(Warning|Notice|Deprecated|Fatal error): )[^<]{0,200}/;
+export const NOTICE = /(<b>(Warning|Notice|Deprecated|Fatal error)<\/b>|(Warning|Notice|Deprecated|Fatal error): )[^<]{0,200}(<b>[^<]*<\/b>)?/;
 
 const FIELDS = [
     ['text', 'City', { required: '1' }, { maxlength: '40' }],
