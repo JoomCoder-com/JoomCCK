@@ -130,6 +130,32 @@ do nothing. "Preview" in the settings of the content type takes the button away.
 A layout can ask for `$ui->isPreview`, for example to leave out something that needs a record that exists. A new record
 has the number 0 in a preview.
 
+### Change one answer
+
+People who may change a record get a pencil next to each answer on its page. It opens only that question, and the page
+shows the new answer without loading again. "Change single answers" in the settings of the content type says where the
+pencils are: on the page of the record, there and in lists, or nowhere.
+
+- **All rules of the form count.** There is no pencil for a question that is not in the form, is locked, or can't be
+  filled in by this person. Where a rule about another answer closed the question, the pencil opens the whole form.
+- **Everything else stays as it is**, also an old answer that would not be taken any more today. Answers that follow this
+  one, such as a title made of fields, are worked out again. A change that would empty another answer is refused, with the
+  name of that question: it is made in the whole form.
+- **Approval and e-mails** work as for the whole form. When the record has to be approved again, people read that before
+  they save.
+- Questions without an answer are not on the page, so they have no pencil. Neither have categories, tags, and texts with
+  the editor. "Edit" opens the form with all of them.
+
+An own layout puts the pencil where it likes. It is empty for who may not change the answer:
+
+```php
+<?php echo $ui->field($record, 'city'), $ui->change($record, 'fields.city'); ?>
+<?php echo $ui->change($record, 'title', 'list'); // in a list ?>
+```
+
+After a change the part with the class `jcck-record` is replaced, or the list. A script that did something to it listens
+for `joomla:updated`, the event Joomla has for this.
+
 ## Change the look with a theme
 
 A theme is a set of colours and sizes for everything JoomCCK shows. Four are included: Clean, Soft, Compact and

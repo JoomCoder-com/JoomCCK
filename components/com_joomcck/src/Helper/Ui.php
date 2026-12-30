@@ -17,6 +17,7 @@ use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
 use JoomCoder\Component\Joomcck\Administrator\Filter\Chosen;
 use JoomCoder\Component\Joomcck\Administrator\Filter\Filter;
 use JoomCoder\Component\Joomcck\Administrator\Filter\FilterLayout;
+use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Record\RatingLine;
 use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
@@ -35,6 +36,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\User\User;
+use Joomla\Utilities\ArrayHelper;
 
 \defined('_JEXEC') or die;
 
@@ -53,6 +55,9 @@ final class Ui
 
     /** @var array<int, array{own: int, all: int}>|null */
     private ?array $counts = null;
+
+    /** @var array<int, array<string, Input>> */
+    private array $changeable = [];
 
     public function __construct(
         private readonly JoomcckComponent $component,
@@ -543,6 +548,52 @@ final class Ui
     public function editUrl(Record $record): string
     {
         return $this->canEdit($record) ? RouteHelper::form($this->app, $record->typeId, $record->id) : '';
+    }
+
+    /**
+     * A pencil to change one answer where people read it. Empty for who may not do that, and for questions that need
+     * the whole form.
+     *
+     * @param string $path  "title", or "fields.city" for a field
+     * @param string $place "list" or "record"
+     */
+    public function change(Record $record, string $path, string $place = 'record'): string
+    {
+        $input = $this->changeable($record->typeId)[$path] ?? null;
+
+        if ($input === null || ($place !== 'record' && $this->type($record)->params->get('change_in', 'record') !== 'both') || !$this->canEdit($record)) {
+            return '';
+        }
+
+        $label = $place === 'record'
+            ? Text::sprintf('COM_JOOMCCK_CHANGE_X', $input->labelText())
+            : Text::sprintf('COM_JOOMCCK_CHANGE_X_OF', $input->labelText(), $record->title);
+        $url   = Route::_('index.php?option=com_joomcck&task=record.question&format=json&id=' . $record->id . '&path=' . $path, false);
+        // Without the script it leads to the form.
+        $names = ['class' => 'jcck-change', 'href' => $this->editUrl($record), 'data-jcck-change' => $url, 'aria-haspopup' => 'dialog', 'aria-label' => $label, 'title' => $label];
+
+        return '<a ' . ArrayHelper::toString(array_map(static fn (string $text) => htmlspecialchars($text, ENT_QUOTES, 'UTF-8'), $names)) . '></a>';
+    }
+
+    /** @return array<string, Input> What this person can change one by one, by path */
+    private function changeable(int $typeId): array
+    {
+        if (isset($this->changeable[$typeId])) {
+            return $this->changeable[$typeId];
+        }
+
+        $type = $this->component->structure()->type($typeId);
+        $form = $this->component->formChoice()->of($this->app, $type, false, $this->user, '');
+
+        $this->changeable[$typeId] = $this->component->recordForms()->single($type, $form, $this->user);
+
+        if ($this->changeable[$typeId] !== []) {
+            // The dialog comes later, and own scripts in it need the names of Vue and our tools: a page has to start with them.
+            Factory::getApplication()->getDocument()->getWebAssetManager()->useScript('com_joomcck.site')
+                ->useScript('@joomcck/vue')->useScript('@joomcck/forms');
+        }
+
+        return $this->changeable[$typeId];
     }
 
     public function canTrash(Record $record): bool

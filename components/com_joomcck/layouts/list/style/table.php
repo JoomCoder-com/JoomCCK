@@ -43,9 +43,9 @@ foreach ($records as $record) {
         <tbody>
             <?php foreach ($records as $record) : ?>
                 <tr>
-                    <th scope="row"><a href="<?php echo $this->escape($ui->url($record)); ?>"><?php echo $this->escape($record->title); ?></a></th>
+                    <th scope="row"><a href="<?php echo $this->escape($ui->url($record)); ?>"><?php echo $this->escape($record->title); ?></a><?php echo $ui->change($record, 'title', 'list'); ?></th>
                     <?php foreach ($columns as $name => $label) : ?>
-                        <td><?php echo $ui->field($record, $name, 'list'); ?></td>
+                        <td><?php echo $ui->field($record, $name, 'list'), $ui->change($record, 'fields.' . $name, 'list'); ?></td>
                     <?php endforeach; ?>
                     <?php if ($rated) : ?>
                         <td><?php echo $ui->render('record.rating', ['record' => $record, 'place' => 'list']); ?></td>

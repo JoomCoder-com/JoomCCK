@@ -1,4 +1,5 @@
 // After saving: what people read, where they go, and who gets a mail. Every form has its own.
+import { changes } from '../lib/changes.mjs';
 import { asked, changed } from '../lib/settings.mjs';
 import { withMail } from '../lib/mail.mjs';
 
@@ -110,6 +111,12 @@ export default async function (w) {
     await set({ mail_when: 'edit' });
     await add(member);
     check('only changes', take().length === 0);
+    const { change } = changes(w, ids);
+    await change(member, mine, 'fields.city', 'Fes');
+    check('changing one answer to what it was is no change', take().length === 0);
+    await change(member, mine, 'fields.city', 'Taza');
+    const one = take();
+    check('changing one answer is', one.length === 2 && one[0].text.startsWith('Taza / '), JSON.stringify(one));
     await set({ mail_when: 'new', mail_to: [] });
     await add(await w.person('member2').catch(() => member));
     check('an author alone is fine', take().length === 1);

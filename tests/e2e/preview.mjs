@@ -53,7 +53,9 @@ export default async function (w) {
   const saved = await submit(ids, author, GOOD);
   const id = Number(saved.url.match(/(\d+)-house-garden/)?.[1] ?? 0);
   check('control: the record has a number', id > 0, saved.url);
-  check('the fields look as they do after saving', fieldsOf(seen.text) !== '' && fieldsOf(seen.text) === fieldsOf(saved.text), `${fieldsOf(seen.text)} | ${fieldsOf(saved.text)}`);
+  // As others see it: the author can change the answers there.
+  const shown = await guest.go(`index.php?option=com_joomcck&view=record&id=${id}`);
+  check('the fields look as they do after saving', fieldsOf(seen.text) !== '' && fieldsOf(seen.text) === fieldsOf(shown.text), `${fieldsOf(seen.text)} | ${fieldsOf(shown.text)}`);
   check('the title too', seen.text.includes('<h1 class="jcck-title">House &amp; garden</h1>') && saved.text.includes('<h1 class="jcck-title">House &amp; garden</h1>'));
 
   // ---- Mistakes

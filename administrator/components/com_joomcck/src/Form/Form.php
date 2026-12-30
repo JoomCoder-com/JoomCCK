@@ -125,6 +125,25 @@ final class Form implements \JsonSerializable
         return $this;
     }
 
+    /** @return array<string, mixed> What it holds now */
+    public function values(): array
+    {
+        return $this->values;
+    }
+
+    /** A form with this question only, its rules worked out from the answers there are now. Null when it can't be answered. */
+    public function alone(string $path): ?self
+    {
+        $input   = $this->input($path);
+        $answers = $this->read($this->values);
+
+        if ($input === null || $answers->isSkipped($path) || $input->isLocked($answers->get(...))) {
+            return null;
+        }
+
+        return (new self($input->settled($input->isRequired($answers), $this->offered($input, $answers)), Input::hidden('version')))->fill($this->values);
+    }
+
     public function value(string $path): mixed
     {
         return Answers::dig($this->values, $path);

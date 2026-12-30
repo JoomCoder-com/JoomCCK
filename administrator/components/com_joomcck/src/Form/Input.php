@@ -743,6 +743,27 @@ final class Input implements \JsonSerializable
         ], static fn (mixed $value) => $value !== '' && $value !== false && $value !== null && $value !== []);
     }
 
+    /**
+     * The same question for a form without the others: its rules are worked out already.
+     *
+     * @param string[]|null $offered The options that can be chosen, or null for all of them
+     */
+    public function settled(bool $isRequired, ?array $offered): self
+    {
+        $copy           = clone $this;
+        $copy->required = $isRequired;
+        $copy->shown    = null;
+        $copy->locked   = false;
+        $copy->fillings = [];
+        $copy->offers   = [];
+
+        if ($offered !== null && $copy->options !== null) {
+            $copy->options = array_values(array_filter($copy->options, static fn (array $option) => \in_array((string) $option['value'], $offered, true)));
+        }
+
+        return $copy;
+    }
+
     /** Numbers and switches as texts, as forms send them. */
     private static function plain(mixed $value): mixed
     {

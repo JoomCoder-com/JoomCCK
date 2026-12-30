@@ -23,7 +23,7 @@ if ($fields === []) {
 <dl class="jcck-fields">
     <?php foreach ($fields as $field) : ?>
         <div class="jcck-field jcck-field-<?php echo $this->escape($field->name); ?>">
-            <dt><?php echo $this->escape($field->label); ?></dt>
+            <dt><?php echo $this->escape($field->label), $ui->change($record, 'fields.' . $field->name, $place); ?></dt>
             <dd><?php echo $ui->field($record, $field, $place); ?></dd>
         </div>
     <?php endforeach; ?>

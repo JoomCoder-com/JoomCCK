@@ -9,7 +9,12 @@ import { post, ready, refuse } from './send';
 import { FORM, type FormState } from './state';
 import type { PageSettings } from './types';
 
-const { form, page } = defineProps<{ form: FormState; page: PageSettings }>();
+const { form, page, done } = defineProps<{
+  form: FormState;
+  page: PageSettings;
+  /** For a form that is only a part of its page: what happens after it was saved. Without it people go to the next page. */
+  done?: (saved: unknown) => Promise<void>;
+}>();
 provide(FORM, form);
 
 const place = (name: string, make: (element: HTMLElement) => void): HTMLElement => {
@@ -78,7 +83,8 @@ async function send(event: SubmitEvent): Promise<void> {
 
   if (answer.data) {
     draft.end();
-    location.assign(answer.data.url);
+    if (done) await done(answer.data);
+    else location.assign(answer.data.url);
     return;
   }
 

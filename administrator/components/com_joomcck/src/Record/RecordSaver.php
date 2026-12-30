@@ -59,7 +59,8 @@ final class RecordSaver
      */
     public function save(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user, string $wanted = ''): int
     {
-        [$form, $data, $chosen, $tags, $values] = $this->read($app, $type, $record, $input, $user, $wanted);
+        $form                            = $this->formOf($app, $type, $record, $user, $wanted);
+        [$data, $chosen, $tags, $values] = $this->read($form, $app, $type, $record, $input, $user);
 
         // Last, because an answer often counts only once.
         if ($data->errors() === [] && $form->input('captcha') && !SpamCheck::passes((string) (\is_scalar($input['captcha'] ?? null) ? $input['captcha'] : ''))) {
@@ -70,12 +71,118 @@ final class RecordSaver
             throw new InvalidRecord($data->errors());
         }
 
-        $row = $this->rowOf($app, $type, $record, $form, $data, $chosen, $user);
-        $id  = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $tags, $data, $user): int {
+        return $this->store($record, $this->rowOf($app, $type, $record, $form, $data, $chosen, $user), $values, $chosen, $tags, (int) $data->get('version'), $user);
+    }
+
+    /**
+     * Changes the answer to one question of a record that exists. All rules of its form count, and everything else
+     * stays as it is stored, also what would not be taken any more today.
+     *
+     * @param array<string, mixed> $input The answer, at its path, and the version it was made from
+     *
+     * @return bool Whether something is different now
+     */
+    public function change(AppDefinition $app, TypeDefinition $type, Record $record, string $path, array $input, User $user): bool
+    {
+        $form = $this->formOf($app, $type, $record, $user);
+        $this->alone($form, $app, $type, $path, $user);
+
+        $sent = new Answers($form->values());
+        $sent->set($path, Answers::dig($input, $path));
+        $sent->set('version', Answers::dig($input, 'version'));
+
+        // Once as it is, and once with the change: the difference is what comes of it.
+        [$had, $hadCategories, $hadTags, $hadValues] = $this->read($form, $app, $type, $record, $form->values(), $user);
+        [$data, $categories, $tags, $values]         = $this->read($form, $app, $type, $record, $sent->all(), $user);
+
+        // Without it nobody knows what the answer was made from, and a broken message would empty it.
+        if ((int) $data->get('version') < 1) {
+            throw new InvalidRecord(['version' => Text::_('COM_JOOMCCK_ERROR_CHANGED')]);
+        }
+
+        $isAbout = static fn (string $at): bool => $at === $path || str_starts_with($at, $path . '.');
+        $wrong   = array_filter(
+            $data->errors(),
+            static fn (array $texts, string $at) => $isAbout($at) || $texts !== ($had->errors()[$at] ?? null),
+            ARRAY_FILTER_USE_BOTH
+        );
+        $before  = [];
+
+        foreach ($hadValues as [$field, $list]) {
+            $before[$field->id] = $list;
+        }
+
+        $values = array_filter($values, static fn (array $one) => !$data->isRefused('fields.' . $one[0]->name) && $one[1] !== ($before[$one[0]->id] ?? null));
+
+        // Nobody sees the other questions here, so nobody would know that their answers are gone.
+        foreach ($values as [$field, $list]) {
+            if ($list === [] && !$isAbout('fields.' . $field->name)) {
+                $lost[] = $form->input('fields.' . $field->name)->labelText();
+            }
+        }
+
+        if (isset($lost)) {
+            $wrong[$path][] = Text::sprintf('COM_JOOMCCK_CHANGE_LOSES', implode(', ', $lost));
+        }
+
+        if ($wrong !== []) {
+            throw new InvalidRecord($wrong);
+        }
+
+        $row  = $this->rowOf($app, $type, $record, $form, $data, $categories, $user);
+        $was  = $this->rowOf($app, $type, $record, $form, $had, $hadCategories, $user);
+        $new  = array_diff_assoc(array_intersect_key($row, array_flip(['title', 'featured', 'access', 'state'])), $was);
+        $kept = $categories === $hadCategories ? null : $categories;
+        $tags = $tags == $hadTags ? null : $tags;
+
+        if ($new === [] && $values === [] && $kept === null && $tags === null) {
+            return false;
+        }
+
+        // The state is no answer when the form does not ask for it: then it says that somebody has to approve the change.
+        $new += isset($new['title']) ? ['alias' => $row['alias']] : [];
+        $new += self::isAsked($form, $data, $record)('state') ? [] : array_intersect_key($row, ['state' => 0]);
+        $new += ['modified' => $row['modified'], 'modified_by' => $row['modified_by']];
+        $this->store($record, $new, $values, $kept, $tags, (int) $data->get('version'), $user);
+
+        return true;
+    }
+
+    /** One question of a record, as a form of its own. */
+    public function question(AppDefinition $app, TypeDefinition $type, Record $record, string $path, User $user): Form
+    {
+        return $this->alone($this->formOf($app, $type, $record, $user), $app, $type, $path, $user);
+    }
+
+    private function alone(Form $form, AppDefinition $app, TypeDefinition $type, string $path, User $user): Form
+    {
+        $single = $this->forms->single($type, $this->formChoice->of($app, $type, false, $user, ''), $user);
+
+        return (isset($single[$path]) ? $form->alone($path) : null) ?? throw new AccessDenied();
+    }
+
+    /** Does somebody have to approve what this person changes? */
+    public function needsApproval(AppDefinition $app, TypeDefinition $type, User $user): bool
+    {
+        return !$this->policy->can($user, Ability::ChangeState, $app) && (int) $type->params->get('review_edits', 1) === 1;
+    }
+
+    /**
+     * Writes all of it, or nothing.
+     *
+     * @param array<string, mixed>                          $row    What changes in the row of the record
+     * @param array<int, array{FieldDefinition, string[]}>  $values
+     * @param int[]|null                                    $chosen The categories, or null to leave them
+     * @param array<Tag|string>|null                        $tags   The same for the tags
+     * @param int                                           $seen   The version the form was made from
+     */
+    private function store(?Record $record, array $row, array $values, ?array $chosen, ?array $tags, int $seen, User $user): int
+    {
+        $id = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $tags, $seen, $user): int {
             // The lock has to be the first query: from the first one on, MySQL shows this transaction the
             // data as it was then, and making a table object already runs a query.
             if ($record !== null) {
-                $row['version'] = $this->lockVersion($record->id, (int) $data->get('version')) + 1;
+                $row['version'] = $this->lockVersion($record->id, $seen) + 1;
             }
 
             $table = $this->mvc->createTable('Record', 'Administrator');
@@ -98,7 +205,9 @@ final class RecordSaver
                 }
             }
 
-            $this->storeCategories((int) $table->id, $chosen);
+            if ($chosen !== null) {
+                $this->storeCategories((int) $table->id, $chosen);
+            }
 
             if ($tags !== null) {
                 $this->tags->put((int) $table->id, $this->tagChoice->ids($tags, $user), (int) $user->id);
@@ -120,7 +229,8 @@ final class RecordSaver
      */
     public function preview(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user, string $wanted = ''): Preview
     {
-        [$form, $data, $chosen, $tags, $values] = $this->read($app, $type, $record, $input, $user, $wanted);
+        $form                            = $this->formOf($app, $type, $record, $user, $wanted);
+        [$data, $chosen, $tags, $values] = $this->read($form, $app, $type, $record, $input, $user);
 
         $row   = $this->rowOf($app, $type, $record, $form, $data, $chosen, $user);
         $open  = $this->policy->viewableCategories($user, $app);
@@ -170,15 +280,8 @@ final class RecordSaver
         ), $wrong);
     }
 
-    /**
-     * Checks the permission and all answers. What is wrong is in the answers.
-     *
-     * @param array<string, mixed> $input
-     *
-     * @return array{Form, Answers, int[]|null, array<Tag|string>|null, array<int, array{FieldDefinition, string[]}>}
-     *         The form, the answers, the categories, the tags when the form asks for them, and the values of the fields
-     */
-    private function read(AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user, string $wanted): array
+    /** The form this person has for the record, when they may use it. */
+    private function formOf(AppDefinition $app, TypeDefinition $type, ?Record $record, User $user, string $wanted = ''): Form
     {
         if ($record !== null && $record->typeId !== $type->id) {
             throw new AccessDenied();
@@ -186,7 +289,19 @@ final class RecordSaver
 
         $this->policy->demand($user, $record ? Ability::EditRecord : Ability::CreateRecord, $app, $type, $record);
 
-        $form    = $this->forms->build($app, $type, $this->formChoice->of($app, $type, $record === null, $user, $wanted), $record, $user);
+        return $this->forms->build($app, $type, $this->formChoice->of($app, $type, $record === null, $user, $wanted), $record, $user);
+    }
+
+    /**
+     * Checks all answers. What is wrong is in them.
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array{Answers, int[]|null, array<Tag|string>|null, array<int, array{FieldDefinition, string[]}>}
+     *         The answers, the categories, the tags when the form asks for them, and the values of the fields
+     */
+    private function read(Form $form, AppDefinition $app, TypeDefinition $type, ?Record $record, array $input, User $user): array
+    {
         $data    = $form->read($input);
         $isAsked = self::isAsked($form, $data, $record);
         $chosen  = $this->orRefuse($data, fn () => $this->categories->check(
@@ -204,7 +319,7 @@ final class RecordSaver
             $data->refuse('title', $form->input('title')->requiredText());
         }
 
-        return [$form, $data, $chosen, $tags, $values];
+        return [$data, $chosen, $tags, $values];
     }
 
     /** What is locked stays in a record that exists. A new one gets what the form says. */
@@ -256,7 +371,7 @@ final class RecordSaver
             $row += $record === null ? ['state' => 1] : [];
         } elseif ($record === null) {
             $row['state'] = (int) $type->params->get('autopublish', 0) === 1 ? 1 : 0;
-        } elseif ((int) $type->params->get('review_edits', 1) === 1) {
+        } elseif ($this->needsApproval($app, $type, $user)) {
             $row['state'] = 0;
         }
 

@@ -47,6 +47,11 @@ final class TypeSettings
             Input::toggle('autopublish')->label(Text::_('COM_JOOMCCK_AUTOPUBLISH'))->help(Text::_('COM_JOOMCCK_AUTOPUBLISH_DESC')),
             Input::toggle('edit_own', true)->label(Text::_('COM_JOOMCCK_EDIT_OWN')),
             Input::toggle('review_edits', true)->label(Text::_('COM_JOOMCCK_REVIEW_EDITS'))->help(Text::_('COM_JOOMCCK_REVIEW_EDITS_DESC')),
+            Input::menu('change_in')->label(Text::_('COM_JOOMCCK_CHANGE_IN'))->help(Text::_('COM_JOOMCCK_CHANGE_IN_DESC'))->required()->options([
+                'none'   => Text::_('COM_JOOMCCK_CHANGE_IN_NONE'),
+                'record' => Text::_('COM_JOOMCCK_CHANGE_IN_RECORD'),
+                'both'   => Text::_('COM_JOOMCCK_CHANGE_IN_BOTH'),
+            ])->default('record'),
             Input::toggle('delete_own')->label(Text::_('COM_JOOMCCK_DELETE_OWN')),
             Input::toggle('preview', true)->label(Text::_('COM_JOOMCCK_PREVIEW'))->help(Text::_('COM_JOOMCCK_PREVIEW_DESC')),
             Input::toggle('drafts', true)->label(Text::_('COM_JOOMCCK_DRAFTS'))->help(Text::_('COM_JOOMCCK_DRAFTS_DESC')),

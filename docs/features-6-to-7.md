@@ -155,7 +155,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F18 | Unique titles, length of titles | Keep | Free | planned | Same as in 6. |
 | F19 | Previous and next links | Keep | Free | planned | Same as in 6. |
 | F20 | Field groups with title, text and icon | Keep | Free | planned | Same as in 6. |
-| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms and filters work today, with boxes, rows, tabs, steps, rules between questions and a preview, see `forms.md`. |
+| F21 | Drag and drop builder, conditional fields, repeatable field groups | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms and filters work today, with boxes, rows, tabs, steps, rules between questions and a preview. What people type is kept as a draft, they can look at the page before they save, and change single answers where they read them. See `forms.md`. |
 | F22 | Calculated fields | New | Paid | planned | |
 | F191 | Several forms for one type | New | Free | done | For new or existing records, an App, a user group, an own link or a menu item. |
 | F192 | Themes for everything JoomCCK shows, light and dark | New | Free | done | Four are included, for the whole site or one App. An own theme is made in the editor, with a preview that says which colours are hard to read, or is a folder. It can be based on another one, be downloaded, and comes along in the file of an App. See `forms.md`. |

@@ -80,11 +80,12 @@ final class FormPage
      *
      * @param string                    $wanted The alias of the form a link asked for, or ''
      * @param array<string, int|string> $after  What only counts when it was saved, such as where people came from
+     * @param string                    $task   What takes the answers
      */
-    public static function ofRecord(JoomcckComponent $component, User $user, AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, string $cancel, string $wanted = '', array $after = []): self
+    public static function ofRecord(JoomcckComponent $component, User $user, AppDefinition $app, TypeDefinition $type, ?Record $record, Form $form, string $cancel, string $wanted = '', array $after = [], string $task = 'record.save'): self
     {
         $send = ['app_id' => $app->id, 'type_id' => $type->id, 'id' => $record->id ?? 0] + array_filter(['form' => $wanted]);
-        $page = new self($component, $user, $app, $form, 'record.save', $send + array_filter($after), $cancel);
+        $page = new self($component, $user, $app, $form, $task, $send + array_filter($after), $cancel);
 
         foreach ($component->recordForms()->editableFields($type, $user, $record === null) as $field) {
             $path  = 'fields.' . $field->name;
@@ -142,28 +143,34 @@ final class FormPage
         return $this;
     }
 
-    /** For the script of the form, in a tag that browsers do not run; and what Joomla draws, for it to put in its place. */
-    public function data(): string
+    /** @return array<string, mixed> What the script of the form needs to know */
+    public function settings(): array
     {
-        $parts   = $this->component->scripts()->parts($this->app);
-        $scripts = array_filter($this->scripts, 'strlen');
-        $assets  = Factory::getApplication()->getDocument()->getWebAssetManager();
-        $assets->useScript('com_joomcck.site');
-
-        // The names an own script imports Vue and our tools by.
-        if ($parts !== [] || $scripts !== []) {
-            $assets->useScript('@joomcck/vue')->useScript('@joomcck/forms');
-        }
-
         $texts = FormTexts::all(array_filter($this->form->inputs, static fn (Input $input) => $input->is === 'files') !== [], $this->draft !== null, $this->preview !== '');
-        $json  = json_encode([
+
+        return [
             'form'    => $this->form,
             'send'    => ['url' => $this->url($this->task), 'token' => Session::getFormToken(), 'with' => $this->send],
             'cancel'  => $this->cancel,
-            'parts'   => (object) $parts,
-            'scripts' => (object) $scripts,
+            'parts'   => (object) $this->component->scripts()->parts($this->app),
+            'scripts' => (object) array_filter($this->scripts, 'strlen'),
             'texts'   => $texts,
-        ] + array_filter(['draft' => $this->draft, 'preview' => $this->preview]), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
+        ] + array_filter(['draft' => $this->draft, 'preview' => $this->preview]);
+    }
+
+    /** The same for a page: in a tag that browsers do not run; and what Joomla draws, for the script to put in its place. */
+    public function data(): string
+    {
+        $settings = $this->settings();
+        $assets   = Factory::getApplication()->getDocument()->getWebAssetManager();
+        $assets->useScript('com_joomcck.site');
+
+        // The names an own script imports Vue and our tools by.
+        if ((array) $settings['parts'] !== [] || (array) $settings['scripts'] !== []) {
+            $assets->useScript('@joomcck/vue')->useScript('@joomcck/forms');
+        }
+
+        $json = json_encode($settings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
 
         $html = '<script type="application/json" data-jcck-data>' . $json . '</script>';
 

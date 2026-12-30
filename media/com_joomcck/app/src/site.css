@@ -123,6 +123,39 @@
 .com-joomcck .jcck-meta { @apply jcck:mt-6 jcck:text-sm; color: var(--jcck-muted); }
 .com-joomcck .jcck-empty { @apply jcck:border jcck:border-dashed jcck:p-10 jcck:text-center; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-pagination { @apply jcck:mt-6; }
+/* A pencil next to an answer. In a table it shows up in the row people are at, so that the table stays easy to read. */
+.com-joomcck .jcck-title-line { @apply jcck:flex jcck:min-w-0 jcck:items-center jcck:gap-1; }
+.com-joomcck .jcck-change { @apply jcck:inline-grid jcck:size-7 jcck:shrink-0 jcck:place-items-center jcck:align-middle jcck:no-underline; border-radius: var(--jcck-field-radius); color: var(--jcck-muted); margin-inline-start: 0.25rem; }
+.com-joomcck .jcck-change::before { @apply jcck:size-4; content: ""; background: currentcolor; mask: var(--jcck-pencil) center / contain no-repeat; }
+.com-joomcck .jcck-change:hover { color: var(--jcck-accent); background: color-mix(in srgb, currentcolor 12%, transparent); }
+.com-joomcck .jcck-change[aria-busy="true"] { opacity: 0.4; }
+.com-joomcck { --jcck-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13 7l4 4'/%3E%3C/svg%3E"); }
+.com-joomcck .jcck-field dt:has(.jcck-change) { margin-block: -0.25rem; }
+.com-joomcck .jcck-card-title:has(+ .jcck-change) { @apply jcck:inline; }
+.com-joomcck .jcck-card-title + .jcck-change { margin-block-end: 0.5rem; }
+/* There it stands right after the answer without taking room, so rows and columns stay as they are: the space between two columns is as wide as the pencil. The next cell must not lie over it. */
+.com-joomcck .jcck-table :is(th, td):has(> .jcck-change) { position: relative; }
+.com-joomcck .jcck-table .jcck-change { @apply jcck:absolute jcck:z-1 jcck:m-0 jcck:size-6; }
+.com-joomcck .jcck-table :last-child:has(> .jcck-change) { padding-inline-end: 1.75rem; }
+/* After a picture or a list there is no line to stand in. */
+.com-joomcck .jcck-table :is(div, dl, figure, ol, p, ul) + .jcck-change { inset-block-start: 50%; inset-inline-end: -0.75rem; translate: 0 -50%; }
+.com-joomcck .jcck-table :last-child > :is(div, dl, figure, ol, p, ul) + .jcck-change { inset-inline-end: 0.125rem; }
+@media (hover: hover) {
+  .com-joomcck .jcck-table tr:not(:hover, :focus-within) .jcck-change { opacity: 0; }
+}
+@media (forced-colors: active) { .com-joomcck .jcck-change::before { background: LinkText; forced-color-adjust: none; } }
+@media print { .com-joomcck .jcck-change { display: none; } }
+.com-joomcck .jcck-change-dialog { @apply jcck:m-auto jcck:max-h-[90dvh] jcck:w-[min(36rem,94vw)] jcck:max-w-none jcck:overflow-auto jcck:border jcck:border-solid jcck:p-5; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); color: var(--jcck-text); }
+.com-joomcck .jcck-change-dialog:modal { overscroll-behavior: contain; }
+.com-joomcck .jcck-change-dialog::backdrop { overflow: hidden; background: rgb(0 0 0 / 45%); overscroll-behavior: contain; }
+.com-joomcck .jcck-change-dialog h2 { @apply jcck:m-0 jcck:text-lg jcck:font-semibold; overflow-wrap: anywhere; }
+.com-joomcck .jcck-change-dialog .jcck-form { @apply jcck:mt-3; }
+.com-joomcck .jcck-change-note { @apply jcck:mt-2 jcck:mb-0 jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-change-more { @apply jcck:mt-4 jcck:mb-0 jcck:text-sm; }
+.com-joomcck .jcck-change-more:empty { display: none; }
+.com-joomcck .jcck-changed { @apply jcck:fixed jcck:inset-x-0 jcck:bottom-6 jcck:z-50 jcck:mx-auto jcck:w-fit jcck:max-w-[90vw] jcck:border jcck:border-solid jcck:px-4 jcck:py-2; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); box-shadow: 0 4px 16px rgb(0 0 0 / 20%); color: var(--jcck-text); }
+.com-joomcck .jcck-changed:empty { @apply jcck:sr-only; }
+
 .com-joomcck .jcck-table-wrap { @apply jcck:overflow-x-auto; }
 .com-joomcck .jcck-table { @apply jcck:w-full; border-collapse: collapse; }
 .com-joomcck .jcck-table :is(th, td) { @apply jcck:border-0 jcck:border-b jcck:border-solid jcck:px-3 jcck:py-2 jcck:text-left; border-color: var(--jcck-border); }

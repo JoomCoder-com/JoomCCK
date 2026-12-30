@@ -76,6 +76,22 @@ export interface PageSettings extends FormSettings {
   preview?: string;
 }
 
+/** One question about a record, for the dialog on its page. */
+export interface Question {
+  /** Of the record. */
+  title: string;
+  path: string;
+  /** What people have to know before they change it. */
+  note: string;
+  page: PageSettings;
+  /** Texts: the link to the whole form, and what Escape says when something was typed. */
+  more: string;
+  unsaved: string;
+}
+
+/** After it was saved: what to say, and where to go when the record can't be seen any more. */
+export interface Saved { text: string; url: string }
+
 export interface FoundDraft {
   /** When it is from, in words. */
   text: string;

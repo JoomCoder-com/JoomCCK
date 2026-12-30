@@ -1,5 +1,5 @@
 // Stars instead of the slider of the browser. It stays a slider: keyboard, touch and screen readers work as always.
-for (const input of document.querySelectorAll<HTMLInputElement>('input[data-jcck-stars]')) {
+function prepare(input: HTMLInputElement): void {
   const show = (): void => {
     const stars = Number(input.value);
     input.style.setProperty('--jcck-value', input.value);
@@ -24,5 +24,10 @@ for (const input of document.querySelectorAll<HTMLInputElement>('input[data-jcck
 
   for (const name of ['pointerleave', 'pointercancel', 'blur']) input.addEventListener(name, leave);
 }
+
+const start = (): void => document.querySelectorAll<HTMLInputElement>('input[data-jcck-stars]:not([data-ready])').forEach(prepare);
+
+start();
+document.addEventListener('joomla:updated', start);
 
 export {};

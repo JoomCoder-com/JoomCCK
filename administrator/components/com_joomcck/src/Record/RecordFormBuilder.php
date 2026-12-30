@@ -29,6 +29,9 @@ use Joomla\CMS\User\User;
 /** Builds the form of a record, holding only what this person may fill in. */
 final class RecordFormBuilder
 {
+    /** These are drawn by Joomla together with a page, so they can't come later. */
+    private const DRAWN = ['editor', 'media', 'captcha', 'hidden'];
+
     public function __construct(
         private readonly StructureRepository $structure,
         private readonly FieldRegistry $registry,
@@ -92,6 +95,36 @@ final class RecordFormBuilder
         $made = (new Form(...$blocks))->fill($values);
 
         return $record === null ? $made->prefill() : $made;
+    }
+
+    /**
+     * The questions this person can answer one by one, where people read the answer. The rules of the form can still
+     * say no for one record.
+     *
+     * @param Arrangement $form The form this person changes records with
+     *
+     * @return array<string, Input> By path
+     */
+    public function single(TypeDefinition $type, Arrangement $form, User $user): array
+    {
+        if ($type->params->get('change_in', 'record') === 'none') {
+            return [];
+        }
+
+        $inputs = ['title' => $this->titleInput()];
+
+        foreach ($this->editableFields($type, $user, false) as $field) {
+            $inputs['fields.' . $field->name] = $this->fieldInput($field);
+        }
+
+        $asked = array_flip(FormLayout::placed($this->layout->complete($form, array_keys($inputs))));
+
+        return array_filter(
+            array_intersect_key($inputs, $asked),
+            static fn (Input $input, string $path) => !\in_array($input->is, self::DRAWN, true)
+                && !\in_array($form->inputs[$path]['lock'] ?? false, [true, 'hidden'], true),
+            ARRAY_FILTER_USE_BOTH
+        );
     }
 
     /** The question about a field or the title, also when this person is not asked. */

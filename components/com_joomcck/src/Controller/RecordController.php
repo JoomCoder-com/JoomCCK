@@ -16,6 +16,7 @@ use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
+use JoomCoder\Component\Joomcck\Site\Helper\FormPage;
 use JoomCoder\Component\Joomcck\Site\Helper\RouteHelper;
 use JoomCoder\Component\Joomcck\Site\Model\FormModel;
 use JoomCoder\Component\Joomcck\Site\Model\RecordModel;
@@ -87,6 +88,58 @@ class RecordController extends BaseController
         $this->answer(200, ['data' => Text::sprintf('COM_JOOMCCK_DRAFT_KEPT', HTMLHelper::_('date', 'now', Text::_('COM_JOOMCCK_TIME_FORMAT')))]);
     }
 
+    /** One question about a record, to be answered where people read the answer. */
+    public function question(): void
+    {
+        $this->attempt(function (): void {
+            /** @var FormModel $model */
+            $model                 = $this->getModel('Form', 'Site');
+            [$app, $type, $record] = $model->getSubject();
+            $component             = $this->app->bootComponent('com_joomcck');
+            $user                  = $this->app->getIdentity();
+            $path                  = $this->input->getString('path', '');
+            $question              = $record ? $component->saver()->question($app, $type, $record, $path, $user) : throw new AccessDenied();
+            $page                  = FormPage::ofRecord($component, $user, $app, $type, $record, $question, '', '', ['path' => $path], 'record.change');
+
+            $this->answer(200, ['data' => [
+                'title'   => $record->title,
+                'path'    => $path,
+                'note'    => $record->state === 1 && $component->saver()->needsApproval($app, $type, $user) ? Text::_('COM_JOOMCCK_CHANGE_WAITS') : '',
+                'page'    => $page->settings(),
+                // Two texts of the dialog around it
+                'more'    => Text::_('COM_JOOMCCK_CHANGE_MORE'),
+                'unsaved' => Text::_('COM_JOOMCCK_CHANGE_UNSAVED'),
+            ]]);
+        });
+    }
+
+    /** Takes the answer to it. */
+    public function change(): void
+    {
+        $component = $this->app->bootComponent('com_joomcck');
+        $user      = $this->app->getIdentity();
+        $path      = $this->input->post->getString('path', '');
+
+        [$app, , $record, $form, $isChanged] = $this->take(static fn (AppDefinition $app, TypeDefinition $type, ?Record $record, Arrangement $form, array $input): bool => $record !== null
+            ? $component->saver()->change($app, $type, $record, $path, $input, $user)
+            : throw new AccessDenied());
+
+        $saved = $component->finder()->find($record->id, $user);
+
+        if ($isChanged) {
+            $stored = $component->finder()->stored($record->id);
+            $link   = Uri::getInstance()->toString(['scheme', 'host', 'port']) . RouteHelper::record($stored, $app);
+            $component->afterSaving()->mail($form, $app, $stored, false, $user, $link);
+        }
+
+        $waits = $record->state === 1 && $saved?->state !== 1;
+        $this->answer(200, ['data' => [
+            'text' => Text::_($waits ? 'COM_JOOMCCK_SAVED_REVIEW' : 'COM_JOOMCCK_SAVED'),
+            // The page they are on is gone for them when they can't see the record any more.
+            'url'  => $saved === null ? RouteHelper::records($app) : '',
+        ]]);
+    }
+
     /** The page the record would have, as a page without menus and modules. Nothing is saved. */
     public function preview(): void
     {
@@ -122,21 +175,28 @@ class RecordController extends BaseController
             $this->answer(403, ['errors' => ['' => [Text::_('JINVALID_TOKEN_NOTICE')]], 'token' => Session::getFormToken()]);
         }
 
-        /** @var FormModel $model */
-        $model  = $this->getModel('Form', 'Site');
-        $post   = $this->input->post;
-        $record = null;
-
-        try {
+        return $this->attempt(function () use ($work): array {
+            /** @var FormModel $model */
+            $model                 = $this->getModel('Form', 'Site');
+            $post                  = $this->input->post;
             [$app, $type, $record] = $model->getSubject();
+            $form                  = $model->getDefinition();
+            $input                 = ['captcha' => $post->get('captcha', '', 'raw')] + (array) json_decode($post->get('data', '', 'raw'), true, 16);
 
-            $form  = $model->getDefinition();
-            $input = ['captcha' => $post->get('captcha', '', 'raw')] + (array) json_decode($post->get('data', '', 'raw'), true, 16);
+            try {
+                return [$app, $type, $record, $form, $work($app, $type, $record, $form, $input, $model)];
+            } catch (InvalidRecord $error) {
+                // They see the message about a newer version now, so the next save counts.
+                $this->answer(422, ['errors' => $error->errors] + (isset($error->errors['version']) ? ['version' => (string) $record?->version] : []));
+            }
+        });
+    }
 
-            return [$app, $type, $record, $form, $work($app, $type, $record, $form, $input, $model)];
-        } catch (InvalidRecord $error) {
-            // They see the message about a newer version now, so the next save counts.
-            $this->answer(422, ['errors' => $error->errors] + (isset($error->errors['version']) ? ['version' => (string) $record?->version] : []));
+    /** Does some work for a script on the page, and tells it what went wrong. */
+    private function attempt(callable $work): mixed
+    {
+        try {
+            return $work();
         } catch (AccessDenied) {
             $this->answer(403, ['errors' => ['' => [Text::_($this->app->getIdentity()->guest ? 'COM_JOOMCCK_ERROR_SESSION' : 'JERROR_ALERTNOAUTHOR')]]]);
         } catch (\LengthException) {

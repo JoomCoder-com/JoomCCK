@@ -22,6 +22,7 @@ $cover = (int) $ui->styleSetting('cover', 1) === 1 ? $ui->coverField($record) : 
     <h2 class="jcck-card-title">
         <a href="<?php echo $this->escape($ui->url($record)); ?>"><?php echo $this->escape($record->title); ?></a>
     </h2>
+    <?php echo $ui->change($record, 'title', 'list'); ?>
     <?php if ($ui->stateText($record) !== '') : ?>
         <span class="jcck-badge jcck-badge-warning"><?php echo $this->escape($ui->stateText($record)); ?></span>
     <?php elseif ($record->featured) : ?>

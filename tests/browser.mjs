@@ -1679,7 +1679,173 @@ async function preview() {
   await button.click();
   await page.getByText('You are not logged in any more.').waitFor();
   check('people read why there is no preview, and keep their answers', !await dialog.isVisible() && await title.inputValue() === 'Looked at again');
+  // An open page goes on trying to keep the draft.
+  await page.close();
   noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('403')));
+}
+
+/** One answer, changed on the page of the record and in a list. */
+async function change() {
+  const w = await world(site, results, 'c');
+  const ids = await w.homes('Pencils');
+  await w.field(ids.typeId, 'image', 'Photo');
+  await w.field(ids.typeId, 'text', 'Mood');
+  await w.call('types.save', { id: ids.typeId, values: { params: { change_in: 'both', rating_access: '1', rating_own: '1' } } });
+  const admin = await w.person('admin');
+  const photo = (await w.call('types.get', { id: ids.typeId })).data.fields.find((one) => one.name === 'photo').id;
+  const sea = await w.upload(admin, { ids, field: photo, name: 'Sea.png', bytes: png(400, 300) });
+  const more = { state: '1', access: '1', 'fields.mood': 'calm' };
+  const record = (await w.submit(ids, admin, w.home('Harbour house', { ...more, 'fields.photo': [{ file: sea.id }] }))).url;
+  await w.submit(ids, admin, w.home('Garden flat', more));
+  const alias = (await w.call('apps.list')).data.find((row) => row.id === ids.appId).alias;
+  const folder = `${folderOf(site)}/templates/cassiopeia/html/com_joomcck/apps/${alias}`;
+  mkdirSync(`${folder}/fields/mood`, { recursive: true });
+  writeFileSync(`${folder}/fields/mood/input.js`, `import { ref } from '@joomcck/vue';
+    export default { props: ['path', 'input', 'modelValue', 'attrs'], emits: ['update:modelValue'],
+      setup: () => ({ presses: ref(0) }),
+      template: '<button type="button" class="own-mood" :id="attrs.id" @click="presses++; $emit(\\'update:modelValue\\', \\'pressed \\' + presses)">{{ modelValue }}</button>' };`);
+
+  try {
+    const page = await open({ width: 1200, height: 900 });
+    const dialog = page.getByRole('dialog');
+    const pencil = (name) => page.getByRole('link', { name, exact: true });
+    const status = page.locator('.jcck-changed');
+    const go = async (address) => { await page.goto(address); await status.waitFor({ state: 'attached' }); };
+    const press = async (name) => { await pencil(name).click(); await dialog.waitFor(); await dialog.locator('.jcck-input').waitFor(); };
+    const gone = () => dialog.waitFor({ state: 'detached' });
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.id);
+    const answer = (name) => page.locator(`.jcck-record .jcck-field-${name} dd`).innerText();
+    const fits = () => dialog.evaluate((box) => { const { left, right, top, bottom } = box.getBoundingClientRect(); return left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight && box.scrollWidth <= box.clientWidth; });
+    await logIn(page);
+    await go(record);
+    await look(page, 'change-page', '.com-joomcck');
+
+    // ---- Giving up
+    await press('Change City');
+    const box = dialog.getByRole('textbox', { name: 'City' });
+    check('a pencil opens one question, ready to type', await focused() === 'jcck-change-fields-city' && await box.inputValue() === 'Rabat' && await dialog.locator('.jcck-input').count() === 1 && await fits(), await focused());
+    await look(page, 'change-dialog', '.jcck-change-dialog');
+    await page.keyboard.press('Escape');
+    await gone();
+    check('Escape closes it at once when nothing was typed, and people are where they were', await focused() === 'Change City', await focused());
+    await press('Change City');
+    await box.fill('');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.locator('.jcck-error').first().waitFor();
+    check('a mistake is said at the question', await dialog.isVisible() && await focused() === 'jcck-change-fields-city' && await box.getAttribute('aria-invalid') === 'true');
+    await look(page, 'change-mistake', '.jcck-change-dialog');
+    await page.keyboard.press('Escape');
+    await dialog.getByText('This is not saved yet.').waitFor();
+    check('what was typed is not given up by one Escape', await dialog.isVisible());
+    await page.keyboard.press('Escape');
+    await gone();
+    await press('Change City');
+    await box.fill('Never saved');
+    await dialog.getByRole('link', { name: 'Cancel' }).click();
+    await gone();
+    check('Cancel leaves the page and the answer as they are', page.url() === record && await answer('city') === 'Rabat' && await focused() === 'Change City', `${page.url()} ${await focused()}`);
+
+    // ---- Saving
+    await page.evaluate(() => { window.isSamePage = true; scrollTo(0, 120); });
+    await press('Change City');
+    await box.fill('Fes');
+    await page.keyboard.press('Enter');
+    await gone();
+    await page.locator('.jcck-field-city dd', { hasText: 'Fes' }).waitFor();
+    check('it is saved, and the page shows it without loading again', await page.evaluate(() => window.isSamePage && scrollY === 120));
+    check('people read that it is saved, and are where they were', await status.innerText() === 'Saved.' && await status.isVisible() && await focused() === 'Change City', `${await status.innerText()} ${await focused()}`);
+    const stars = page.locator('input.jcck-stars').first();
+    await stars.focus();
+    await page.keyboard.press('ArrowRight');
+    check('the stars of the page still work', /^\d of 5 stars$/.test(await stars.getAttribute('aria-valuetext') ?? ''), await stars.getAttribute('aria-valuetext'));
+    await pencil('Change Title').focus();
+    await page.keyboard.press('Enter');
+    await dialog.getByRole('textbox', { name: 'Title' }).fill('Harbour palace');
+    await page.keyboard.press('Enter');
+    await gone();
+    await page.locator('h1', { hasText: 'Harbour palace' }).waitFor();
+    check('a new title is everywhere on the page', (await page.title()).includes('Harbour palace') && !(await page.locator('.mod-breadcrumbs').innerText()).includes('house'), await page.title());
+    await press('Change Kind');
+    await dialog.getByLabel('Flat').uncheck();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await gone();
+    await page.locator('.jcck-field-kind dd', { hasNotText: 'Flat' }).waitFor();
+    check('choices', await answer('kind') === 'House & garden', await answer('kind'));
+    await press('Change Mood');
+    await dialog.locator('.own-mood').click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await gone();
+    await page.locator('.jcck-field-mood dd', { hasText: 'pressed 1' }).waitFor();
+    check('an own script asks in it too', true);
+    await press('Change Photo');
+    await dialog.locator('input[type=file]').first().setInputFiles({ name: 'Hill.png', mimeType: 'image/png', buffer: png(300, 200) });
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await gone();
+    await page.locator('.jcck-field-photo img[width="300"]').waitFor();
+    check('a picture is sent and replaced', await page.locator('.jcck-field-photo img').count() === 1);
+
+    // ---- Meanwhile somebody else changes it
+    await press('Change City');
+    await sql(site, `update jc7_joomcck_records set version = version + 1 where id = ${record.match(/record\/(\d+)/)[1]}`);
+    await box.fill('Sale');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.locator('.jcck-form-errors').waitFor();
+    check('people hear that somebody else changed the record', await box.inputValue() === 'Sale' && await answer('city') === 'Fes');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await gone();
+    await page.locator('.jcck-field-city dd', { hasText: 'Sale' }).waitFor();
+    check('and the next try counts', true);
+
+    // ---- In a list
+    await go(`${base}/${ids.listUrl}`);
+    await look(page, 'change-cards', '.com-joomcck');
+    await press('Change City: Garden flat');
+    await box.fill('Tangier');
+    await page.keyboard.press('Enter');
+    await gone();
+    await page.locator('.jcck-card', { hasText: 'Tangier' }).waitFor();
+    check('in a list too, and people are where they were', await focused() === 'Change City: Garden flat' && await page.locator('.jcck-card').count() === 2, await focused());
+    await w.call('apps.save', { id: ids.appId, values: { params: { list_layout: 'table' } } });
+    await go(`${base}/${ids.listUrl}&filter[city]=Tangier`);
+    const row = page.locator('.jcck-table tbody tr').first();
+    const high = () => row.evaluate((tr) => tr.offsetHeight);
+    const clear = () => pencil('Change City: Garden flat').evaluate((link) => getComputedStyle(link).opacity);
+    await page.mouse.move(0, 0);
+    const [away, before] = [await clear(), await high()];
+    await row.hover();
+    check('in a table the pencils come with the mouse, and nothing moves', away === '0' && await clear() === '1' && await high() === before, `${away} ${await clear()}`);
+    await page.mouse.move(0, 0);
+    await pencil('Change City: Garden flat').focus();
+    check('or with the keyboard', await clear() === '1');
+    const covered = await row.evaluate((tr) => [...tr.querySelectorAll('.jcck-change')].filter((link) => { const { left, top, width, height } = link.getBoundingClientRect(); return left + width < innerWidth && [0.2, 0.5, 0.8].some((part) => { const hit = document.elementFromPoint(left + width * part, top + height / 2); return hit?.closest('.jcck-table-wrap') && hit !== link; }); }).map((link) => link.ariaLabel));
+    check('nothing lies over them', covered.length === 0, covered.join());
+    await look(page, 'change-table', '.com-joomcck');
+    if (await page.locator('.jcck-table tbody tr').count() === 1) {
+      await press('Change City: Garden flat');
+      await box.fill('Agadir');
+      await page.keyboard.press('Enter');
+      await gone();
+      await page.locator('.jcck-empty').waitFor();
+      check('a record that does not fit the filter any more leaves the list, and people stay at the list', await page.evaluate(() => document.activeElement?.matches('[data-jcck-results]')), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 100)));
+    } else check('the list is filtered', false, page.url());
+
+    // ---- On a phone
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go(record);
+    await press('Change Kind');
+    check('it fits on a phone', await fits());
+    await look(page, 'change-phone', '.jcck-change-dialog');
+
+    // ---- The session is over
+    await page.context().clearCookies();
+    await dialog.getByLabel('room').check();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.getByText('You are not logged in any more.').waitFor();
+    check('people read that they are not logged in any more, and keep their answer', await dialog.getByLabel('room').isChecked());
+    noise.splice(0, noise.length, ...noise.filter((line) => !/status of (403|422)/.test(line)));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 async function dark(page, eventsId) {
@@ -1697,15 +1863,21 @@ async function dark(page, eventsId) {
   check('Save is always in reach, also on a phone', await page.locator('.jcck-savebar button').first().evaluate((button) => { const box = button.getBoundingClientRect(); return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === button; }));
 }
 
+/** Five at a time. All at once is too much for a computer that does other things too: pages then take longer than a check waits. */
+async function inTurn(jobs) {
+  const waiting = [...jobs];
+  await Promise.all(Array.from({ length: 5 }, async () => { while (waiting.length) await waiting.shift()(); }));
+}
+
 try {
-  const parts = { categories, media, tags, forms, examples, builder, answers, editor, drafts, preview, filters, themes };
+  const parts = { categories, media, tags, forms, examples, builder, answers, editor, drafts, preview, change, filters, themes };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   if (only.length) {
-    await Promise.all(only.map((name) => parts[name]()));
+    await inTurn(only.map((name) => parts[name]));
   } else {
     const { page, eventsId } = await manage();
-    await Promise.all([visit(eventsId), dark(page, eventsId), ...Object.values(parts).map((part) => part())]);
+    await inTurn([() => visit(eventsId), () => dark(page, eventsId), ...Object.values(parts)]);
     await upgrade();
   }
 } catch (error) {
