@@ -221,6 +221,7 @@ CREATE TABLE `#__js_res_files` (
   KEY `idx_name` (`filename`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `#__js_res_tags`;
 CREATE TABLE `#__js_res_tags` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `tag` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
@@ -230,6 +231,7 @@ CREATE TABLE `#__js_res_tags` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `#__js_res_tags_history`;
 CREATE TABLE `#__js_res_tags_history` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `record_id` int NOT NULL DEFAULT '0',
@@ -241,6 +243,7 @@ CREATE TABLE `#__js_res_tags_history` (
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `#__js_res_vote`;
 CREATE TABLE `#__js_res_vote` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL DEFAULT '0',
