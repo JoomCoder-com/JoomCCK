@@ -7,6 +7,6 @@ version=${1:-7.0.0-dev}
 zip="$(pwd -W 2>/dev/null || pwd)/dist/pkg_joomcck_v$version.zip"
 XDEBUG_MODE=off "$PHP" build/build.php "$version"
 for site in jcck-j60 jcck-j62; do
-  (cd "../$site" && out=$(XDEBUG_MODE=off "$PHP" cli/joomla.php extension:install --path="$zip" --no-ansi 2>&1); code=$?; echo "$site exit $code: $(echo "$out" | grep -E '\[(OK|ERROR|WARNING)\]|rror|arning|development version' | head -8)") &
+  (cd "../$site" && out=$(XDEBUG_MODE=off "$PHP" cli/joomla.php extension:install --path="$zip" --no-ansi 2>&1) && code=0 || code=$?; echo "$site exit $code: $(echo "$out" | grep -E '\[(OK|ERROR|WARNING)\]|rror|arning|development version' | head -8)") &
 done
 wait
