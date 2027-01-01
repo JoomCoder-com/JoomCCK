@@ -56,9 +56,10 @@ const adminForm = await submit(app, admin, home(`Vault ${stamp}`, { 'fields.secr
   const xss = await submit(app, author, home(`XSS ${stamp} <img src=x onerror=alert(1)>`, { 'fields.city': '"><script>alert(1)</script>' }));
   const xssList = (await guest.go(`${listUrl}&q=${encodeURIComponent('"><script>alert(2)</script>')}`)).text + (await guest.go(listUrl)).text;
   check('scripts in values and in the search box do not run', !/<img src=x|<script>alert\(/.test(xss.text + xssList));
-  for (const query of ["sort=price.asc,(select sleep(3))", "sort=title' or 1=1--", "filter[price][min]=1 or 1=1", "filter[kind]=flat')) or 1=1-- ", "filter[city]=' or '1'='1", 'filter[price]=x&filter[kind][a][b]=1&filter=1', "q=\\' or 1=1 -- "]) {
+  for (const query of ["sort=price.asc,(select sleep(20))", "sort=title' or 1=1--", "filter[price][min]=1 or 1=1", "filter[kind]=flat')) or 1=1-- ", "filter[city]=' or '1'='1", 'filter[price]=x&filter[kind][a][b]=1&filter=1', "q=\\' or 1=1 -- "]) {
+    // Under load a page can take seconds. One that runs what is in the address takes 20 or more.
     const started = Date.now();
     const answer = await visitor().go(`${listUrl}&${encodeURI(query)}`);
-    check(`SQL in the address is harmless: ${query}`, answer.status === 200 && Date.now() - started < 2800 && !has(answer.text, 'Vault') && !NOTICE.test(answer.text), `${answer.status} ${answer.text.match(NOTICE)?.[0] ?? ''}`);
+    check(`SQL in the address is harmless: ${query}`, answer.status === 200 && Date.now() - started < 15000 && !has(answer.text, 'Vault') && !NOTICE.test(answer.text), `${answer.status} ${answer.text.match(NOTICE)?.[0] ?? ''}`);
   }
 }
