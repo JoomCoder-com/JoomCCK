@@ -1,13 +1,20 @@
-// End-to-end test over HTTP: node tests/e2e.mjs [part ...] [site ...]
+// End-to-end test over HTTP: node tests/e2e.mjs [part,part ...] [site ...]
 // Run tests/users.sh and tests/german.sh once before. Every part makes its own Apps, so the sites and most parts run at
 // the same time, and it can run again and again.
 import { readdirSync } from 'node:fs';
 import { world } from './lib/world.mjs';
 
 const parts = readdirSync(new URL('e2e/', import.meta.url)).map((file) => file.replace('.mjs', ''));
-const wanted = process.argv.slice(2);
+const wanted = process.argv.slice(2).flatMap((arg) => arg.split(','));
 const sites = wanted.filter((arg) => arg.startsWith('jcck-'));
 const chosen = wanted.filter((arg) => parts.includes(arg));
+const unknown = wanted.filter((arg) => !sites.includes(arg) && !chosen.includes(arg));
+
+if (unknown.length) {
+  console.error(`There is no part ${unknown.join(', ')}. There are: ${parts.join(', ')}`);
+  process.exit(2);
+}
+
 const jobs = (sites.length ? sites : ['jcck-j60', 'jcck-j62'])
   .flatMap((site) => (chosen.length ? chosen : parts).map((part) => ({ site, part, results: [] })));
 

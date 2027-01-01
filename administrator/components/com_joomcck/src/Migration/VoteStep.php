@@ -91,15 +91,17 @@ final class VoteStep implements Step
     /**
      * @param int[] $recordIds
      *
-     * @return array<int, int> Record id => type id, for the records that are here
+     * @return array<int, int> Record id => type id, for the records that came from version 6. It can have votes for
+     *                         deleted ones, and that number can be a new record by now.
      */
     private function typesOf(array $recordIds): array
     {
         return $recordIds === [] ? [] : array_map('intval', $this->db->setQuery(
             $this->db->createQuery()
-                ->select($this->db->quoteName(['id', 'type_id']))
-                ->from($this->db->quoteName('#__joomcck_records'))
-                ->where($this->db->quoteName('id') . ' IN (' . implode(',', array_unique($recordIds)) . ')')
+                ->select($this->db->quoteName(['n.id', 'n.type_id']))
+                ->from($this->db->quoteName('#__joomcck_records', 'n'))
+                ->join('INNER', $this->db->quoteName('#__js_res_record', 'o'), $this->db->quoteName('o.id') . ' = ' . $this->db->quoteName('n.id'))
+                ->where($this->db->quoteName('n.id') . ' IN (' . implode(',', array_unique($recordIds)) . ')')
         )->loadAssocList('id', 'type_id') ?: []);
     }
 

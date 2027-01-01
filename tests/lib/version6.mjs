@@ -75,7 +75,8 @@ const file = (number, fieldId, realname, more = {}) => {
 const stored = (number, realname, more = {}) => ({ id: String(900000 + number), filename: PLACES[number].split('/').pop(), realname, ext: 'x', size: '5', title: '', description: '', ...more });
 
 /** @param owner The id of the user "author2" @param many How many more records there are */
-export function version6(owner, many = 450) {
+/** @param lost A number version 6 has a vote for, but no record any more */
+export function version6(owner, many = 450, lost = 900999) {
   const f = FIELD;
   const good = {
     [f.city]: 'Fès & Rabat', [f.notes]: 'First line\nA <strong>bold</strong> <script>alert(1)</script> word', [f.price]: '1250,50', [f.color]: 'Red^#f00', [f.tags]: ['A|B', 'typed in'],
@@ -152,8 +153,8 @@ export function version6(owner, many = 450) {
     insert('tags', [[1, 'Old House'], [2, '<b>Sea & sand</b>'], [3, ' old  HOUSE'], [4, 'Unused'], [5, '<>'], [6, 'Taken off']].map(([id, tag]) => ({ id: 900000 + id, tag, ctime: '2020-02-03 04:05:06' }))),
     // Its history keeps rows of tags that were taken off, some twice. What the record itself holds counts.
     insert('tags_history', [[1, 1, owner, 3], [1, 1, 0, 2], [1, 2, 0, 1], [1, 6, 0, 4], [2, 3, 0, 10]].map(([record_id, tag_id, user_id, hits]) => ({ record_id: 900000 + record_id, tag_id: 900000 + tag_id, user_id, hits, ctime: '2020-06-07 08:09:10', section_id: 900001 }))),
-    // Two lines, a vote twice, one for a line that is gone, and one for a comment.
-    insert('vote', [[1, 0, 100, owner, ''], [1, 1, 60, owner, ''], [1, 0, 80, 0, '127.0.0.1'], [1, 0, 80, 0, '127.0.0.1'], [1, 7, 20, 0, '10.0.0.2'], [999, 0, 20, owner, ''], [10, 500, 28, 0, '10.0.0.3']]
+    // Two lines, a vote twice, one for a line that is gone, two for a record that is gone, and one for a comment.
+    insert('vote', [[1, 0, 100, owner, ''], [1, 1, 60, owner, ''], [1, 0, 80, 0, '127.0.0.1'], [1, 0, 80, 0, '127.0.0.1'], [1, 7, 20, 0, '10.0.0.2'], [lost - 900000, 0, 20, owner, ''], [lost - 900000, 500, 20, owner, ''], [10, 500, 28, 0, '10.0.0.3']]
       .map(([id, idx, vote, user_id, ip], i) => ({ id: 900001 + i, ref_id: 900000 + id, idx, vote, user_id, ip, ref_type: 'record', ctime: '2020-07-08 09:10:11', section_id: 900001 }))
       .concat({ id: 900020, ref_id: 900001, idx: 0, vote: 1, user_id: owner, ip: '', ref_type: 'comment', ctime: '2020-07-08 09:10:11', section_id: 900001 })),
     insert('moderators', [{ user_id: owner, section_id: 900001 }]),

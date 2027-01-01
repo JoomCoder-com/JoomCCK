@@ -18,7 +18,9 @@ export default async function (w) {
   const owner = Number(await sql(site, "SELECT id FROM jc7_users WHERE username='author2'"));
   const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_votes), (SELECT COUNT(*) FROM jc7_joomcck_tags), (SELECT COUNT(*) FROM jc7_joomcck_record_tags), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
   uploads6.write(site);
-  const loaded = await sqlFile(site, version6(owner, MANY));
+  // What version 6 deleted long ago can have the number of something new: a vote and links that are left lead nowhere.
+  const [lostRecord, lostApp] = (await sql(site, 'SELECT CONCAT_WS(" ", (SELECT COALESCE(MAX(id), 900999) FROM jc7_joomcck_records), (SELECT COALESCE(MAX(id), 900999) FROM jc7_joomcck_apps))')).split(' ').map(Number);
+  const loaded = await sqlFile(site, version6(owner, MANY, lostRecord));
   // These two come back later, like field types that are installed after the upgrade.
   const email = (enabled) => sql(site, `UPDATE jc7_extensions SET enabled=${enabled} WHERE folder='joomcck' AND element IN ('email','audio')`);
   await email(0);
@@ -28,7 +30,7 @@ export default async function (w) {
     return Number(await sql(site, `SELECT id FROM jc7_menu WHERE alias='${alias}-${stamp}'`));
   };
   const menuLink = (id) => sql(site, `SELECT link FROM jc7_menu WHERE id=${id}`);
-  const items = { list: await menu('uplist', 'view=records&section_id=900001:old-homes'), form: await menu('upform', 'view=form&section_id=900001&type_id=900001'), panel: await menu('uppanel', 'view=cpanel'), cat: await menu('upcat', 'view=records&section_id=900001&cat_id=5'), flats: await menu('upflats', 'view=records&section_id=900001&cat_id=900002:attics'), gone: await menu('upgone', 'view=records&section_id=999999') };
+  const items = { list: await menu('uplist', 'view=records&section_id=900001:old-homes'), form: await menu('upform', 'view=form&section_id=900001&type_id=900001'), panel: await menu('uppanel', 'view=cpanel'), cat: await menu('upcat', 'view=records&section_id=900001&cat_id=5'), flats: await menu('upflats', 'view=records&section_id=900001&cat_id=900002:attics'), gone: await menu('upgone', 'view=records&section_id=999999'), lost: await menu('uplost', `view=record&id=${lostRecord}`), lostApp: await menu('uplostapp', `view=records&section_id=${lostApp}`) };
   const before = await counts();
 
   try {
@@ -100,6 +102,7 @@ export default async function (w) {
     // ---- Ratings
     const votes = await sql(site, "SELECT GROUP_CONCAT(CONCAT(record_id - 900000, ':', line, ':', value, ':', user_id, ':', LENGTH(address), ':', DATE(created)) ORDER BY record_id, line, user_id SEPARATOR '|') FROM jc7_joomcck_votes WHERE record_id BETWEEN 900001 AND 900020");
     check('every rating is copied once, without the address of guests', votes === `1:price:80:0:64:2020-07-08|1:price:100:${owner}:0:2020-07-08|1:service:60:${owner}:0:2020-07-08|10::28:0:64:2020-07-08`, votes);
+    check('a vote for a record that is gone is no vote for a new one', await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_votes WHERE record_id=${lostRecord} AND created='2020-07-08 09:10:11'`) === '0');
     check('a record keeps its result', await sql(site, "SELECT CONCAT(rating, ' ', votes) FROM jc7_joomcck_records WHERE id=900001") === '75.00 2');
     check('and a type its rules for them', oldType.rating_access === 2 && oldType.rating_own === 1 && oldType.rating_mode === 'bayesian' && oldType.rating_lines === 'Price\nService' && thing.rating_access === 0 && params(homes).show_rating === 'both', JSON.stringify(oldType));
     const ratedPage = await guest.go(link('view=record&id=900001'));
@@ -176,6 +179,7 @@ export default async function (w) {
 
     // ---- Menu and addresses
     check('menu items lead to the new pages', (await menuLink(items.list)).endsWith('view=records&app_id=900001') && (await menuLink(items.form)).endsWith('view=form&app_id=900001&type_id=900001') && (await menuLink(items.panel)).endsWith('view=manage') && (await menuLink(items.cat)).endsWith('app_id=900001') && (await menuLink(items.flats)).endsWith('view=category&id=900002') && (await menuLink(items.gone)).includes('section_id=999999'));
+    check('but not to something new with the number of an old one', (await menuLink(items.lost)).endsWith(`view=record&id=${lostRecord}`) && (await menuLink(items.lostApp)).endsWith(`section_id=${lostApp}`) && codes.filter((code) => code === 'menu_left').length === 3, `${lostRecord} ${lostApp} ${await menuLink(items.lost)} ${await menuLink(items.lostApp)} ${codes.filter((code) => code === 'menu_left')}`);
     const moved = async (path) => { const answer = await fetch(`${w.base}/${path}`, { redirect: 'manual' }); return `${answer.status} ${answer.headers.get('location') ?? ''}`; };
     const old = await Promise.all([link('view=records&section_id=900001:old-homes'), 'index.php/component/joomcck/items/900001-old-homes', 'index.php/component/joomcck/category-items/900001-old-homes/12-flats', 'index.php/component/joomcck/list/featured/900001-old-homes', 'index.php/component/joomcck/item/12-flats/900001-good-home', `index.php/uplist-${stamp}/item/900001-good-home`].map(moved));
     check('old addresses lead to the new ones', old.every((answer) => answer.startsWith('301 ') && !/section_id|version6/.test(answer)) && old.slice(-2).every((answer) => /900001-[a-z]+-home/.test(answer)), old.join(' | '));

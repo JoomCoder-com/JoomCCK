@@ -49,8 +49,8 @@ final class MenuStep implements Step
         }
 
         $queries    = array_map(fn (object $item) => $this->query($item->link), $items);
-        $apps       = $this->known('apps', array_column($queries, 'section_id'));
-        $records    = $this->known('records', array_column($queries, 'id'));
+        $apps       = $this->known('apps', 'sections', array_column($queries, 'section_id'));
+        $records    = $this->known('records', 'record', array_column($queries, 'id'));
         // The section has to be right too: that number can be a category somebody made in version 7.
         $categories = array_filter(
             array_column($this->source->categories(), 'section_id', 'id'),
@@ -92,13 +92,14 @@ final class MenuStep implements Step
     }
 
     /** @return int[] Those of these ids that were copied */
-    private function known(string $table, array $ids): array
+    private function known(string $table, string $old, array $ids): array
     {
         return array_map('intval', $this->db->setQuery(
             $this->db->createQuery()
-                ->select($this->db->quoteName('id'))
-                ->from($this->db->quoteName('#__joomcck_' . $table))
-                ->where($this->db->quoteName('id') . ' IN (' . implode(',', array_map('intval', $ids) ?: [0]) . ')')
+                ->select($this->db->quoteName('n.id'))
+                ->from($this->db->quoteName('#__joomcck_' . $table, 'n'))
+                ->join('INNER', $this->db->quoteName('#__js_res_' . $old, 'o'), $this->db->quoteName('o.id') . ' = ' . $this->db->quoteName('n.id'))
+                ->where($this->db->quoteName('n.id') . ' IN (' . implode(',', array_map('intval', $ids) ?: [0]) . ')')
         )->loadColumn() ?: []);
     }
 
