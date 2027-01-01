@@ -83,6 +83,27 @@ final class Follows
         )->execute();
     }
 
+    /** @return array{total: int, items: object[]} All that one person said, the newest first */
+    public function of(User $user, int $start, int $limit): array
+    {
+        $query = $this->db->createQuery()
+            ->from($this->db->quoteName(self::TABLE))
+            ->where($this->db->quoteName('user_id') . ' = ' . (int) $user->id);
+        $total = (int) $this->db->setQuery((clone $query)->select('COUNT(*)'))->loadResult();
+
+        return ['total' => $total, 'items' => $this->db->setQuery($query->select('*')->order($this->db->quoteName('id') . ' DESC'), max(0, $start), $limit)->loadObjectList() ?: []];
+    }
+
+    public function forget(int $userId, int $id): void
+    {
+        $this->db->setQuery(
+            $this->db->createQuery()
+                ->delete($this->db->quoteName(self::TABLE))
+                ->where($this->db->quoteName('user_id') . ' = ' . $userId)
+                ->where($this->db->quoteName('id') . ' = ' . $id)
+        )->execute();
+    }
+
     /** @return int[] The people who want to hear of a new record. What they may see is not looked at here. */
     public function ofNew(AppDefinition $app, Record $record): array
     {

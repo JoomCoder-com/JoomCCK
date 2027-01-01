@@ -290,6 +290,35 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_follows` (
   KEY `idx_joomcck_follows_target` (`app_id`, `kind`, `target_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `#__joomcck_messages` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int unsigned NOT NULL,
+  `app_id` int unsigned NOT NULL,
+  `record_id` int unsigned NOT NULL,
+  `comment_id` int unsigned NOT NULL DEFAULT 0,
+  `event` varchar(30) CHARACTER SET ascii NOT NULL,
+  `by_id` int unsigned NOT NULL DEFAULT 0,
+  `by_name` varchar(100) NOT NULL DEFAULT '',
+  `title` varchar(255) NOT NULL DEFAULT '',
+  `more` text NOT NULL,
+  `mail` tinyint NOT NULL DEFAULT 0,
+  `created` datetime NOT NULL,
+  `read_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_joomcck_messages_person` (`user_id`, `read_at`, `created`),
+  KEY `idx_joomcck_messages_record` (`record_id`, `user_id`),
+  KEY `idx_joomcck_messages_mail` (`mail`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_message_choices` (
+  `user_id` int unsigned NOT NULL,
+  `schedule` varchar(10) CHARACTER SET ascii NOT NULL DEFAULT 'now',
+  `language` varchar(10) NOT NULL DEFAULT '',
+  `muted` text NOT NULL,
+  `mailed` datetime DEFAULT NULL,
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `#__joomcck_tags` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(100) NOT NULL DEFAULT '',

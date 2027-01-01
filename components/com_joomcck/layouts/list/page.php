@@ -43,6 +43,7 @@ $parent = $category ? $ui->above($category) : null;
                 </a>
             <?php endforeach; ?>
             <?php echo $ui->follow($category); ?>
+            <?php echo $ui->messages(); ?>
         </div>
     </header>
 

@@ -9,6 +9,8 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 
 use JoomCoder\Component\Joomcck\Administrator\Activity\FollowKind;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Happening;
+use JoomCoder\Component\Joomcck\Administrator\Activity\MessageRules;
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Condition;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
@@ -78,6 +80,7 @@ final class AppSettings
                     ))->default(FollowKind::FIRST),
                     Input::level('follow_access')->label(Text::_('COM_JOOMCCK_FOLLOW_ACCESS'))->help(Text::_('COM_JOOMCCK_FOLLOW_ACCESS_DESC'))->default(2)->showWhen('follow')
                 ),
+                $this->messages(),
             ])
         );
     }
@@ -91,6 +94,41 @@ final class AppSettings
                 'own' => Text::_('COM_JOOMCCK_LANGUAGE_RECORDS_OWN'),
             ])->default('all'),
         ];
+    }
+
+    private function messages(): Block
+    {
+        $about = array_map(
+            fn (bool $isComment) => array_map($this->message(...), array_values(array_filter(Happening::cases(), static fn (Happening $what) => $what->isAboutComment() === $isComment))),
+            [false, true]
+        );
+
+        return Block::box(
+            Text::_('COM_JOOMCCK_MESSAGES'),
+            Block::text(Text::_('COM_JOOMCCK_MESSAGES_DESC')),
+            Input::toggle('messages.choice', true)->label(Text::_('COM_JOOMCCK_MESSAGES_CHOICE'))->help(Text::_('COM_JOOMCCK_MESSAGES_CHOICE_DESC')),
+            Block::fold(Text::_('COM_JOOMCCK_MESSAGES_RECORDS'), ...$about[0]),
+            Block::fold(Text::_('COM_JOOMCCK_COMMENTS'), ...$about[1])
+        );
+    }
+
+    /** Who is told about one thing, with a mail or not, and in which words. */
+    private function message(Happening $what): Block
+    {
+        $at      = 'messages.' . MessageRules::key($what) . '.';
+        $readers = MessageRules::readersOf($what);
+        $isTold  = Condition::isNot($at . 'to', MessageRules::NOBODY);
+        $names   = array_map(static fn (string $who) => Text::_('COM_JOOMCCK_MESSAGES_TO_' . strtoupper(match (true) {
+            $who === MessageRules::AUTHOR && $what->isAboutComment() && $what !== Happening::CommentNew => 'writer',
+            $who === MessageRules::FOLLOWERS && $what === Happening::RecordNew                         => 'new',
+            default                                                                                    => $who,
+        })), $readers);
+
+        return Block::row(
+            Input::menu($at . 'to')->label($what->title())->required()->options(array_combine($readers, $names))->default($readers[0]),
+            Input::text($at . 'text')->label(Text::_('COM_JOOMCCK_MESSAGES_TEXT'))->placeholder(Text::_('COM_JOOMCCK_MESSAGE_' . strtoupper(MessageRules::key($what))))->max(255)->inLanguages()->showWhen($isTold),
+            Input::toggle($at . 'mail', MessageRules::isLoud($what))->label(Text::_('COM_JOOMCCK_MESSAGES_MAIL'))->showWhen($isTold)
+        )->with('widths', '2-3-1');
     }
 
     private function look(): Block

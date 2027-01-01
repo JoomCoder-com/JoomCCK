@@ -17,7 +17,7 @@ use Joomla\CMS\Language\Text;
 $edit  = $ui->editUrl($record);
 $trash = $ui->canTrash($record);
 $state = $ui->stateText($record);
-$follow = $ui->follow($record);
+$follow = $ui->follow($record) . $ui->messages();
 $main  = $ui->categoriesOf($record)[0] ?? null;
 ?>
 <article class="com-joomcck jcck-page jcck-record jcck-app-<?php echo $this->escape($app->alias); ?>">

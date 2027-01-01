@@ -281,9 +281,13 @@ final class Policy
     /** Only people with an account: a guest can't be told anything later. */
     public function canFollow(User $user, FollowKind $kind, AppDefinition $app): bool
     {
-        return (int) $user->id > 0 && $kind->isOfferedBy($app)
-            && $this->inLevel($user, (int) $app->params->get('follow_access', 2))
-            && $this->canOpen($user, $app);
+        return $kind->isOfferedBy($app) && $this->mayFollow($user, $app);
+    }
+
+    /** Is this one of the people who can follow something here? */
+    public function mayFollow(User $user, AppDefinition $app): bool
+    {
+        return (int) $user->id > 0 && $this->inLevel($user, (int) $app->params->get('follow_access', 2)) && $this->canOpen($user, $app);
     }
 
     /** The categories of an App this person can open. One below a closed category is closed too. */

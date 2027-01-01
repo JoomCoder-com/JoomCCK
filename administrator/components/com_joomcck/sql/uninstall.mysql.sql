@@ -9,6 +9,8 @@ DROP TABLE IF EXISTS `#__joomcck_record_tags`;
 DROP TABLE IF EXISTS `#__joomcck_tags`;
 DROP TABLE IF EXISTS `#__joomcck_record_categories`;
 DROP TABLE IF EXISTS `#__joomcck_categories`;
+DROP TABLE IF EXISTS `#__joomcck_messages`;
+DROP TABLE IF EXISTS `#__joomcck_message_choices`;
 DROP TABLE IF EXISTS `#__joomcck_follows`;
 DROP TABLE IF EXISTS `#__joomcck_drafts`;
 DROP TABLE IF EXISTS `#__joomcck_files`;

@@ -318,6 +318,14 @@ final class Ui
         ]);
     }
 
+    /** A link to the messages of this person when some of them are new, and '' otherwise. */
+    public function messages(): string
+    {
+        $count = $this->isKnown() && !$this->isPreview ? $this->component->messages()->unread((int) $this->user->id) : 0;
+
+        return $count === 0 ? '' : $this->render('messages.link', ['count' => $count, 'url' => RouteHelper::messages(['show' => 'new'])]);
+    }
+
     /** @return bool Is there a person behind this page, not a guest? */
     public function isKnown(): bool
     {

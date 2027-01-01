@@ -8,6 +8,8 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Activity;
 
+use Joomla\CMS\Language\Text;
+
 \defined('_JEXEC') or die;
 
 /** Everything that can happen to a record or a comment. Plugins hear of it with the event "onJoomcckHappened". */
@@ -39,6 +41,12 @@ enum Happening: string
     case CommentUnpublished = 'comment.unpublished';
     case CommentDeleted     = 'comment.deleted';
     case CommentRated       = 'comment.rated';
+
+    /** For people who choose what they want to hear. */
+    public function title(): string
+    {
+        return Text::_('COM_JOOMCCK_HAPPENING_' . strtoupper(str_replace('.', '_', $this->value)));
+    }
 
     public function isAboutComment(): bool
     {

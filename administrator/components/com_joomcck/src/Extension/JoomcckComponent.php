@@ -11,6 +11,9 @@ namespace JoomCoder\Component\Joomcck\Administrator\Extension;
 use JoomCoder\Component\Joomcck\Administrator\Access\People;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Follows;
+use JoomCoder\Component\Joomcck\Administrator\Activity\MessageForm;
+use JoomCoder\Component\Joomcck\Administrator\Activity\MessageReader;
+use JoomCoder\Component\Joomcck\Administrator\Activity\MessageStore;
 use JoomCoder\Component\Joomcck\Administrator\Api\BlueprintActions;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
@@ -82,6 +85,22 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function follows(): Follows
     {
         return $this->services->get(Follows::class);
+    }
+
+    /** The messages people have. */
+    public function messages(): MessageStore
+    {
+        return $this->services->get(MessageStore::class);
+    }
+
+    public function messageReader(): MessageReader
+    {
+        return $this->services->get(MessageReader::class);
+    }
+
+    public function messageForm(): MessageForm
+    {
+        return $this->services->get(MessageForm::class);
     }
 
     public function people(): People

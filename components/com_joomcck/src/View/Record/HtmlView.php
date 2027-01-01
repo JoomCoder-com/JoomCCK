@@ -33,6 +33,10 @@ class HtmlView extends BaseHtmlView
         $preview  = $this->getModel()->getPreview();
         $this->ui = new Ui($cms->bootComponent('com_joomcck'), $app, $cms->getIdentity(), isPreview: $preview !== null);
 
+        if ($this->ui->isKnown() && $preview === null) {
+            $cms->bootComponent('com_joomcck')->messages()->readAbout((int) $cms->getIdentity()->id, $record->id);
+        }
+
         $this->data  = ['ui' => $this->ui, 'app' => $app, 'record' => $record];
         $this->wrong = $preview->wrong ?? [];
 

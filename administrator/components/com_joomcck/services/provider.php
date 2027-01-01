@@ -12,6 +12,10 @@ use JoomCoder\Component\Joomcck\Administrator\Access\People;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Announcer;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Follows;
+use JoomCoder\Component\Joomcck\Administrator\Activity\MessageForm;
+use JoomCoder\Component\Joomcck\Administrator\Activity\MessageReader;
+use JoomCoder\Component\Joomcck\Administrator\Activity\MessageStore;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Messenger;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
@@ -30,6 +34,7 @@ use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
+use JoomCoder\Component\Joomcck\Administrator\Record\AnswerTexts;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\CommentFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\CommentFormBuilder;
@@ -61,6 +66,7 @@ use Joomla\CMS\Extension\Service\Provider\MVCFactory;
 use Joomla\CMS\Extension\Service\Provider\RouterFactory;
 use Joomla\CMS\Mail\MailerFactoryInterface;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
+use Joomla\CMS\User\UserFactoryInterface;
 use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
@@ -79,9 +85,38 @@ return new class () implements ServiceProviderInterface {
                 $c->get(DispatcherInterface::class),
                 $c->get(StructureRepository::class),
                 $c->get(RecordFinder::class),
-                $c->get(CommentFinder::class)
+                $c->get(CommentFinder::class),
+                $c->get(Messenger::class)
             )
         );
+        $container->share(MessageStore::class, static fn (Container $c) => new MessageStore($c->get(DatabaseInterface::class)));
+        $container->share(
+            Messenger::class,
+            static fn (Container $c) => new Messenger(
+                $c->get(DatabaseInterface::class),
+                $c->get(Policy::class),
+                $c->get(RecordFinder::class),
+                $c->get(CommentFinder::class),
+                $c->get(Follows::class),
+                $c->get(MessageStore::class),
+                $c->get(UserFactoryInterface::class)
+            )
+        );
+        $container->share(
+            MessageReader::class,
+            static fn (Container $c) => new MessageReader(
+                $c->get(StructureRepository::class),
+                $c->get(RecordFinder::class),
+                $c->get(CommentFinder::class),
+                $c->get(AnswerTexts::class),
+                $c->get(People::class)
+            )
+        );
+        $container->share(
+            MessageForm::class,
+            static fn (Container $c) => new MessageForm($c->get(StructureRepository::class), $c->get(Policy::class), $c->get(MessageStore::class))
+        );
+        $container->share(AnswerTexts::class, static fn (Container $c) => new AnswerTexts($c->get(FieldRegistry::class), $c->get(Policy::class)));
         $container->share(
             Follows::class,
             static fn (Container $c) => new Follows($c->get(DatabaseInterface::class), $c->get(Policy::class), $c->get(StructureRepository::class))
@@ -249,8 +284,7 @@ return new class () implements ServiceProviderInterface {
             AfterSaving::class,
             static fn (Container $c) => new AfterSaving(
                 $c->get(StructureRepository::class),
-                $c->get(FieldRegistry::class),
-                $c->get(Policy::class),
+                $c->get(AnswerTexts::class),
                 $c->get(MailerFactoryInterface::class)
             )
         );

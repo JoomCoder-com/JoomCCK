@@ -55,7 +55,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Settings without a form | not counted | - | - | - | 20 |
 | **Total** | **2600** | **915** | **1480** | **205** | **1021** |
 
-2224 of the settings are in the free edition, 376 only in the paid one. 445 work in 7 today, 216 work in part.
+2224 of the settings are in the free edition, 376 only in the paid one. 450 work in 7 today, 221 work in part.
 
 ### Features
 
@@ -331,9 +331,9 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F123 | Messages on the site for 31 events | Keep | Free | planned | Same as in 6. |
+| F123 | Messages on the site for 31 events | Keep | Free | part | The page "My messages", with a menu item type and its own layouts. Told is what happens to records and comments; what statuses, relations and orders tell comes with them. |
 | F124 | Mails at once, or as a summary per day, week, month or three months | Keep | Free | planned | They run with Joomla's Scheduled Tasks and use **Mail templates**. |
-| F125 | Users choose what they get, and the language | Keep | Free | planned | Same as in 6. |
+| F125 | Users choose what they get, and the language | Keep | Free | part | On the page "My messages", part "Settings". Mails come next. |
 | F126 | Activity list | Keep | Free | planned | Same as in 6. |
 | F127 | Points for actions | **Drop** | Free | - | A points plugin can listen to the public events. |
 | F128 | Module that shows new messages | Keep | Paid | planned | Same as in 6. |
@@ -610,14 +610,14 @@ Tab "Events". 9 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 84 | `event` | Events | Merge | Free | planned | **Notifications**: one table per App. The 31 events and what you set for each are listed below. |
-| 85 | (31 events in `event`) | Event list | Merge | Free | planned | All events stay: record new, viewed, waiting for approval, approved, edited, deleted, rated, expired, featured time over, bookmarked, tagged, unpublished, featured, prolonged, reposted, posted; comment new, edited, rated, deleted, approved, replied, unpublished; status changed; parent or child new or attached; order updated, new sale, new sale made by hand. |
-| 86 | `notif`, `activ` (in `event`) | Notify, Activity | Merge | Free | planned | **Notifications**: who gets a message, and who sees it in the activity list. |
-| 87 | `msg`, `msg_pers` (in `event`) | Message, Personal message | Merge | Free | planned | **Notifications**: the texts of the event. |
+| 84 | `event` | Events | Merge | Free | part | **Notifications**: the box "Messages" in the settings of the App. The 31 events and what you set for each are listed below. |
+| 85 | (31 events in `event`) | Event list | Merge | Free | part | All events stay: record new, viewed, waiting for approval, approved, edited, deleted, rated, expired, featured time over, bookmarked, tagged, unpublished, featured, prolonged, reposted, posted; comment new, edited, rated, deleted, approved, replied, unpublished; status changed; parent or child new or attached; order updated, new sale, new sale made by hand. |
+| 86 | `notif`, `activ` (in `event`) | Notify, Activity | Merge | Free | part | **Notifications**: who gets a message. The activity list comes later. |
+| 87 | `msg`, `msg_pers` (in `event`) | Message, Personal message | Merge | Free | done | **Notifications**: one own text per event, in every language, with words such as {title} and {user}. |
 | 88 | `karma1`, `karma2` (in `event`) | Points for the actor and for the other person | **Drop** | Free | - | Points are not counted by JoomCCK itself. A points plugin can listen to the public events. |
 | 89 | `subscribe_section`, `subscribe_category`, `subscribe_record`, `subscribe_user` | Allow follow section; Allow follow categories; Allow follow records; Allow follow users | Merge | Free | done | **Follow**: "What people can follow" and "Who can follow" in the settings of the App. |
 | 90 | `alerts` | Send email alert | **Drop** | Free | - | It had no effect in 6. **Notifications** has a mail switch per event. |
-| 91 | `user_manage` | User can override | Keep | Free | planned | Users can choose which messages they get. |
+| 91 | `user_manage` | User can override | Keep | Free | done | "People can choose" in the box "Messages". |
 | 92 | `event_date_format`, `event_date_custom` | Event date format; Custom date format | Merge | Free | planned | **Date format**. |
 
 #### App settings: user pages
@@ -1958,7 +1958,7 @@ A moderator looks after one App, or some of its categories. 32 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 848 | `subscribe` | Subscribe this section | Keep | Free | planned | Follow this App. |
+| 848 | `subscribe` | Subscribe this section | Keep | Free | done | The button "Follow" on the page of the App, and the part "What I follow" of "My messages". |
 | 849 | `schedule` | Email alerts schedule | Keep | Free | planned | How often mails come: never, at once, daily, weekly, monthly or every three months. |
 | 850 | `language` | Alerts default language | Keep | Free | planned | Language of the mails. |
 

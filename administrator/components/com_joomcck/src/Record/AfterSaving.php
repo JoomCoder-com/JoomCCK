@@ -8,12 +8,9 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Record;
 
-use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
-use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Form\Filling;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
-use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Translations;
 use Joomla\CMS\Factory;
@@ -35,8 +32,7 @@ final class AfterSaving
 
     public function __construct(
         private readonly StructureRepository $structure,
-        private readonly FieldRegistry $registry,
-        private readonly Policy $policy,
+        private readonly AnswerTexts $answers,
         private readonly MailerFactoryInterface $mailers
     ) {
     }
@@ -97,25 +93,14 @@ final class AfterSaving
      */
     private function filled(string $text, StructureRepository $structure, AppDefinition $app, Record $record, User $user, ?User $reader, string $link): string
     {
-        $fields = array_column($structure->fieldsOf($record->typeId), null, 'name');
-
-        return Filling::replaced(Translations::words($text), function (string $path) use ($structure, $app, $record, $user, $reader, $link, $fields): string {
-            $field = str_starts_with($path, 'fields.') ? $fields[substr($path, \strlen('fields.'))] ?? null : null;
-
-            return match (true) {
-                $path === 'title' => $record->title,
-                $path === 'link'  => $link,
-                $path === 'app'   => Translations::words($structure->app($app->id)->title ?? $app->title),
-                $path === 'user'  => $user->guest ? Text::_('COM_JOOMCCK_GUEST') : $user->name,
-                $field === null || ($reader !== null && !$this->policy->canViewField($reader, $field)) => '',
-                default           => $this->answer($field, $record->value($field->name)),
+        return Filling::replaced(Translations::words($text), function (string $path) use ($structure, $app, $record, $user, $reader, $link): string {
+            return match ($path) {
+                'title' => $record->title,
+                'link'  => $link,
+                'app'   => Translations::words($structure->app($app->id)->title ?? $app->title),
+                'user'  => $user->guest ? Text::_('COM_JOOMCCK_GUEST') : $user->name,
+                default => $this->answers->of($path, $record, $structure, $reader),
             };
         });
-    }
-
-    /** @param string[] $values */
-    private function answer(FieldDefinition $field, array $values): string
-    {
-        return implode(', ', $this->registry->get($field->fieldType)?->asText($values, $field) ?? []);
     }
 }

@@ -372,3 +372,18 @@
 .jcck-viewer .jcck-viewer-previous { inset-block-start: 45%; inset-inline-start: 0.5rem; }
 .jcck-viewer .jcck-viewer-next { inset-block-start: 45%; inset-inline-end: 0.5rem; }
 @media (prefers-reduced-motion: no-preference) { .jcck-viewer[open] { animation: jcck-appear 0.15s ease-out; } @keyframes jcck-appear { from { opacity: 0; } } }
+
+/* Messages, and what people follow */
+.com-joomcck .jcck-tabs { @apply jcck:mt-4 jcck:mb-6 jcck:flex jcck:flex-wrap jcck:gap-x-5 jcck:border-0 jcck:border-b jcck:border-solid; border-color: var(--jcck-border); }
+.com-joomcck .jcck-tab { @apply jcck:-mb-px jcck:inline-flex jcck:min-h-11 jcck:items-center jcck:border-0 jcck:border-b-2 jcck:border-solid jcck:border-transparent jcck:no-underline; }
+.com-joomcck .jcck-tab:hover { border-color: var(--jcck-border); }
+.com-joomcck .jcck-tab[aria-current] { @apply jcck:font-semibold; border-color: var(--jcck-accent); }
+.com-joomcck .jcck-message-list { @apply jcck:my-4 jcck:list-none jcck:p-0; }
+.com-joomcck .jcck-message { @apply jcck:flex jcck:flex-wrap jcck:items-start jcck:justify-between jcck:gap-x-4 jcck:gap-y-2 jcck:border-0 jcck:border-b jcck:border-solid jcck:py-4; border-color: var(--jcck-border); }
+.com-joomcck .jcck-message-body { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+.com-joomcck .jcck-message-body > * { @apply jcck:m-0; }
+.com-joomcck .jcck-message .jcck-badge { @apply jcck:m-0 jcck:me-1.5; }
+.com-joomcck .jcck-message-new .jcck-message-body > p:first-child { @apply jcck:font-semibold; }
+.com-joomcck .jcck-message-quote { @apply jcck:mt-1 jcck:border-0 jcck:border-s-2 jcck:border-solid jcck:ps-3 jcck:text-base; border-color: var(--jcck-border); }
+.com-joomcck .jcck-message-date { @apply jcck:mt-1 jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-message-date a { color: inherit; }

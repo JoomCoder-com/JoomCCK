@@ -19,15 +19,27 @@ use Joomla\CMS\Router\Route;
 /** Addresses of JoomCCK pages. With $xhtml = false they are ready for a redirect. */
 final class RouteHelper
 {
+    /** An address of the website, also when the backend, the command line or a scheduled task asks. */
+    private static function to(string $url, bool $xhtml = false): string
+    {
+        return Route::link('site', $url, $xhtml);
+    }
+
+    /** What the person who is logged in is told. @param array<string, string> $query For example ['show' => 'new'] */
+    public static function messages(array $query = []): string
+    {
+        return self::with(self::to('index.php?option=com_joomcck&view=messages'), $query);
+    }
+
     public static function records(AppDefinition $app, bool $xhtml = false): string
     {
-        return Route::_('index.php?option=com_joomcck&view=records&app_id=' . $app->id . ':' . $app->alias, $xhtml);
+        return self::to('index.php?option=com_joomcck&view=records&app_id=' . $app->id . ':' . $app->alias, $xhtml);
     }
 
     /** The page of one set of filters, with what it finds. */
     public static function search(AppDefinition $app, string $set, bool $xhtml = false): string
     {
-        return Route::_('index.php?option=com_joomcck&view=search&app_id=' . $app->id . ':' . $app->alias . '&set=' . rawurlencode($set), $xhtml);
+        return self::to('index.php?option=com_joomcck&view=search&app_id=' . $app->id . ':' . $app->alias . '&set=' . rawurlencode($set), $xhtml);
     }
 
     /** An address with more behind its question mark. @param array<string, mixed> $query */
@@ -39,7 +51,7 @@ final class RouteHelper
     /** The records of an App that have this tag. */
     public static function tag(Tag $tag, AppDefinition $app, bool $xhtml = false): string
     {
-        return Route::_(
+        return self::to(
             'index.php?option=com_joomcck&view=records&app_id=' . $app->id . ':' . $app->alias . '&tag=' . rawurlencode($tag->slug()),
             $xhtml
         );
@@ -47,7 +59,7 @@ final class RouteHelper
 
     public static function category(Category $category, AppDefinition $app, bool $xhtml = false): string
     {
-        return Route::_(
+        return self::to(
             'index.php?option=com_joomcck&view=category&id=' . $category->id . ':' . $category->alias
             . '&app_id=' . $app->id . ':' . $app->alias,
             $xhtml
@@ -56,7 +68,7 @@ final class RouteHelper
 
     public static function record(Record $record, AppDefinition $app, bool $xhtml = false): string
     {
-        return Route::_(
+        return self::to(
             'index.php?option=com_joomcck&view=record&id=' . $record->id . ':' . $record->alias
             . '&app_id=' . $app->id . ':' . $app->alias . ($record->categoryIds ? '&category_id=' . $record->categoryIds[0] : ''),
             $xhtml
@@ -82,13 +94,13 @@ final class RouteHelper
     /** Where a script sends something, and gets JSON back. */
     public static function task(string $task): string
     {
-        return Route::_('index.php?option=com_joomcck&task=' . $task . '&format=json', false);
+        return self::to('index.php?option=com_joomcck&task=' . $task . '&format=json', false);
     }
 
     /** @param array<string, int|string> $what What the file controller needs, for example ['id' => 12] */
     public static function file(string $task, array $what, bool $xhtml = false): string
     {
-        return Route::_('index.php?option=com_joomcck&task=file.' . $task . '&' . http_build_query($what) . '&format=raw', $xhtml);
+        return self::to('index.php?option=com_joomcck&task=file.' . $task . '&' . http_build_query($what) . '&format=raw', $xhtml);
     }
 
     /**
@@ -97,7 +109,7 @@ final class RouteHelper
      */
     public static function form(AppDefinition $app, int $typeId, int $recordId = 0, bool $xhtml = false, int $categoryId = 0, string $form = ''): string
     {
-        return Route::_(
+        return self::to(
             'index.php?option=com_joomcck&view=form&app_id=' . $app->id . '&type_id=' . $typeId
             . ($recordId ? '&id=' . $recordId : '') . ($categoryId && !$recordId ? '&category_id=' . $categoryId : '')
             . ($form !== '' ? '&form=' . rawurlencode($form) : ''),

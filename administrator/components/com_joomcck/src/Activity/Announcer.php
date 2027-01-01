@@ -26,7 +26,8 @@ final class Announcer
         private readonly DispatcherInterface $dispatcher,
         private readonly StructureRepository $structure,
         private readonly RecordFinder $records,
-        private readonly CommentFinder $comments
+        private readonly CommentFinder $comments,
+        private readonly Messenger $messenger
     ) {
     }
 
@@ -65,6 +66,12 @@ final class Announcer
             } catch (\Throwable $error) {
                 $this->log($one, $recordId, $error);
             }
+        }
+
+        try {
+            $this->messenger->tell($what, $app, $record, $comment, $by, $more);
+        } catch (\Throwable $error) {
+            $this->log($what[0], $recordId, $error);
         }
     }
 
