@@ -157,7 +157,7 @@ then the App package, then ours.
 | `fields/<field type>/filter.php` | The same for all fields of a type, until somebody chooses another look in the builder |
 | `filters/category.php`, `filters/tag.php`, `filters/rating.php`, `filters/search.php`, `filters/sort.php` | The same for these filters |
 | `filters/style/<look>.php` | One look |
-| `filters/part/box.php`, `row.php`, `column.php`, `fold.php`, `text.php`, `picture.php`, `line.php` | The parts around the filters |
+| `filters/part/box.php`, `row.php`, `column.php`, `fold.php`, `text.php`, `picture.php`, `line.php` | The parts around the filters. `$form->icon($props['icon'] ?? '')` draws the icon of a part |
 | `filters/chosen.php` | What is chosen, above the list |
 | `list/results.php` | What changes when a choice counts at once |
 

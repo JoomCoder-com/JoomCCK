@@ -6,8 +6,6 @@
  * @license    GNU General Public License version 2 or later
  */
 
-use JoomCoder\Component\Joomcck\Administrator\Form\Icons;
-
 \defined('_JEXEC') or die;
 
 /** @var \Joomla\CMS\Layout\FileLayout $this */
@@ -16,7 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\Icons;
 ?>
 <section class="jcck-form-box">
     <?php if (($props['title'] ?? '') !== '') : ?>
-        <h3 class="jcck-form-title"><?php echo Icons::html($props['icon'] ?? ''), $this->escape($props['title']); ?></h3>
+        <h3 class="jcck-form-title"><?php echo $form->icon($props['icon'] ?? ''), $this->escape($props['title']); ?></h3>
     <?php endif; ?>
     <?php echo $form->html($parts); ?>
 </section>

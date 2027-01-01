@@ -24,7 +24,7 @@ use Joomla\CMS\Language\Text;
         <h1 class="jcck-title"><?php echo $this->escape($heading); ?></h1>
     <?php endif; ?>
     <?php if ($note !== '') : ?>
-        <div class="jcck-form-note"><?php echo $note; ?></div>
+        <div class="jcck-form-note"><?php echo $ui->text($note); ?></div>
     <?php endif; ?>
     <form class="jcck-form" data-jcck-form novalidate>
         <noscript><p class="jcck-form-errors"><?php echo Text::_('COM_JOOMCCK_FORM_NEEDS_SCRIPT'); ?></p></noscript>

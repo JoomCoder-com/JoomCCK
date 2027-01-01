@@ -140,6 +140,12 @@ final class FilterForm
         return $this->html(\array_slice($this->parts, $this->leads() ? 1 : 0));
     }
 
+    /** Finished HTML of the icon of a part, or '' without one. */
+    public function icon(mixed $name): string
+    {
+        return Icons::html($name);
+    }
+
     /** Finished HTML of these parts. @param array<int, Block|Input> $parts */
     public function html(array $parts): string
     {

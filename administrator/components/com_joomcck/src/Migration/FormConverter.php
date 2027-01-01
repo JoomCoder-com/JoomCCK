@@ -19,7 +19,7 @@ use Joomla\Registry\Registry;
 /** Makes the main form of a content type from its groups of fields and the settings of its form in version 6. */
 final class FormConverter
 {
-    /** Who sees a question => the question. Without the publishing ones a person needs the right to publish too. */
+    /** The name version 6 had for a question about publishing => its path now. */
     private const QUESTIONS = [
         'published'  => 'state',
         'access'     => 'access',
@@ -31,6 +31,7 @@ final class FormConverter
         'user_id'    => 'created_by',
     ];
 
+    /** The same for the address of the page and search engines. */
     private const SEARCH = ['alias' => 'alias', 'meta_descr' => 'metadesc', 'meta_key' => 'keywords', 'meta_robots' => 'robots'];
 
     /** The labels version 6 had, so that only those somebody changed are kept. */
