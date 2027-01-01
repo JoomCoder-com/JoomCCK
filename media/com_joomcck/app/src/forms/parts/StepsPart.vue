@@ -55,7 +55,7 @@ onScopeDispose(() => { form.steps.value = null; });
     </ol>
     <section v-for="(page, i) in pages" :key="i" :hidden="i !== current" class="jcck-form-page">
       <component :is="form.heading" ref="titles" class="jcck-form-title" tabindex="-1" :data-page="i">
-        {{ page.title }} <small class="jcck-steps-place">{{ step }}</small>
+        <span v-if="page.icon" :class="`jcck-icon fa fa-${page.icon}`" aria-hidden="true" /> {{ page.title }} <small class="jcck-steps-place">{{ step }}</small>
       </component>
       <slot :name="`page-${i}`" />
     </section>

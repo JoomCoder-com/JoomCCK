@@ -42,7 +42,7 @@ class HtmlView extends BaseHtmlView
         $document->setTitle(Text::_('COM_JOOMCCK_PREVIEW'));
         $document->setMetaData('robots', 'noindex, nofollow');
         $component->themes()->apply($document, $component->structure()->app($cms->getInput()->getInt('app_id', 0)));
-        $document->getWebAssetManager()->useScript('com_joomcck.site');
+        $document->getWebAssetManager()->useScript('com_joomcck.site')->useStyle('com_joomcck.icons');
 
         if ($this->getLayout() === 'theme') {
             // There is no such task: whatever somebody sends from here, nothing happens with it.

@@ -6,6 +6,8 @@
  * @license    GNU General Public License version 2 or later
  */
 
+use JoomCoder\Component\Joomcck\Administrator\Form\Icons;
+
 \defined('_JEXEC') or die;
 
 /** @var \Joomla\CMS\Layout\FileLayout $this */
@@ -13,6 +15,6 @@
 ['form' => $form, 'props' => $props, 'parts' => $parts] = $displayData;
 ?>
 <details class="jcck-form-fold"<?php echo ($props['open'] ?? 0) ? ' open' : ''; ?>>
-    <summary><?php echo $this->escape($props['title'] ?? ''); ?></summary>
+    <summary><?php echo Icons::html($props['icon'] ?? ''), $this->escape($props['title'] ?? ''); ?></summary>
     <div class="jcck-form-page"><?php echo $form->html($parts); ?></div>
 </details>

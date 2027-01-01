@@ -35,7 +35,7 @@ save.
 
 | Part | What it does |
 |---|---|
-| Box | Holds questions together, with a title if you like |
+| Box | Holds questions together, with a title and an icon if you like. Tabs, steps and parts to open can have an icon too |
 | Row | Puts what is in it next to each other, equally wide or not. On a phone it goes below each other |
 | Column | Several questions below each other, as one place in a row |
 | Tabs | People open the one they want. A tab with a mistake is marked |
@@ -476,11 +476,11 @@ The label, the box and the buttons are components too:
 | File in `apps/<app alias>/` or `layouts/` | Draws | Gets |
 |---|---|---|
 | `form/parts/field.js` | Label, help, input and mistakes of one question | `path`, `input` |
-| `form/parts/box.js` | A box with a title | `title`, and the content as `<slot />` |
+| `form/parts/box.js` | A box with a title | `title`, `icon`, and the content as `<slot />` |
 | `form/parts/row.js` | Questions next to each other | `widths` such as `2-1`, and the content as `<slot />` |
 | `form/parts/column.js` | Questions below each other, in a row | the content as `<slot />` |
-| `form/parts/fold.js` | A part that opens | `title`, `open`, `paths`, and the content as `<slot />` |
-| `form/parts/tabs.js` | Tabs | `pages`, and the content of each as `<slot :name="`page-${i}`" />` |
+| `form/parts/fold.js` | A part that opens | `title`, `icon`, `open`, `paths`, and the content as `<slot />` |
+| `form/parts/tabs.js` | Tabs | `pages`, each with `title`, `icon` and `isShown`, and the content of each as `<slot :name="`page-${i}`" />` |
 | `form/parts/steps.js` | Steps | the same, and `free` in a record that exists: then people go where they like |
 | `form/parts/text.js` | A text between the questions | `title`, and `text` or `html` |
 | `form/parts/picture.js` | A picture | `src`, `alt` |

@@ -88,7 +88,7 @@ export default async function (w) {
 
   const wide = [
     { is: 'row', props: { widths: '1-2' }, blocks: inputs('search', 'sort') },
-    { is: 'box', props: { title: `Where <b>&</b> "${stamp}"` }, blocks: inputs('fields.region,second', 'category', 'tag') },
+    { is: 'box', props: { title: `Where <b>&</b> "${stamp}"`, icon: 'map' }, blocks: inputs('fields.region,second', 'category', 'tag') },
     ...inputs('fields.extras', 'rating', 'fields.price'),
   ];
   const changes = {

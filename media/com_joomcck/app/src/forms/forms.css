@@ -159,6 +159,7 @@
 .com-joomcck .jcck-preview-dialog iframe { @apply jcck:w-full jcck:flex-1 jcck:border-0; }
 .com-joomcck .jcck-draft { @apply jcck:mb-4 jcck:flex jcck:flex-wrap jcck:items-center jcck:justify-between jcck:gap-3 jcck:border jcck:border-solid jcck:p-4; background: color-mix(in srgb, var(--jcck-accent) 7%, var(--jcck-surface)); border-color: var(--jcck-accent); border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-draft > p { @apply jcck:m-0; }
+.com-joomcck .jcck-icon { inline-size: 1.25em; margin-inline-end: 0.125em; text-align: center; }
 .com-joomcck .jcck-form-note { @apply jcck:my-4 jcck:max-w-prose; }
 .com-joomcck .jcck-form-note > :last-child { margin-block-end: 0; }
 .com-joomcck :is(jcck-errors + jcck-buttons, .jcck-form > .jcck-actions:not(:last-child)) { margin-block-end: var(--jcck-gap); }

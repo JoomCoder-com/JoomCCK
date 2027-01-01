@@ -12,8 +12,10 @@ use JoomCoder\Component\Joomcck\Administrator\Filter\Chosen;
 use JoomCoder\Component\Joomcck\Administrator\Filter\Filter;
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Condition;
+use JoomCoder\Component\Joomcck\Administrator\Form\Icons;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Uri\Uri;
 
 \defined('_JEXEC') or die;
@@ -47,6 +49,10 @@ final class FilterForm
     ) {
         $this->id    = 'jcck-filters-' . (++self::$made);
         $this->paths = $this->pathsIn($parts, false);
+
+        if (Icons::areIn($parts)) {
+            Factory::getApplication()->getDocument()->getWebAssetManager()->useStyle('com_joomcck.icons');
+        }
 
         // What waits for something that waits itself is closed too.
         for ($i = 0; $i < 10; $i++) {

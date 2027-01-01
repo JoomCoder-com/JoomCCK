@@ -25,7 +25,7 @@ const isHere = computed(() => !isInput.value || !isPlaced(props.block.path));
 
 /** Tabs and steps say more about what is in them, and a part that opens which questions it hides. */
 const pages = computed<FormPage[] | undefined>(() => (['tabs', 'steps'].includes(props.block.is) || props.block.blocks?.[0]?.is === 'page'
-  ? (props.block.blocks ?? []).map((page) => ({ title: String(page.props?.title ?? ''), isShown: hasContent(page), paths: pathsIn(page) }))
+  ? (props.block.blocks ?? []).map((page) => ({ title: String(page.props?.title ?? ''), icon: String(page.props?.icon ?? ''), isShown: hasContent(page), paths: pathsIn(page) }))
   : undefined));
 const more = computed(() => ({ ...(pages.value && { pages: pages.value }), ...(props.block.is === 'fold' && { paths: pathsIn(props.block) }) }));
 </script>

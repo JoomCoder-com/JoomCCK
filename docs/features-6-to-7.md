@@ -154,7 +154,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F17 | Title typed, built from fields, or none | Keep | Free | part | Typed, or filled in with other answers, also when nobody sees the question: see `forms.md`. The upgrade does not take this setting over yet. |
 | F18 | Unique titles, length of titles | Keep | Free | done | Most characters, and every title only once, in the settings of the content type. |
 | F19 | Previous and next links | Keep | Free | planned | Same as in 6. |
-| F20 | Field groups with title, text and icon | Keep | Free | planned | Same as in 6. |
+| F20 | Field groups with title, text and icon | Keep | Free | part | In the form they are boxes, tabs, steps or parts that open, with a title, a text and an icon. The page of the record is planned. |
 | F21 | Drag and drop builder, conditional fields | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms and filters work today, with boxes, rows, tabs, steps, rules between questions and a preview. What people type is kept as a draft, they can look at the page before they save, and change single answers where they read them. See `forms.md`. |
 | F221 | Repeatable groups: several questions people answer together, as often as they need | New | Free | part | One field with its own questions, in the form as lines or boxes, on the website as a table, boxes or lines. Own scripts and layouts work for one question too. Rules that look into an entry are planned. See `forms.md`. |
 | F22 | Calculated fields | New | Paid | planned | |
@@ -819,8 +819,8 @@ Groups fields into tabs or boxes. 8 settings.
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
 | 218 | `id`, `type_id` | ID; Type | Keep | Free | planned | Internal numbers, not shown. |
-| 219 | `title`, `description`, `ordering` | Title; Description; Ordering | Keep | Free | planned | Same as in 6. |
-| 220 | `icon` | Group icon | Merge | Free | planned | One icon per group, from **Icons**. |
+| 219 | `title`, `description`, `ordering` | Title; Description; Ordering | Keep | Free | part | In the form. The page of the record is planned. |
+| 220 | `icon` | Group icon | Merge | Free | part | A box, a tab, a step or a part that opens can have an icon in the form. The page of the record is planned. |
 | 221 | `checked_out`, `checked_out_time` | Locked by; Locked since | Merge | Free | planned | A check for changes made at the same time replaces the lock. |
 
 ### Fields: settings that many field types share

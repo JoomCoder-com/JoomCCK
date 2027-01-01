@@ -139,7 +139,7 @@ form.beforeSend(String(props.attrs.name), takeTyped);
       <li
         v-for="(option, i) in choices" :id="`${id}-option-${i}`" :key="option.value" role="option" :aria-selected="chosen.includes(option.value)" :aria-disabled="option.closed || undefined"
         :data-active="i === active ? '' : undefined" :style="option.level ? { paddingInlineStart: `${0.75 + option.level * 1.25}rem` } : undefined" @mousedown.prevent @click="pick(option)"
-      >{{ option.text }}</li>
+      ><span v-if="more('icons')" :class="`jcck-icon fa fa-${option.value}`" aria-hidden="true" /> {{ option.text }}</li>
     </ul>
     <p class="jcck-unseen" role="status">{{ said }}</p>
   </div>

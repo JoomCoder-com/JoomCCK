@@ -32,7 +32,7 @@ watch(current, () => nextTick(() => tabs.value?.find((tab) => tab.tabIndex === 0
         v-for="(page, i) in pages" v-show="page.isShown" :id="id('tab', i)" :key="i" ref="tabs" type="button" role="tab"
         :aria-selected="i === current" :tabindex="i === current ? 0 : -1" @click="go(i)"
       >
-        {{ page.title }} <span v-if="isWrong(i)" class="jcck-wrong-mark"><span class="jcck-unseen">{{ form.text('wrongIn') }}</span></span>
+        <span v-if="page.icon" :class="`jcck-icon fa fa-${page.icon}`" aria-hidden="true" /> {{ page.title }} <span v-if="isWrong(i)" class="jcck-wrong-mark"><span class="jcck-unseen">{{ form.text('wrongIn') }}</span></span>
       </button>
     </div>
     <!-- What the browser finds on the page can be in a tab that is closed: it opens by itself. -->

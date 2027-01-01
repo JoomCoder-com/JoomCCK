@@ -56,16 +56,17 @@ final class BlockKinds
         $widths = ['' => 'COM_JOOMCCK_BLOCK_WIDTHS_SAME', '2-1' => '2 : 1', '1-2' => '1 : 2', '3-1' => '3 : 1', '1-3' => '1 : 3', '2-1-1' => '2 : 1 : 1', '1-2-1' => '1 : 2 : 1', '1-1-2' => '1 : 1 : 2'];
         $both   = [Arrangement::FORM, Arrangement::FILTERS];
         $kinds  = [
-            new BlockKind('box', Text::_('COM_JOOMCCK_BLOCK_BOX'), 'square', BlockKind::PARTS, [$title()], uses: $both),
+            new BlockKind('box', Text::_('COM_JOOMCCK_BLOCK_BOX'), 'square', BlockKind::PARTS, [$title(), Icons::input()], uses: $both),
             new BlockKind('row', Text::_('COM_JOOMCCK_BLOCK_ROW'), 'table-columns', BlockKind::PARTS, [
                 Input::menu('widths')->label(Text::_('COM_JOOMCCK_BLOCK_WIDTHS'))->help(Text::_('COM_JOOMCCK_BLOCK_WIDTHS_DESC'))->options(array_map(Text::_(...), $widths))->default(''),
             ], uses: $both),
             new BlockKind('column', Text::_('COM_JOOMCCK_BLOCK_COLUMN'), 'grip-lines', BlockKind::PARTS, uses: $both),
             new BlockKind('tabs', Text::_('COM_JOOMCCK_BLOCK_TABS'), 'folder', BlockKind::PAGES),
             new BlockKind('steps', Text::_('COM_JOOMCCK_BLOCK_STEPS'), 'list-ol', BlockKind::PAGES),
-            new BlockKind('page', Text::_('COM_JOOMCCK_BLOCK_PAGE'), 'file', BlockKind::PARTS, [$title()->required()]),
+            new BlockKind('page', Text::_('COM_JOOMCCK_BLOCK_PAGE'), 'file', BlockKind::PARTS, [$title()->required(), Icons::input()]),
             new BlockKind('fold', Text::_('COM_JOOMCCK_BLOCK_FOLD'), 'chevron-down', BlockKind::PARTS, [
                 $title()->required(),
+                Icons::input(),
                 Input::toggle('open')->label(Text::_('COM_JOOMCCK_BLOCK_OPEN')),
             ], uses: $both),
             new BlockKind('text', Text::_('COM_JOOMCCK_BLOCK_TEXT'), 'align-left', BlockKind::NOTHING, [

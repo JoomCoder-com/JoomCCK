@@ -15,6 +15,7 @@ use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormFrame;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
+use JoomCoder\Component\Joomcck\Administrator\Form\Icons;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\MediaPicker;
 use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
@@ -187,6 +188,10 @@ final class FormPage
         $settings = $this->settings();
         $assets   = Factory::getApplication()->getDocument()->getWebAssetManager();
         $assets->useScript('com_joomcck.site');
+
+        if (Icons::areIn($this->form->blocks)) {
+            $assets->useStyle('com_joomcck.icons');
+        }
 
         // The names an own script imports Vue and our tools by.
         if ((array) $settings['parts'] !== [] || (array) $settings['scripts'] !== []) {

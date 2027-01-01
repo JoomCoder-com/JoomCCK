@@ -1798,6 +1798,14 @@ async function frame() {
   await look(page, 'builder-buttons', APP);
   await drawn.locator('h1').scrollIntoViewIfNeeded();
   await look(page, 'builder-heading', APP);
+  await page.locator('.jcck-part-row').filter({ hasText: /^Box/ }).first().locator('.jcck-part-name').click();
+  await page.locator('.jcck-part').first().getByLabel('Title', { exact: true }).first().fill('Your home');
+  const icon = page.getByRole('combobox', { name: 'Icon' }).first();
+  await icon.fill('house');
+  await page.getByRole('option', { name: 'house' }).waitFor();
+  await look(page, 'builder-icons', APP);
+  await page.getByRole('option', { name: 'house' }).click();
+  check('a box gets an icon', await settles(() => drawn.locator('.jcck-form-title .fa-house').isVisible()) && await drawn.locator('.fa-house').evaluate((one) => getComputedStyle(one, '::before').fontFamily).then((font) => /awesome/i.test(font)));
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.locator('.jcck-saved', { hasText: 'Saved' }).waitFor();
   await page.close();
@@ -1812,6 +1820,7 @@ async function frame() {
   check('the buttons are above and below the questions', await actions.count() === 2 && (await actions.first().boundingBox()).y < (await title.boundingBox()).y && (await actions.last().boundingBox()).y > (await city.boundingBox()).y);
   check('the first one is the main one', (await actions.last().locator('.jcck-button-primary').allInnerTexts()).join() === 'Save and continue');
   await look(visitor, 'form-buttons', '.com-joomcck');
+  check('the page shows the icon', await visitor.locator('.jcck-form-title .fa-house').evaluate((one) => one.getBoundingClientRect().width > 0 && /awesome/i.test(getComputedStyle(one, '::before').fontFamily)));
   // Mistakes come between the buttons above and the questions, and are read first.
   await actions.first().getByRole('button', { name: 'One more' }).click();
   await visitor.locator('.jcck-form-errors').waitFor();

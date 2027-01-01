@@ -118,6 +118,15 @@ export default async function (w) {
   check('a change of somebody else is not lost', late.status === 409 && again.status === 200, `${late.raw} ${again.raw}`);
   await save(steps);
 
+  // ---- Icons
+  const pictured = (icon) => ({ blocks: [{ is: 'tabs', key: 't', blocks: [{ ...page('Where', input('title')), props: { title: 'Where', icon } }, page('More', input('fields.city'))] }, { ...box('Box', input('fields.price')), props: { title: 'Box', icon: 'tag' } }], inputs: {}, unused: [] });
+  check('no icon that is not there', (await save(pictured('"><script>'))).status === 422);
+  check('a tab and a box get an icon', (await save(pictured('house'))).status === 200);
+  const iconed = await author.go(ids.formUrl);
+  const shownIcons = JSON.stringify(formIn(iconed).form.blocks).match(/"icon":"[^"]*"/g) ?? [];
+  check('the form has them, with the style they need', shownIcons.join() === '"icon":"house","icon":"tag"' && iconed.text.includes('joomla-fontawesome'), shownIcons.join());
+  await save(steps);
+
   // ---- Who gets which form
   const add = (title, from = '') => call('forms.add', { typeId, title, from });
   const quick = (await add('Quick form')).data?.alias;

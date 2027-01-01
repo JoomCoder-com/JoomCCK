@@ -25,7 +25,7 @@ final class Form implements \JsonSerializable
     private ?array $first = null;
 
     /** @var array<int, Block|Input> */
-    private readonly array $blocks;
+    public readonly array $blocks;
 
     public function __construct(Block|Input ...$blocks)
     {
