@@ -2,6 +2,8 @@ DROP TABLE IF EXISTS `#__joomcck_arrangements`;
 DROP TABLE IF EXISTS `#__joomcck_themes`;
 DROP TABLE IF EXISTS `#__joomcck_migration_notes`;
 DROP TABLE IF EXISTS `#__joomcck_migration`;
+DROP TABLE IF EXISTS `#__joomcck_comment_votes`;
+DROP TABLE IF EXISTS `#__joomcck_comments`;
 DROP TABLE IF EXISTS `#__joomcck_votes`;
 DROP TABLE IF EXISTS `#__joomcck_record_tags`;
 DROP TABLE IF EXISTS `#__joomcck_tags`;

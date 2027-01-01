@@ -18,6 +18,7 @@ use JoomCoder\Component\Joomcck\Administrator\Filter\Chosen;
 use JoomCoder\Component\Joomcck\Administrator\Filter\Filter;
 use JoomCoder\Component\Joomcck\Administrator\Filter\FilterLayout;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentRules;
 use JoomCoder\Component\Joomcck\Administrator\Record\RatingLine;
 use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
@@ -52,6 +53,9 @@ final class Ui
     private ?CategoryTree $categories = null;
 
     private ?FileViews $files = null;
+
+    /** @var array<int, CommentViews> */
+    private array $comments = [];
 
     /** @var array<int, array{own: int, all: int}>|null */
     private ?array $counts = null;
@@ -264,6 +268,29 @@ final class Ui
     public function starsText(float $stars): string
     {
         return number_format($stars, 1, Text::_('DECIMALS_SEPARATOR'), '');
+    }
+
+    /** The layout with the comments of a record on its page, or '' when it has none. */
+    public function commentLayout(Record $record): string
+    {
+        if ($this->isPreview || !\in_array($this->app->params->get('show_comments', 'both'), ['both', 'record'], true)) {
+            return '';
+        }
+
+        return ['comments' => 'comments.page', 'outside' => 'comments.outside'][CommentRules::of($this->type($record))->get('by')] ?? '';
+    }
+
+    /** Everything a layout needs to show the comments of a record. */
+    public function comments(Record $record): CommentViews
+    {
+        return $this->comments[$record->id] ??= new CommentViews($this->component, $this->app, $record, $this->user);
+    }
+
+    /** Does a list say how many comments this record has? */
+    public function showsCommentCount(Record $record): bool
+    {
+        return \in_array($this->app->params->get('show_comments', 'both'), ['both', 'list'], true)
+            && $this->component->policy()->can($this->user, Ability::ReadComments, $this->app, null, $record);
     }
 
     /** @return bool Is there a person behind this page, not a guest? */

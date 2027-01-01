@@ -1,5 +1,6 @@
 // The pencils next to the answers of a record. Without this script they lead to the form.
 import { createApp } from 'vue';
+import { pageAt, say } from '../site/page';
 import ChangeDialog from './ChangeDialog.vue';
 import type { Answer, Question, Saved } from './types';
 
@@ -8,28 +9,11 @@ const PLACES = ['[data-jcck-results]', '.jcck-record'];
 /** Joomla's module shows the title of the record as well. */
 const TRAIL = '.mod-breadcrumbs';
 
-/** What happened, in words. Not inside the page of the record: that part is replaced after a change. */
-const status = document.createElement('p');
-status.className = 'jcck-changed';
-status.setAttribute('role', 'status');
-const place = document.createElement('div');
-place.className = 'com-joomcck';
-place.append(status);
-document.body.append(place);
-let timer = 0;
-
-function say(text: string): void {
-  status.textContent = text;
-  window.clearTimeout(timer);
-  timer = window.setTimeout(() => { status.textContent = ''; }, 6000);
-}
-
 /** Gets the page once more and puts the new part in its place, so people stay where they are. */
 async function renew(link: HTMLAnchorElement): Promise<void> {
   const part = PLACES.find((selector) => link.closest(selector));
   const old = part && link.closest(part);
-  const response = old ? await fetch(location.href, { cache: 'no-store' }).catch(() => null) : null;
-  const page = response?.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null;
+  const page = old ? await pageAt(location.href) : null;
   const fresh = part && page?.querySelector(part);
 
   if (!page || !old || !fresh) {

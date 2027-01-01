@@ -9,6 +9,8 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Access;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
+use JoomCoder\Component\Joomcck\Administrator\Record\Comment;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentRules;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
@@ -92,6 +94,13 @@ final class Policy
                 || $this->ownerMay($user, $record, 'delete_own', 0)),
             Ability::TagRecord    => $this->mayTag($user, $app, $record ? $this->structure->type($record->typeId) : $type, $record),
             Ability::RateRecord   => $record !== null && $this->mayRate($user, $record),
+            Ability::ReadComments => $record !== null && $this->mayReadComments($user, $app, $record),
+            Ability::WriteComment => $record !== null && $record->state === 1 && !$record->commentsClosed
+                && $this->mayReadComments($user, $app, $record)
+                && ($this->mayModerate($user, $app, $record) || $this->inLevel($user, $this->comments($record)->int('write_access'))),
+            Ability::ModerateComment => $record !== null && $this->mayModerate($user, $app, $record),
+            Ability::CloseComments   => $record !== null && ($this->mayModerate($user, $app, $record)
+                || ($this->mayReadComments($user, $app, $record) && $this->isOwnerWith($user, $record, 'author_closes'))),
             Ability::Moderate     => $user->authorise('joomcck.comments', $asset),
             default               => false,
         };
@@ -215,6 +224,51 @@ final class Policy
             && (\count($open) === \count($all) || array_intersect($record->categoryIds, array_keys($open)) !== []);
     }
 
+    /** Private comments are for who wrote them, for who looks after comments, and for whom the content type names. */
+    public function canReadPrivateComments(User $user, AppDefinition $app, Record $record): bool
+    {
+        $level = $this->comments($record)->int('private_access');
+
+        return $this->mayModerate($user, $app, $record)
+            || ($level > 0 && $this->inLevel($user, $level))
+            || $this->isOwnerWith($user, $record, 'private_author');
+    }
+
+    public function canWritePrivateComment(User $user, AppDefinition $app, Record $record): bool
+    {
+        return $this->can($user, Ability::WriteComment, $app, null, $record)
+            && $this->inLevelOrAuthor($user, $this->comments($record)->int('private_write_access'), $record);
+    }
+
+    /** May this person choose who can read what they write? */
+    public function canChooseReaders(User $user, AppDefinition $app, Record $record): bool
+    {
+        $level = $this->comments($record)->int('level_access');
+
+        return $level > 0 && $this->inLevel($user, $level) && $this->can($user, Ability::WriteComment, $app, null, $record);
+    }
+
+    /** The author of a record who looks after its comments can hide them, but not change what others wrote. */
+    public function canEditComment(User $user, AppDefinition $app, Record $record, Comment $comment): bool
+    {
+        return !$comment->isGone() && $this->comments($record)->areOn() && ($this->can($user, Ability::Moderate, $app)
+            || ($comment->isBy($user) && $this->comments($record)->int('edit_own') === 1 && $this->can($user, Ability::WriteComment, $app, null, $record)));
+    }
+
+    public function canRemoveComment(User $user, AppDefinition $app, Record $record, Comment $comment): bool
+    {
+        return !$comment->isGone() && ($this->mayModerate($user, $app, $record)
+            || ($comment->isBy($user) && $this->comments($record)->int('delete_own') === 1 && $this->mayReadComments($user, $app, $record)));
+    }
+
+    public function canVoteComment(User $user, AppDefinition $app, Record $record, Comment $comment): bool
+    {
+        $level = $this->comments($record)->int('vote_access');
+
+        return $comment->state === Comment::PUBLISHED && $record->state === 1 && !$comment->isBy($user)
+            && $level > 0 && $this->inLevel($user, $level) && $this->mayReadComments($user, $app, $record);
+    }
+
     /** The categories of an App this person can open. One below a closed category is closed too. */
     public function viewableCategories(User $user, AppDefinition $app): CategoryTree
     {
@@ -274,6 +328,29 @@ final class Policy
         return $record->state === 1
             && $this->inLevelOrAuthor($user, $level, $record)
             && (!$own || $level === -1 || (int) $settings->get('rating_own', 0) === 1);
+    }
+
+    private function comments(Record $record): CommentRules
+    {
+        return CommentRules::of($this->structure->type($record->typeId));
+    }
+
+    private function mayReadComments(User $user, AppDefinition $app, Record $record): bool
+    {
+        return $this->comments($record)->areOn()
+            && ($this->inLevel($user, $this->comments($record)->int('access')) || $this->mayModerate($user, $app, $record));
+    }
+
+    private function mayModerate(User $user, AppDefinition $app, Record $record): bool
+    {
+        return $this->comments($record)->areOn()
+            && ($user->authorise('joomcck.comments', self::ASSET . '.app.' . $app->id) || $this->isOwnerWith($user, $record, 'author_moderates'));
+    }
+
+    /** Is this the author of the record, and does a setting of the comments give them that right? */
+    private function isOwnerWith(User $user, Record $record, string $setting): bool
+    {
+        return (int) $user->id > 0 && $record->createdBy === (int) $user->id && $this->comments($record)->int($setting) === 1;
     }
 
     /** For settings that are a view level, or -1 for only the author of the record. A new record is one's own. */

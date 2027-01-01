@@ -63,6 +63,22 @@ final class RouteHelper
         );
     }
 
+    /**
+     * The comments of a record, or one of them.
+     *
+     * @param array<string, int> $query  For example ['comment' => 12]: the page of the list that holds it
+     */
+    public static function comments(Record $record, AppDefinition $app, array $query = [], string $anchor = 'comments'): string
+    {
+        return self::with(self::record($record, $app), $query) . '#' . $anchor;
+    }
+
+    /** Where a script sends something, and gets JSON back. */
+    public static function task(string $task): string
+    {
+        return Route::_('index.php?option=com_joomcck&task=' . $task . '&format=json', false);
+    }
+
     /** @param array<string, int|string> $what What the file controller needs, for example ['id' => 12] */
     public static function file(string $task, array $what, bool $xhtml = false): string
     {

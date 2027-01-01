@@ -28,6 +28,9 @@ use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentFinder;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentFormBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentSaver;
 use JoomCoder\Component\Joomcck\Administrator\Record\Drafts;
 use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordDetails;
@@ -110,6 +113,23 @@ return new class () implements ServiceProviderInterface {
         $container->share(
             Ratings::class,
             static fn (Container $c) => new Ratings($c->get(DatabaseInterface::class), $c->get(Policy::class), $c->get(StructureRepository::class))
+        );
+        $container->share(
+            CommentFinder::class,
+            static fn (Container $c) => new CommentFinder($c->get(DatabaseInterface::class), $c->get(Policy::class), $c->get(StructureRepository::class))
+        );
+        $container->share(
+            CommentFormBuilder::class,
+            static fn (Container $c) => new CommentFormBuilder($c->get(Policy::class), $c->get(StructureRepository::class))
+        );
+        $container->share(
+            CommentSaver::class,
+            static fn (Container $c) => new CommentSaver(
+                $c->get(DatabaseInterface::class),
+                $c->get(Policy::class),
+                $c->get(StructureRepository::class),
+                $c->get(CommentFormBuilder::class)
+            )
         );
         $container->share(TagStore::class, static fn (Container $c) => new TagStore($c->get(DatabaseInterface::class)));
         $container->share(

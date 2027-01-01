@@ -68,3 +68,6 @@ $main  = $ui->categoriesOf($record)[0] ?? null;
         <time datetime="<?php echo HTMLHelper::_('date', $record->created, 'c'); ?>"><?php echo HTMLHelper::_('date', $record->created, Text::_('DATE_FORMAT_LC3')); ?></time>
     </p>
 </article>
+<?php if ($comments = $ui->commentLayout($record)) : ?>
+    <?php echo $ui->render($comments, ['record' => $record]); ?>
+<?php endif; ?>

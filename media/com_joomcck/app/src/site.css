@@ -170,6 +170,68 @@
 .com-joomcck .jcck-table { @apply jcck:w-full; border-collapse: collapse; }
 .com-joomcck .jcck-table :is(th, td) { @apply jcck:border-0 jcck:border-b jcck:border-solid jcck:px-3 jcck:py-2 jcck:text-left; border-color: var(--jcck-border); }
 
+/* Comments. The distance between an answer and what it answers is --jcck-comment-step. */
+.com-joomcck.jcck-comments { @apply jcck:mt-10 jcck:max-w-3xl; --jcck-comment-step: clamp(0.75rem, 3vw, 1.5rem); scroll-margin-block-start: 1rem; }
+.com-joomcck .jcck-comments-head { @apply jcck:flex jcck:flex-wrap jcck:items-center jcck:justify-between jcck:gap-x-4 jcck:gap-y-2; }
+.com-joomcck .jcck-comments-title { @apply jcck:m-0 jcck:text-2xl; overflow-wrap: anywhere; }
+.com-joomcck .jcck-comments-title small { @apply jcck:ms-2 jcck:text-sm jcck:font-normal; color: var(--jcck-muted); }
+.com-joomcck .jcck-comments-note { @apply jcck:mt-5 jcck:mb-0; }
+.com-joomcck .jcck-comment-list { @apply jcck:m-0 jcck:grid jcck:list-none jcck:gap-5 jcck:p-0; }
+.com-joomcck [data-jcck-part] > .jcck-comment-list { @apply jcck:mt-5; }
+.com-joomcck .jcck-comment { scroll-margin-block-start: 1rem; }
+.com-joomcck .jcck-comment:focus { outline: none; }
+.com-joomcck .jcck-comment:is(:focus, :target) > .jcck-comment-body { box-shadow: -0.75rem 0 0 -0.5rem var(--jcck-accent); }
+.com-joomcck .jcck-comment:dir(rtl):is(:focus, :target) > .jcck-comment-body { box-shadow: 0.75rem 0 0 -0.5rem var(--jcck-accent); }
+.com-joomcck .jcck-comment .jcck-comment-list { @apply jcck:mt-5 jcck:border-0 jcck:border-s jcck:border-solid; border-color: var(--jcck-border); padding-inline-start: var(--jcck-comment-step); }
+/* Deep in a conversation the lines would get too narrow. */
+.com-joomcck .jcck-comment-list .jcck-comment-list .jcck-comment-list .jcck-comment-list { --jcck-comment-step: 0.75rem; }
+.com-joomcck .jcck-comment-list .jcck-comment-list .jcck-comment-list .jcck-comment-list .jcck-comment-list .jcck-comment-list { @apply jcck:border-0; padding: 0; }
+.com-joomcck .jcck-comment-body { @apply jcck:grid jcck:gap-x-3; grid-template-columns: minmax(0, 1fr); }
+.com-joomcck .jcck-comment-body:has(> .jcck-avatar) { grid-template-columns: auto minmax(0, 1fr); }
+.com-joomcck .jcck-avatar { @apply jcck:row-span-3 jcck:grid jcck:size-10 jcck:place-items-center jcck:rounded-full jcck:font-semibold; color: #fff; background: oklch(0.47 0.1 var(--jcck-hue, 250)); }
+.com-joomcck .jcck-comment-head { @apply jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-x-2.5 jcck:gap-y-0.5; }
+.com-joomcck .jcck-comment-head .jcck-badge { @apply jcck:m-0; }
+.com-joomcck .jcck-comment-head :is(small, .jcck-comment-date) { @apply jcck:text-sm jcck:no-underline; color: var(--jcck-muted); }
+.com-joomcck .jcck-comment-head .jcck-comment-date:hover { text-decoration: underline; }
+.com-joomcck .jcck-comment-name { overflow-wrap: anywhere; }
+.com-joomcck .jcck-comment-text { @apply jcck:mt-1; overflow-wrap: anywhere; }
+.com-joomcck .jcck-comment-text > :first-child { @apply jcck:mt-0; }
+.com-joomcck .jcck-comment-text > :last-child { @apply jcck:mb-0; }
+.com-joomcck .jcck-comment-hidden > .jcck-comment-body > .jcck-comment-text { opacity: 0.75; }
+.com-joomcck .jcck-comment-body:has(+ [data-jcck-at] > [data-jcck-edits]) > :is(.jcck-comment-text, .jcck-comment-tools) { display: none; }
+.com-joomcck .jcck-comment-gone { @apply jcck:m-0 jcck:text-sm jcck:italic; color: var(--jcck-muted); }
+.com-joomcck .jcck-comment-tools { @apply jcck:-ms-2 jcck:mt-1 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-x-1; }
+.com-joomcck .jcck-comment-tools:not(:has(*)) { display: none; }
+.com-joomcck :is(.jcck-comment-tool, .jcck-comment-votes) { @apply jcck:inline-flex jcck:min-h-8 jcck:items-center jcck:gap-1.5 jcck:border-0 jcck:bg-transparent jcck:px-2 jcck:py-1 jcck:text-sm jcck:no-underline; border-radius: var(--jcck-field-radius); color: var(--jcck-muted); }
+.com-joomcck .jcck-comment-tool { @apply jcck:cursor-pointer; }
+.com-joomcck .jcck-comment-tool:hover { color: var(--jcck-accent); background: color-mix(in srgb, currentcolor 10%, transparent); }
+.com-joomcck :is(.jcck-comment-tool, form)[aria-busy="true"] { opacity: 0.5; }
+.com-joomcck :is(.jcck-comment-like, .jcck-comment-dislike) > span { @apply jcck:sr-only; }
+.com-joomcck :is(.jcck-comment-like, .jcck-comment-dislike)::before {
+  --jcck-thumb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M7 11v10H3V11zM7 11l4-8c1.7 0 3 1.3 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 18.3 21H7'/%3E%3C/svg%3E");
+  content: ""; inline-size: 1.15em; block-size: 1.15em; background: currentcolor; mask: var(--jcck-thumb) center / contain no-repeat;
+}
+.com-joomcck .jcck-comment-dislike::before { rotate: 180deg; scale: -1 1; }
+.com-joomcck .jcck-comment-tool[aria-pressed="true"] { color: var(--jcck-accent); font-weight: 700; }
+.com-joomcck .jcck-comment-tool[aria-pressed="true"]::before { --jcck-thumb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 11v10H3V11zM8 11l3-8c1.7 0 3 1.3 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 18.3 21H8z'/%3E%3C/svg%3E"); }
+@media (forced-colors: active) { .com-joomcck :is(.jcck-comment-like, .jcck-comment-dislike)::before { background: ButtonText; forced-color-adjust: none; } }
+.com-joomcck .jcck-comment-tools .jcck-ask form { inset-inline: 0 auto; }
+.com-joomcck .jcck-comment-fold { @apply jcck:mt-3; }
+.com-joomcck .jcck-comment-fold > summary { @apply jcck:w-fit jcck:cursor-pointer jcck:text-sm; }
+.com-joomcck .jcck-comment-form.jcck-form { @apply jcck:mt-6; max-width: none; }
+.com-joomcck .jcck-comment .jcck-comment-form.jcck-form { @apply jcck:mt-3; }
+.com-joomcck .jcck-comment-form-title { @apply jcck:mt-0 jcck:mb-3 jcck:text-lg; }
+.com-joomcck .jcck-comment-form textarea { min-block-size: var(--jcck-comment-height, 120px); }
+/* The place the form will take, so that nothing jumps when it is drawn. */
+@media (scripting: enabled) { .com-joomcck .jcck-comment-form:not([data-jcck-ready]) { min-block-size: calc(var(--jcck-comment-height, 120px) + 10rem); } }
+.com-joomcck .jcck-plain { @apply jcck:mt-0 jcck:mb-3 jcck:grid jcck:gap-1; }
+.com-joomcck .jcck-plain :is(input, textarea, select) { @apply jcck:w-full jcck:p-2; font: inherit; }
+.com-joomcck .jcck-comment-pages { @apply jcck:mt-6 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-1.5; }
+.com-joomcck .jcck-comment-limit { @apply jcck:mt-4 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-2 jcck:text-sm; }
+.com-joomcck .jcck-comment-limit select { inline-size: auto; }
+.com-joomcck .jcck-comment-limit :is(select, button) { @apply jcck:h-10 jcck:min-h-0 jcck:py-0; }
+.com-joomcck .jcck-comment-count { @apply jcck:text-sm; }
+
 /* Ratings. Another picture, size or colour is a change of the variables below in the CSS of a template. */
 .com-joomcck .jcck-rating { @apply jcck:my-3; }
 .com-joomcck .jcck-rating-result { @apply jcck:m-0 jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-2; }

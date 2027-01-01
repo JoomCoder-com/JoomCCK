@@ -46,7 +46,11 @@ final class Record
         public readonly ?string $featuredDown = null,
         /** What search engines are told about its page, '' for the same as everywhere */
         public readonly string $robots = '',
-        public readonly string $keywords = ''
+        public readonly string $keywords = '',
+        /** How many comments are published, without private ones */
+        public readonly int $comments = 0,
+        /** Nobody can write a comment any more */
+        public readonly bool $commentsClosed = false
     ) {
     }
 

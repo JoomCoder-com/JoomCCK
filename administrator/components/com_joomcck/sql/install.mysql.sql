@@ -140,6 +140,8 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   `hits` int unsigned NOT NULL DEFAULT 0,
   `rating` decimal(5,2) NOT NULL DEFAULT 0,
   `votes` int unsigned NOT NULL DEFAULT 0,
+  `comments` int unsigned NOT NULL DEFAULT 0,
+  `comments_closed` tinyint NOT NULL DEFAULT 0,
   `version` int unsigned NOT NULL DEFAULT 1,
   `metadesc` varchar(320) NOT NULL DEFAULT '',
   `params` mediumtext,
@@ -147,6 +149,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   KEY `idx_joomcck_records_list` (`app_id`, `state`, `created`),
   KEY `idx_joomcck_records_featured` (`app_id`, `state`, `featured`, `created`),
   KEY `idx_joomcck_records_rating` (`app_id`, `state`, `rating`),
+  KEY `idx_joomcck_records_comments` (`app_id`, `state`, `comments`),
   KEY `idx_joomcck_records_type` (`type_id`, `title`(50)),
   KEY `idx_joomcck_records_author` (`created_by`),
   KEY `idx_joomcck_records_featured_down` (`featured_down`),
@@ -230,6 +233,42 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_votes` (
   UNIQUE KEY `idx_joomcck_votes_once` (`record_id`, `line`, `user_id`, `address`),
   KEY `idx_joomcck_votes_person` (`user_id`, `address`, `created`),
   KEY `idx_joomcck_votes_created` (`created`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_comments` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `record_id` int unsigned NOT NULL,
+  `parent_id` int unsigned NOT NULL DEFAULT 0,
+  `root_id` int unsigned NOT NULL DEFAULT 0,
+  `state` tinyint NOT NULL DEFAULT 1,
+  `access` int unsigned NOT NULL DEFAULT 1,
+  `private` tinyint NOT NULL DEFAULT 0,
+  `user_id` int unsigned NOT NULL DEFAULT 0,
+  `name` varchar(100) NOT NULL DEFAULT '',
+  `email` varchar(255) NOT NULL DEFAULT '',
+  `address` char(64) CHARACTER SET ascii NOT NULL DEFAULT '',
+  `language` char(7) NOT NULL DEFAULT '*',
+  `text` mediumtext,
+  `likes` int unsigned NOT NULL DEFAULT 0,
+  `dislikes` int unsigned NOT NULL DEFAULT 0,
+  `created` datetime NOT NULL,
+  `modified` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_joomcck_comments_record` (`record_id`, `root_id`, `created`),
+  KEY `idx_joomcck_comments_thread` (`root_id`),
+  KEY `idx_joomcck_comments_parent` (`parent_id`),
+  KEY `idx_joomcck_comments_state` (`state`, `created`),
+  KEY `idx_joomcck_comments_person` (`user_id`, `address`, `created`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__joomcck_comment_votes` (
+  `comment_id` int unsigned NOT NULL,
+  `user_id` int unsigned NOT NULL DEFAULT 0,
+  `address` char(64) CHARACTER SET ascii NOT NULL DEFAULT '',
+  `value` tinyint NOT NULL,
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`comment_id`, `user_id`, `address`),
+  KEY `idx_joomcck_comment_votes_person` (`user_id`, `address`, `created`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `#__joomcck_tags` (

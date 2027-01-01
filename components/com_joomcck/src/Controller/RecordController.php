@@ -22,10 +22,8 @@ use JoomCoder\Component\Joomcck\Site\Model\FormModel;
 use JoomCoder\Component\Joomcck\Site\Model\RecordModel;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Router\Route;
-use Joomla\CMS\Session\Session;
 use Joomla\CMS\Uri\Uri;
 
 \defined('_JEXEC') or die;
@@ -60,7 +58,6 @@ class RecordController extends BaseController
         $isNew  = $record === null || $id !== $record->id;
         $text   = $isNew && $record !== null ? 'COM_JOOMCCK_COPIED' : 'COM_JOOMCCK_SAVED';
 
-        // Joomla shows the messages on the next page.
         $this->app->enqueueMessage($own ?: Text::_($isSeen ? $text : 'COM_JOOMCCK_SAVED_REVIEW'));
 
         if ($own !== '' && !$isSeen) {
@@ -68,7 +65,7 @@ class RecordController extends BaseController
         }
 
         $component->afterSaving()->mail($form, $app, $stored, $isNew, $user, $link);
-        $this->app->getSession()->set('application.queue', $this->app->getMessageQueue());
+        $this->keepMessages();
         $this->answer(200, ['data' => ['id' => $id, 'url' => ($this->go($then, $app, $type, $stored) ?: $this->next($form, $app, $type, $isNew)) ?: ($saved ? RouteHelper::record($saved, $app) : RouteHelper::records($app))]]);
     }
 
@@ -177,10 +174,7 @@ class RecordController extends BaseController
      */
     private function take(callable $work): array
     {
-        if (!$this->checkToken('post', false)) {
-            // Often only the session is over: with the new token the form tries once more.
-            $this->answer(403, ['errors' => ['' => [Text::_('JINVALID_TOKEN_NOTICE')]], 'token' => Session::getFormToken()]);
-        }
+        $this->demandToken();
 
         return $this->attempt(function () use ($work): array {
             /** @var FormModel $model */
@@ -197,21 +191,6 @@ class RecordController extends BaseController
                 $this->answer(422, ['errors' => $error->errors] + (isset($error->errors['version']) ? ['version' => (string) $record?->version] : []));
             }
         });
-    }
-
-    /** Does some work for a script on the page, and tells it what went wrong. */
-    private function attempt(callable $work): mixed
-    {
-        try {
-            return $work();
-        } catch (AccessDenied) {
-            $this->answer(403, ['errors' => ['' => [Text::_($this->app->getIdentity()->guest ? 'COM_JOOMCCK_ERROR_SESSION' : 'JERROR_ALERTNOAUTHOR')]]]);
-        } catch (\LengthException) {
-            $this->answer(413, ['errors' => ['' => [Text::_('COM_JOOMCCK_FORM_FAILED')]]]);
-        } catch (\Throwable $error) {
-            Log::add('A form of a record: ' . $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine(), Log::ERROR, 'com_joomcck');
-            $this->answer($error->getCode() === 404 ? 404 : 500, ['errors' => ['' => [Text::_($error->getCode() === 404 ? 'COM_JOOMCCK_ERROR_NOT_FOUND' : 'COM_JOOMCCK_ERROR_SERVER')]]]);
-        }
     }
 
     /** Where a button leads, or '' when it does not say, or when this person can't go there. */

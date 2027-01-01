@@ -25,5 +25,9 @@ enum Ability: string
     case DeleteRecord    = 'record.delete';
     case TagRecord       = 'record.tag';
     case RateRecord      = 'record.rate';
+    case ReadComments    = 'comment.read';
+    case WriteComment    = 'comment.write';
+    case ModerateComment = 'comment.moderate';
+    case CloseComments   = 'comment.close';
     case Moderate        = 'app.moderate';
 }

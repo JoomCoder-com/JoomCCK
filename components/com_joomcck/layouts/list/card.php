@@ -32,4 +32,5 @@ $cover = (int) $ui->styleSetting('cover', 1) === 1 ? $ui->coverField($record) : 
     <?php echo $ui->render('record.categories', ['record' => $record, 'place' => 'list']); ?>
     <?php echo $ui->render('record.fields', ['record' => $record, 'place' => 'list', 'without' => $cover]); ?>
     <?php echo $ui->render('record.tags', ['record' => $record, 'place' => 'list']); ?>
+    <?php echo $ui->render('comments.count', ['record' => $record]); ?>
 </article>

@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Filter;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentRules;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
@@ -79,6 +80,12 @@ final class Filters
         return (int) $type?->params->get('rating_access', 0) !== 0;
     }
 
+    /** Does a content type have comments of JoomCCK? */
+    public function isCommented(?TypeDefinition $type): bool
+    {
+        return CommentRules::of($type)->areOn();
+    }
+
     /** @param FieldDefinition[] $fields */
     private function list(AppDefinition $app, User $user, array $fields, ?Category $within = null): FilterList
     {
@@ -87,6 +94,7 @@ final class Filters
         $tree    = $within === null ? $tree : $tree->only(static fn (Category $category) => \in_array($category->id, $below, true));
         $types   = array_filter(array_map($this->structure->type(...), $app->typeIds));
         $isRated = $app->params->get('show_rating', 'both') !== 'none' && array_filter($types, $this->isRated(...)) !== [];
+        $isCommented = $app->params->get('show_comments', 'both') !== 'none' && array_filter($types, $this->isCommented(...)) !== [];
         $fields  = array_values(array_filter($fields, fn (FieldDefinition $field) => $this->registry->get($field->fieldType) !== null));
         $byName  = [];
 
@@ -117,7 +125,7 @@ final class Filters
             ));
         }
 
-        $filters['sort'] = new Filter('sort', Filter::CHOICE, Text::_('COM_JOOMCCK_SORT'), 'arrow-down-wide-short', isSingle: true, find: static fn () => self::sorts($fields, $isRated));
+        $filters['sort'] = new Filter('sort', Filter::CHOICE, Text::_('COM_JOOMCCK_SORT'), 'arrow-down-wide-short', isSingle: true, find: static fn () => self::sorts($fields, [...($isRated ? ['rating'] : []), ...($isCommented ? ['comments'] : [])]));
 
         return new FilterList($filters, fn (string $path, array $names) => $this->combine($path, $names, $byName));
     }
@@ -188,12 +196,15 @@ final class Filters
         return array_map(static fn (Tag $tag) => ['value' => (string) $tag->id, 'text' => $tag->title, 'word' => $tag->slug()], $tags);
     }
 
-    /** @param FieldDefinition[] $fields */
-    private static function sorts(array $fields, bool $isRated): array
+    /**
+     * @param FieldDefinition[] $fields
+     * @param string[]          $more   What not every list can be sorted by
+     */
+    private static function sorts(array $fields, array $more): array
     {
         $sorts = [];
 
-        foreach (['newest', 'oldest', 'title', ...($isRated ? ['rating'] : [])] as $name) {
+        foreach (['newest', 'oldest', 'title', ...$more] as $name) {
             $sorts[$name] = Text::_('COM_JOOMCCK_SORT_' . strtoupper($name));
         }
 

@@ -69,7 +69,7 @@ final class Choices
     {
         $sorts = [];
 
-        foreach (['newest', 'oldest', 'title', 'rating'] as $name) {
+        foreach (['newest', 'oldest', 'title', 'rating', 'comments'] as $name) {
             $sorts[$name] = Text::_('COM_JOOMCCK_SORT_' . strtoupper($name));
         }
 

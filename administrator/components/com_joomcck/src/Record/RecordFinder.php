@@ -483,6 +483,10 @@ final class RecordFinder
             $query->order($db->quoteName('r.rating') . ' DESC, ' . $db->quoteName('r.votes') . ' DESC');
         }
 
+        if ($sort === 'comments') {
+            $query->order($db->quoteName('r.comments') . ' DESC');
+        }
+
         $query->order(match ($sort) {
             'oldest' => $db->quoteName('r.created') . ' ASC',
             'title'  => $db->quoteName('r.title') . ' ASC',
@@ -531,7 +535,9 @@ final class RecordFinder
             (string) $row->language,
             $row->featured_down,
             (string) ($params[(int) $row->id]['robots'] ?? ''),
-            (string) ($params[(int) $row->id]['keywords'] ?? '')
+            (string) ($params[(int) $row->id]['keywords'] ?? ''),
+            (int) $row->comments,
+            (bool) $row->comments_closed
         ), $rows);
     }
 

@@ -26,6 +26,9 @@ use JoomCoder\Component\Joomcck\Administrator\Migration\Migrator;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentFinder;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentFormBuilder;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentSaver;
 use JoomCoder\Component\Joomcck\Administrator\Record\Drafts;
 use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
@@ -153,6 +156,21 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function ratings(): Ratings
     {
         return $this->services->get(Ratings::class);
+    }
+
+    public function comments(): CommentFinder
+    {
+        return $this->services->get(CommentFinder::class);
+    }
+
+    public function commentSaver(): CommentSaver
+    {
+        return $this->services->get(CommentSaver::class);
+    }
+
+    public function commentForms(): CommentFormBuilder
+    {
+        return $this->services->get(CommentFormBuilder::class);
     }
 
     public function tags(): TagStore

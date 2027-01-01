@@ -60,6 +60,10 @@ final class AppSettings
                     Input::menu('show_rating')->label(Text::_('COM_JOOMCCK_SHOW_RATING'))->help(Text::_('COM_JOOMCCK_RATING_APP_DESC'))->required()->options($this->choices->places())->default('both')
                 ),
                 Block::box(
+                    Text::_('COM_JOOMCCK_COMMENTS'),
+                    Input::menu('show_comments')->label(Text::_('COM_JOOMCCK_SHOW_COMMENTS'))->help(Text::_('COM_JOOMCCK_COMMENTS_APP_DESC'))->required()->options($this->choices->places())->default('both')
+                ),
+                Block::box(
                     Text::_('COM_JOOMCCK_TAGS'),
                     Input::menu('show_tags')->label(Text::_('COM_JOOMCCK_SHOW_TAGS'))->help(Text::_('COM_JOOMCCK_TAGS_APP_DESC'))->required()->options($this->choices->places())->default('both')
                 ),

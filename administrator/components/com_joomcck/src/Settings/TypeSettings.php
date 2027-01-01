@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Condition;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentRules;
 use JoomCoder\Component\Joomcck\Administrator\Record\TitleRules;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Language\Text;
@@ -36,7 +37,7 @@ final class TypeSettings
                 Input::textarea('description', 3)->label(Text::_('JGLOBAL_DESCRIPTION'))->inLanguages(),
                 Input::menu('state')->label(Text::_('JSTATUS'))->required()->options($this->choices->states())->default(1)
             ),
-            ...Block::under('params', [$this->adding(), $this->titles(), $this->details(), $this->categories($id), $this->rating(), $this->tags()])
+            ...Block::under('params', [$this->adding(), $this->titles(), $this->details(), $this->categories($id), $this->rating(), ...$this->comments(), $this->tags()])
         );
     }
 
@@ -118,6 +119,68 @@ final class TypeSettings
             Input::number('rating_minimum')->label(Text::_('COM_JOOMCCK_RATING_MINIMUM'))->min(1)->max(1000)->default(5)->showWhen($isSmart),
             Input::number('rating_days')->label(Text::_('COM_JOOMCCK_RATING_DAYS'))->help(Text::_('COM_JOOMCCK_RATING_DAYS_DESC'))->min(1)->max(3650)->default(60)->showWhen($isSmart)
         );
+    }
+
+    /** @return Block[] */
+    private function comments(): array
+    {
+        $first     = CommentRules::DEFAULTS;
+        $isOn      = Condition::is('comments_by', 'comments');
+        $isPrivate = $isOn->and(Condition::isNot('comments_private_write_access', 0));
+        $isVoted   = $isOn->and(Condition::isNot('comments_vote_access', 0));
+
+        return [
+            Block::box(
+                Text::_('COM_JOOMCCK_COMMENTS'),
+                Input::menu('comments_by')->label(Text::_('COM_JOOMCCK_COMMENTS_BY'))->help(Text::_('COM_JOOMCCK_COMMENTS_BY_DESC'))->required()->options([
+                    'none'     => Text::_('COM_JOOMCCK_COMMENTS_BY_NONE'),
+                    'comments' => Text::_('COM_JOOMCCK_COMMENTS_BY_COMMENTS'),
+                    'outside'  => Text::_('COM_JOOMCCK_COMMENTS_BY_OUTSIDE'),
+                ])->default($first['by']),
+                Input::level('comments_access')->label(Text::_('COM_JOOMCCK_COMMENTS_ACCESS'))->default($first['access'])->showWhen($isOn),
+                Input::level('comments_write_access', 0)->label(Text::_('COM_JOOMCCK_COMMENTS_WRITE_ACCESS'))->help(Text::_('COM_JOOMCCK_COMMENTS_WRITE_ACCESS_DESC'))->default($first['write_access'])->showWhen($isOn),
+                Input::menu('comments_approve')->label(Text::_('COM_JOOMCCK_COMMENTS_APPROVE'))->help(Text::_('COM_JOOMCCK_COMMENTS_APPROVE_DESC'))->required()->options([
+                    'none'   => Text::_('COM_JOOMCCK_COMMENTS_APPROVE_NONE'),
+                    'guests' => Text::_('COM_JOOMCCK_COMMENTS_APPROVE_GUESTS'),
+                    'all'    => Text::_('COM_JOOMCCK_COMMENTS_APPROVE_ALL'),
+                ])->default($first['approve'])->showWhen($isOn),
+                Input::toggle('comments_edit_own', (bool) $first['edit_own'])->label(Text::_('COM_JOOMCCK_COMMENTS_EDIT_OWN'))->showWhen($isOn),
+                Input::toggle('comments_delete_own', (bool) $first['delete_own'])->label(Text::_('COM_JOOMCCK_COMMENTS_DELETE_OWN'))->showWhen($isOn),
+                Input::toggle('comments_author_moderates', (bool) $first['author_moderates'])->label(Text::_('COM_JOOMCCK_COMMENTS_AUTHOR_MODERATES'))->help(Text::_('COM_JOOMCCK_COMMENTS_AUTHOR_MODERATES_DESC'))->showWhen($isOn),
+                Input::toggle('comments_author_closes', (bool) $first['author_closes'])->label(Text::_('COM_JOOMCCK_COMMENTS_AUTHOR_CLOSES'))->showWhen($isOn),
+                Input::level('comments_level_access', 0)->label(Text::_('COM_JOOMCCK_COMMENTS_LEVEL_ACCESS'))->help(Text::_('COM_JOOMCCK_COMMENTS_LEVEL_ACCESS_DESC'))->default($first['level_access'])->showWhen($isOn),
+                Input::level('comments_private_write_access', 0, -1)->label(Text::_('COM_JOOMCCK_COMMENTS_PRIVATE_WRITE_ACCESS'))->help(Text::_('COM_JOOMCCK_COMMENTS_PRIVATE_WRITE_ACCESS_DESC'))->default($first['private_write_access'])->showWhen($isOn),
+                Input::level('comments_private_access', 0)->label(Text::_('COM_JOOMCCK_COMMENTS_PRIVATE_ACCESS'))->help(Text::_('COM_JOOMCCK_COMMENTS_PRIVATE_ACCESS_DESC'))->default($first['private_access'])->showWhen($isPrivate),
+                Input::toggle('comments_private_author', (bool) $first['private_author'])->label(Text::_('COM_JOOMCCK_COMMENTS_PRIVATE_AUTHOR'))->showWhen($isPrivate),
+                Input::level('comments_vote_access', 0)->label(Text::_('COM_JOOMCCK_COMMENTS_VOTE_ACCESS'))->help(Text::_('COM_JOOMCCK_COMMENTS_VOTE_ACCESS_DESC'))->default($first['vote_access'])->showWhen($isOn),
+                Input::level('comments_votes_access', 0)->label(Text::_('COM_JOOMCCK_COMMENTS_VOTES_ACCESS'))->default($first['votes_access'])->showWhen($isVoted),
+                Input::number('comments_unpublish_at')->label(Text::_('COM_JOOMCCK_COMMENTS_UNPUBLISH_AT'))->help(Text::_('COM_JOOMCCK_COMMENTS_UNPUBLISH_AT_DESC'))->min(0)->max(1000)->default($first['unpublish_at'])->showWhen($isVoted)
+            ),
+            Block::box(
+                Text::_('COM_JOOMCCK_COMMENTS_LOOK'),
+                Input::choice('comments_show')->multiple()->label(Text::_('COM_JOOMCCK_COMMENTS_SHOW'))->options([
+                    'title'  => Text::_('COM_JOOMCCK_COMMENTS_SHOW_TITLE'),
+                    'name'   => Text::_('COM_JOOMCCK_COMMENTS_SHOW_NAME'),
+                    'date'   => Text::_('COM_JOOMCCK_COMMENTS_SHOW_DATE'),
+                    'avatar' => Text::_('COM_JOOMCCK_COMMENTS_SHOW_AVATAR'),
+                ])->default($first['show']),
+                Input::text('comments_title')->label(Text::_('COM_JOOMCCK_COMMENTS_TITLE'))->placeholder(Text::_('COM_JOOMCCK_COMMENTS'))->max(100)->inLanguages(),
+                Input::menu('comments_sort')->label(Text::_('COM_JOOMCCK_COMMENTS_SORT'))->required()->options([
+                    'oldest' => Text::_('COM_JOOMCCK_COMMENTS_SORT_OLDEST'),
+                    'newest' => Text::_('COM_JOOMCCK_COMMENTS_SORT_NEWEST'),
+                ])->default($first['sort']),
+                Input::number('comments_limit')->label(Text::_('COM_JOOMCCK_COMMENTS_LIMIT'))->help(Text::_('COM_JOOMCCK_COMMENTS_LIMIT_DESC'))->min(1)->max(100)->default($first['limit']),
+                Input::toggle('comments_limit_choice', (bool) $first['limit_choice'])->label(Text::_('COM_JOOMCCK_COMMENTS_LIMIT_CHOICE')),
+                Input::number('comments_depth')->label(Text::_('COM_JOOMCCK_COMMENTS_DEPTH'))->help(Text::_('COM_JOOMCCK_COMMENTS_DEPTH_DESC'))->min(0)->max(20)->default($first['depth']),
+                Input::toggle('comments_fold', (bool) $first['fold'])->label(Text::_('COM_JOOMCCK_COMMENTS_FOLD'))->showWhen(Condition::isNot('comments_depth', 0)),
+                Input::toggle('comments_editor', (bool) $first['editor'])->label(Text::_('COM_JOOMCCK_COMMENTS_EDITOR'))->help(Text::_('COM_JOOMCCK_COMMENTS_EDITOR_DESC')),
+                Input::number('comments_height')->label(Text::_('COM_JOOMCCK_COMMENTS_HEIGHT'))->min(60)->max(1000)->default($first['height']),
+                Input::menu('comments_language')->label(Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE'))->help(Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE_DESC'))->required()->options([
+                    'all'     => Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE_ALL'),
+                    'current' => Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE_CURRENT'),
+                ])->default($first['language'])
+            )->showWhen($isOn),
+        ];
     }
 
     private function tags(): Block

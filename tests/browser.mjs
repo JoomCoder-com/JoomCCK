@@ -2168,6 +2168,196 @@ async function groups() {
   }
 }
 
+/** Comments with the script of the page: nothing loads the page again, and nothing that is typed gets lost. */
+async function comments() {
+  const w = await world(site, results, 'co');
+  const ids = await w.homes('Chat');
+  const [author, member, moderator] = await Promise.all(['author1', 'member1', 'admin'].map((name) => w.person(name)));
+  const settings = (more = {}) => w.call('types.save', { id: ids.typeId, values: { params: {
+    submit_access: '2', autopublish: '1', review_edits: '0', default_access: '1', comments_by: 'comments', comments_access: '1', comments_write_access: '1', comments_approve: 'guests', comments_edit_own: '1', comments_delete_own: '1',
+    comments_author_moderates: '0', comments_author_closes: '1', comments_level_access: '0', comments_private_write_access: '2', comments_private_access: '0', comments_private_author: '1', comments_vote_access: '2', comments_votes_access: '1',
+    comments_unpublish_at: '0', comments_show: ['title', 'name', 'date', 'avatar'], comments_sort: 'oldest', comments_limit: '20', comments_limit_choice: '0', comments_depth: '5', comments_fold: '0', comments_editor: '0', ...more } } });
+  await settings();
+  await sql(site, 'update jc7_joomcck_comments set created=created - interval 1 hour');
+  const made = async (title) => (await w.submit(ids, author, w.home(title))).url;
+  const [home, flat] = [await made('House by the sea'), await made('Flat in town')];
+  // Nobody votes for what they wrote, so these are of somebody else.
+  for (const [url, text] of [[home, 'Ask me anything'], [flat, 'Ask me too']]) {
+    const { form, send } = w.formIn(await author.go(url));
+    await author.go(new URL(send.url, base).href, { method: 'POST', headers: { 'X-CSRF-Token': send.token }, body: new URLSearchParams({ ...send.with, data: JSON.stringify({ ...form.values, text }) }) });
+  }
+
+  const size = { width: 1200, height: 900 };
+  /** A page of somebody who is logged in already. */
+  const as = async (who, viewport = size, colorScheme = 'light') => {
+    const page = await open(viewport, colorScheme);
+    if (who) await page.context().addCookies([...who.jar].map(([name, value]) => ({ name, value, url: base })));
+    return page;
+  };
+  /** What is done with the comments of one page. */
+  const on = (page) => {
+    const all = page.locator('[data-jcck-comments]');
+    const main = all.locator('[data-jcck-part=form]');
+    const status = page.locator('.jcck-changed');
+    const comment = (text) => all.locator('.jcck-comment').filter({ has: page.locator(':scope > .jcck-comment-body > .jcck-comment-text', { hasText: text }) });
+    const body = (text) => comment(text).locator(':scope > .jcck-comment-body');
+    const inside = (text) => comment(text).locator(':scope > [data-jcck-at] form');
+    return {
+      all, main, comment, body, inside, status,
+      go: async (url) => { await page.goto(url); await page.evaluate(() => { window.isSamePage = true; }); await all.waitFor(); },
+      write: async (form, text) => { await form.locator('textarea').fill(text); await form.getByRole('button', { name: /Send the comment|Save/ }).click(); },
+      tool: (text, name) => body(text).locator('.jcck-comment-tool').filter({ hasText: new RegExp(`^\\s*${name}`) }),
+      like: (text) => body(text).locator('.jcck-comment-like'),
+      says: (words) => status.filter({ hasText: words }).waitFor(),
+      isSame: () => page.evaluate(() => window.isSamePage === true),
+      focused: () => page.evaluate(() => { const at = document.activeElement; return at?.dataset.jcckKey?.split('-')[0] ?? (at?.matches('.jcck-comment') ? at.querySelector('.jcck-comment-text')?.textContent.trim() : at?.firstChild?.textContent.trim() || at?.tagName); }),
+    };
+  };
+
+  // ---- Somebody who is logged in
+  const page = await as(member);
+  const at = on(page);
+  await at.go(home);
+  await at.main.locator('textarea').waitFor();
+  await at.main.getByRole('button', { name: 'Send the comment' }).click();
+  await at.main.locator('.jcck-error').first().waitFor();
+  check('an empty comment is refused at the question', await at.main.locator('textarea').evaluate((box) => box === document.activeElement && box.getAttribute('aria-invalid') === 'true'));
+  await at.write(at.main, 'Is the garden shared?');
+  await at.comment('Is the garden shared?').waitFor();
+  await at.says('Thank you');
+  check('a comment appears without loading the page, and people are at it', await at.isSame() && await at.focused() === 'Is the garden shared?' && page.url().includes('#comment-'), `${await at.focused()} ${page.url()}`);
+  check('the form is empty for the next one', await settles(async () => await at.main.locator('textarea').inputValue() === '') && await at.main.locator('.jcck-error').count() === 0);
+  await at.write(at.main, 'And where do we park?');
+  await at.comment('And where do we park?').waitFor();
+
+  await at.main.locator('textarea').fill('Half a thought');
+  await at.like('Ask me anything').click();
+  await at.body('Ask me anything').locator('.jcck-comment-like[aria-pressed=true]').waitFor();
+  const voted = [await at.like('Ask me anything').innerText(), await at.focused(), await at.main.locator('textarea').inputValue()];
+  check('a vote counts at once; people stay at the button, and what they typed stays', /^\D*1$/.test(voted[0].trim()) && voted[1] === 'vote' && voted[2] === 'Half a thought' && await at.isSame(), voted.join(' | '));
+
+  await at.tool('Is the garden shared?', 'Answer').click();
+  await at.inside('Is the garden shared?').locator('textarea').waitFor();
+  check('the form to answer opens at the comment, ready to type', await at.focused() === 'TEXTAREA' && await at.inside('Is the garden shared?').locator('textarea:focus').count() === 1 && await at.isSame());
+  const twice = await page.evaluate(() => { const ids = [...document.querySelectorAll('[data-jcck-comments] [id]')].map((one) => one.id); return ids.filter((id, index) => ids.indexOf(id) !== index).join(); });
+  check('no id is on the page twice', twice === '', twice);
+  await look(page, 'comments-answer', '[data-jcck-comments]');
+  await page.keyboard.type('We have a dog');
+  await at.tool('And where do we park?', 'Edit').click();
+  const edit = at.inside('And where do we park?');
+  await edit.locator('textarea').waitFor();
+  check('a comment that is changed shows its text in the form only', await edit.locator('textarea').inputValue() === 'And where do we park?' && !await at.body('And where do we park?').locator('.jcck-comment-text').isVisible());
+  await at.write(edit, 'And where do we park the car?');
+  await at.comment('And where do we park the car?').waitFor();
+  const open2 = at.inside('Is the garden shared?').locator('textarea');
+  check('saving one form keeps what is typed in the other ones', await open2.inputValue() === 'We have a dog' && await at.main.locator('textarea').inputValue() === 'Half a thought' && await at.isSame(), `${await open2.inputValue()} | ${await at.main.locator('textarea').inputValue()}`);
+  await at.write(at.inside('Is the garden shared?'), 'We have a dog and a cat');
+  await at.comment('Is the garden shared?').locator('.jcck-comment', { hasText: 'We have a dog and a cat' }).waitFor();
+  check('an answer stands below what it answers, and its form is gone', await at.inside('Is the garden shared?').count() === 0 && await at.focused() === 'We have a dog and a cat', await at.focused());
+  await at.tool('We have a dog and a cat', 'Edit').click();
+  await at.inside('We have a dog and a cat').getByRole('link', { name: 'Cancel' }).click();
+  check('Cancel closes the form and goes back to the link', await at.inside('We have a dog and a cat').count() === 0 && await at.focused() === 'Edit' && await at.body('We have a dog and a cat').locator('.jcck-comment-text').isVisible() && await at.isSame(), await at.focused());
+
+  await at.tool('And where do we park the car?', 'Delete').click();
+  const ask = at.body('And where do we park the car?').locator('.jcck-ask form');
+  const { x, width } = await ask.boundingBox();
+  check('deleting asks first, inside the page', await ask.isVisible() && x >= 0 && x + width <= size.width);
+  await ask.getByRole('button').click();
+  await at.comment('And where do we park the car?').waitFor({ state: 'detached' });
+  check('a deleted comment is gone at once, and the number is right', /\b3 comments/.test(await at.all.locator('.jcck-comments-title').innerText()) && await at.isSame(), await at.all.locator('.jcck-comments-title').innerText());
+  await look(page, 'comments-page', '[data-jcck-comments]');
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), at.tool('Is the garden shared?', 'Answer').click({ modifiers: ['ControlOrMeta'] })]);
+  await tab.locator('[data-jcck-at]:not([data-jcck-at="0"]) textarea').waitFor();
+  check('the link to answer works in a new tab too', new URL(tab.url()).searchParams.get('answer') > 0 && await at.inside('Is the garden shared?').count() === 0, tab.url());
+  await tab.close();
+
+  // ---- A guest, whose comment waits
+  const visitor = await as(null);
+  const out = on(visitor);
+  await out.go(home);
+  await out.main.getByRole('textbox', { name: 'Name' }).fill('Zoe');
+  await out.main.getByRole('textbox', { name: 'Email' }).fill('zoe@example.com');
+  await out.write(out.main, 'Lovely photos');
+  await out.says(/check|approve|publish/i);
+  check('a guest reads that the comment waits, and sees no tools', await out.comment('Lovely photos').count() === 0 && await out.all.locator('.jcck-comment-tool').count() === await out.all.locator('a[data-jcck-open]').count() && await out.isSame(), await out.status.innerText());
+
+  // ---- Somebody who looks after the page, with the answers folded
+  await settings({ comments_fold: '1' });
+  const desk = await as(moderator);
+  const mod = on(desk);
+  await mod.go(home);
+  await mod.tool('Lovely photos', 'Publish').click();
+  await mod.tool('Lovely photos', 'Unpublish').waitFor();
+  check('a waiting comment is published at once', await mod.isSame() && await mod.comment('Lovely photos').locator('.jcck-badge-warning').count() === 0);
+  const fold = mod.comment('Is the garden shared?').locator('details.jcck-comment-fold');
+  check('answers can start folded', !await mod.comment('We have a dog and a cat').isVisible() && /1 answer/.test(await fold.locator('summary').first().innerText()), await fold.locator('summary').first().innerText());
+  await fold.locator('summary').first().click();
+  await mod.like('We have a dog and a cat').click();
+  await mod.body('We have a dog and a cat').locator('.jcck-comment-like[aria-pressed=true]').waitFor();
+  check('what was unfolded stays open', await mod.comment('We have a dog and a cat').isVisible());
+  await mod.all.getByRole('button', { name: 'Close the comments' }).click();
+  await mod.main.locator('form').waitFor({ state: 'detached' });
+  check('closing takes the form away at once', await mod.all.locator('.jcck-comments-note').isVisible() && await mod.isSame());
+  await mod.all.getByRole('button', { name: 'Open the comments' }).click();
+  await mod.main.locator('textarea').waitFor();
+  check('opening brings it back, and it works', await mod.isSame());
+  await mod.write(mod.main, 'Open again');
+  await mod.comment('Open again').waitFor();
+
+  // ---- A page that is not the one people write on
+  await settings({ comments_limit: '2', comments_limit_choice: '1' });
+  await at.go(home);
+  await at.write(at.main, 'On the last page');
+  await at.comment('On the last page').waitFor();
+  check('a new comment on another page of the comments is shown with that page', await at.all.locator('[aria-current=page]').innerText() === '3' && await at.isSame(), await at.all.locator('.jcck-comment-pages').innerText());
+  await look(page, 'comments-pages', '[data-jcck-comments]');
+
+  // ---- With an editor the page loads again: only then the scripts of the editor are there
+  await settings({ comments_editor: '1' });
+  await at.go(flat);
+  const editor = at.main.locator('iframe').contentFrame().locator('body#tinymce');
+  await editor.click();
+  await editor.fill('Written in the editor');
+  await at.main.getByRole('button', { name: 'Send the comment' }).click();
+  await at.comment('Written in the editor').waitFor();
+  check('a comment from the editor is sent and shown', await at.comment('Written in the editor').locator('.jcck-comment-text p').count() === 1);
+  await at.tool('Written in the editor', 'Edit').click();
+  await page.locator('[data-jcck-edits] iframe').waitFor();
+  check('changing it opens the editor with the text', await settles(async () => (await page.locator('[data-jcck-edits] iframe').contentFrame().locator('body#tinymce').innerText().catch(() => '')).includes('Written in the editor')));
+  await settings();
+
+  // ---- Without a script
+  const context = await browser.newContext({ viewport: size, javaScriptEnabled: false });
+  await context.addCookies([...member.jar].map(([name, value]) => ({ name, value, url: base })));
+  const plain = await context.newPage();
+  plain.setDefaultTimeout(9000);
+  listen(plain);
+  // Keys: without scripts the browser can't tell the test whether a button stands still.
+  const bare = on(plain);
+  await plain.goto(flat);
+  await bare.main.locator('textarea').fill('Without any script');
+  await bare.main.getByRole('button', { name: 'Send the comment' }).press('Enter');
+  await bare.comment('Without any script').waitFor();
+  await bare.tool('Without any script', 'Answer').press('Enter');
+  await bare.inside('Without any script').locator('textarea').fill('The answer too');
+  await bare.inside('Without any script').getByRole('button', { name: 'Send the comment' }).press('Enter');
+  await bare.comment('The answer too').waitFor();
+  await bare.like('Ask me too').press('Enter');
+  await bare.body('Ask me too').locator('.jcck-comment-like[aria-pressed=true]').waitFor();
+  await plain.waitForTimeout(500);
+  if (pictures) await plain.screenshot({ path: `${pictures}/comments-plain.png`, fullPage: true });
+  check('writing, answering and voting work without a script', /^\D*1$/.test((await bare.like('Ask me too').innerText()).trim()));
+  await context.close();
+
+  // ---- A phone, and the dark look
+  await sql(site, `UPDATE jc7_joomcck_apps SET params = JSON_SET(params, '$.color_mode', 'dark') WHERE id = ${ids.appId}`);
+  const phone = await as(author, { width: 360, height: 740 }, 'dark');
+  await phone.goto(home);
+  await on(phone).main.locator('textarea').waitFor();
+  await on(phone).all.evaluate((all) => all.scrollIntoView());
+  await look(phone, 'comments-phone-dark', '[data-jcck-comments]');
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -2193,7 +2383,7 @@ async function inTurn(jobs) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, groups, examples, builder, answers, editor, drafts, preview, frame, change, filters, themes, upgrade };
+  const parts = { categories, media, tags, forms, groups, examples, builder, answers, editor, drafts, preview, frame, change, comments, filters, themes, upgrade };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   // Most websites have one language, so everything is looked at like that. The other tests have both all the time.

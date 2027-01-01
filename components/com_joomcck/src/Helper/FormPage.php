@@ -51,6 +51,9 @@ final class FormPage
     /** The own buttons of the form, and where they are; null for Save and Cancel */
     private ?FormFrame $frame = null;
 
+    /** @var array<int, array{is: string, text: string}> The buttons of a form nobody can arrange */
+    private array $fixed = [];
+
     /** @var array<string, bool> Buttons this person can't use here are false */
     private array $works = [];
 
@@ -64,7 +67,7 @@ final class FormPage
         public readonly ?AppDefinition $app,
         public readonly Form $form,
         private readonly string $task,
-        private readonly array $send,
+        public readonly array $send,
         private readonly string $cancel
     ) {
         foreach ($form->inputs as $path => $input) {
@@ -121,9 +124,21 @@ final class FormPage
         return $this;
     }
 
+    /** With one button that says what it does, and a way out when there is one. */
+    public function withButton(string $text, bool $canCancel): self
+    {
+        $this->fixed = [['is' => 'save', 'text' => $text], ...($canCancel ? [['is' => 'cancel', 'text' => '']] : [])];
+
+        return $this;
+    }
+
     /** @return array<int, array{is: string, text: string}> Those that can do something here */
     private function buttons(): array
     {
+        if ($this->fixed !== []) {
+            return $this->fixed;
+        }
+
         $works = $this->works + ['preview' => $this->preview !== ''];
         $shown = array_values(array_filter($this->frame?->buttons() ?? FormFrame::usual(), static fn (array $button) => $works[$button['is']] ?? true));
 
@@ -141,7 +156,7 @@ final class FormPage
     /** What is filled in is kept until it is saved. @param bool $isOpen Is the draft in the form already? */
     public function keepDraft(?Draft $draft, bool $isOpen, ?Record $record): self
     {
-        $this->draft = ['url' => $this->url('record.draft')];
+        $this->draft = ['url' => RouteHelper::task('record.draft')];
 
         if ($draft !== null) {
             $here = clone Uri::getInstance();
@@ -172,7 +187,7 @@ final class FormPage
 
         return [
             'form'    => $this->form,
-            'send'    => ['url' => $this->url($this->task), 'token' => Session::getFormToken(), 'with' => $this->send],
+            'send'    => ['url' => RouteHelper::task($this->task), 'token' => Session::getFormToken(), 'with' => $this->send],
             'cancel'  => $this->cancel,
             'buttons' => $this->buttons(),
             'place'   => $this->frame?->place() ?? FormFrame::PLACES[0],
@@ -227,7 +242,7 @@ final class FormPage
         $input->with('files', (object) $files)
             ->with('canSend', $this->component->policy()->inLevel($this->user, $type->accessTo('file', $field)))
             ->with('canLink', $type->takesLinks($field) && $this->component->policy()->inLevel($this->user, $type->accessTo('link', $field)))
-            ->with('url', $this->url('file.upload'))
+            ->with('url', RouteHelper::task('file.upload'))
             ->with('send', $this->send + ['field_id' => $field->id])
             ->with('part', Uploader::partSize());
     }
@@ -248,10 +263,5 @@ final class FormPage
             'com_joomcck',
             (int) $this->user->id
         );
-    }
-
-    private function url(string $task): string
-    {
-        return Route::_('index.php?option=com_joomcck&task=' . $task . '&format=json', false);
     }
 }
