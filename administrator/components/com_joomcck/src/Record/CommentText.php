@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\Language\Text;
+use Joomla\Database\DatabaseInterface;
 
 \defined('_JEXEC') or die;
 
@@ -45,6 +46,19 @@ final class CommentText
         $text = preg_replace(['#\s*<br\s*/?>\s*#i', '#</(p|div|blockquote|pre|ul|ol|h[1-6])>\s*#i', '#</li>\s*#i'], ["\n", "\n\n", "\n"], $html);
 
         return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /** The text of a stored comment as people read it, for a search: in a query, without its tags and with the signs that are written as names. */
+    public static function sqlPlain(DatabaseInterface $db, string $column): string
+    {
+        $sql = 'REGEXP_REPLACE(' . $db->quoteName($column) . ", '<[^>]*>', '')";
+
+        // "&" last, or "&amp;lt;" becomes "<".
+        foreach (['&quot;' => '"', '&#039;' => "'", '&nbsp;' => ' ', '&lt;' => '<', '&gt;' => '>', '&amp;' => '&'] as $name => $sign) {
+            $sql = 'REPLACE(' . $sql . ', ' . $db->quote($name) . ', ' . $db->quote($sign) . ')';
+        }
+
+        return $sql;
     }
 
     /** Text as it was typed: an empty line starts a new paragraph, and addresses are links. */

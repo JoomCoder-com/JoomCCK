@@ -44,6 +44,12 @@ class HtmlView extends BaseHtmlView
             Breadcrumbs::add($this->ui, $this->ui->categoriesOf($record)[0] ?? null, $record->title);
         }
 
+        if ($this->ui->commentLayout($record) === 'comments.page' && ($comments = $this->ui->comments($record))->hasFeed()) {
+            $escape = static fn (string $text) => htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+            // Joomla writes these into the page as they are.
+            $document->addHeadLink($escape($comments->feedUrl()), 'alternate', 'rel', ['type' => 'application/rss+xml', 'title' => $escape($comments->title())]);
+        }
+
         if ($record->metadesc !== '') {
             $document->setDescription($record->metadesc);
         }

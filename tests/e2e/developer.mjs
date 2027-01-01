@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { categoryApp } from '../lib/categories.mjs';
 import { isDeepStrictEqual as same } from 'node:util';
+import { talk } from '../lib/comments.mjs';
 import { folderOf, joomla, sql } from '../lib/cli.mjs';
 
 export default async function (w) {
@@ -144,6 +145,7 @@ export default async function (w) {
     check('on a site with more languages, categories of another one are not listed', added.status === 200 && english.status === 200 && before === 'true,true,true,true' && after === 'true,true,false,true', `${before} ${after} ${english.raw}`);
     check('the language of a category is saved', await sql(site, `select language from jc7_joomcck_categories where id=${cat.houses}`) === 'en-GB');
     await tongues(w);
+    await remarks(w);
   } finally {
     await sql(site, "update jc7_extensions set enabled=0 where element='languagefilter' and folder='system'");
   }
@@ -179,4 +181,22 @@ async function tongues({ site, check, call, submit, guest, formIn, stamp, person
   check('the numbers fit to the list', await seen('en') === 'House,Any' && await seen('de') === 'Haus,Any,Later');
   const id = await sql(site, `select id from jc7_joomcck_records where title='Haus ${stamp}'`);
   check('a link to a record works in every language', (await guest.go(`index.php?option=com_joomcck&view=record&id=${id}&lang=en`)).status === 200);
+}
+
+/** The language of a comment: of the page it was written on. */
+async function remarks(w) {
+  const { check, guest, call, stamp, person } = w;
+  const { ids, settings, add, page, write, texts, link } = await talk(w, `Tongues of talk ${stamp}`);
+  const admin = await person('admin');
+  await settings({ comments_language: 'current' });
+  await call('apps.save', { id: ids.appId, values: { params: { search_comments: '1' } } });
+  const id = await add(admin, 'House');
+  await write(admin, id, 'Good morning', { query: '&lang=en' });
+  await write(admin, id, 'Guten Morgen', { query: '&lang=de' });
+  const seen = async (lang) => texts(await page(guest, id, `&lang=${lang}`));
+  const found = async (words, lang) => (await guest.go(link(`view=records&app_id=${ids.appId}&lang=${lang}&q=${words}`))).text.includes('>House<');
+  check('comments in the language of the page', await seen('en') === 'Good morning' && await seen('de') === 'Guten Morgen', `${await seen('en')} / ${await seen('de')}`);
+  check('found there only', await found('morning', 'en') && !await found('morning', 'de') && await found('Morgen', 'de') && !await found('Morgen', 'en'));
+  await settings({ comments_language: 'all' });
+  check('or all of them', await seen('en') === 'Good morning|Guten Morgen' && await seen('de') === 'Good morning|Guten Morgen' && await found('Morgen', 'en'), await seen('de'));
 }

@@ -180,7 +180,8 @@ final class TypeSettings
                 Input::menu('comments_language')->label(Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE'))->help(Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE_DESC'))->required()->options([
                     'all'     => Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE_ALL'),
                     'current' => Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE_CURRENT'),
-                ])->default($first['language'])
+                ])->default($first['language']),
+                Input::toggle('comments_feed', (bool) $first['feed'])->label(Text::_('COM_JOOMCCK_COMMENTS_FEED'))->help(Text::_('COM_JOOMCCK_COMMENTS_FEED_DESC'))
             )->showWhen($isOn),
             Block::box(
                 Text::_('COM_JOOMCCK_COMMENTS_FILES'),

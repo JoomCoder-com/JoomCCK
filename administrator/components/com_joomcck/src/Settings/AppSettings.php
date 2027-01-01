@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
+use JoomCoder\Component\Joomcck\Administrator\Form\Condition;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
@@ -61,7 +62,8 @@ final class AppSettings
                 ),
                 Block::box(
                     Text::_('COM_JOOMCCK_COMMENTS'),
-                    Input::menu('show_comments')->label(Text::_('COM_JOOMCCK_SHOW_COMMENTS'))->help(Text::_('COM_JOOMCCK_COMMENTS_APP_DESC'))->required()->options($this->choices->places())->default('both')
+                    Input::menu('show_comments')->label(Text::_('COM_JOOMCCK_SHOW_COMMENTS'))->help(Text::_('COM_JOOMCCK_COMMENTS_APP_DESC'))->required()->options($this->choices->places())->default('both'),
+                    Input::toggle('search_comments')->label(Text::_('COM_JOOMCCK_SEARCH_COMMENTS'))->help(Text::_('COM_JOOMCCK_SEARCH_COMMENTS_DESC'))->showWhen(Condition::is('show_comments', 'both', 'record'))
                 ),
                 Block::box(
                     Text::_('COM_JOOMCCK_TAGS'),

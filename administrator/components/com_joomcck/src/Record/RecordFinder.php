@@ -37,7 +37,8 @@ final class RecordFinder
         private readonly DatabaseInterface $db,
         private readonly StructureRepository $structure,
         private readonly FieldRegistry $registry,
-        private readonly Policy $policy
+        private readonly Policy $policy,
+        private readonly CommentFinder $comments
     ) {
     }
 
@@ -88,7 +89,7 @@ final class RecordFinder
             $query->where($this->db->quoteName('r.rating') . ' >= ' . 20 * min(5, $criteria->stars));
         }
 
-        $this->applySearch($query, $criteria->search, $fields, $holder, $this->taggedTypes($app, $user));
+        $this->applySearch($query, $criteria->search, $fields, $holder, $this->taggedTypes($app, $user), $this->comments->searchable($app, $user, $this->db->quoteName('r.id'), $this->db->quoteName('r.type_id')));
 
         foreach (\array_slice($criteria->filters, 0, 30, true) as $names => $value) {
             $this->applyFilter($query, $value, \in_array((string) $names, $criteria->matchAll, true), $holder, array_filter(
@@ -412,8 +413,11 @@ final class RecordFinder
         }
     }
 
-    /** @param FieldDefinition[] $fields */
-    private function applySearch(QueryInterface $query, string $search, array $fields, array &$holder, string $taggedTypes): void
+    /**
+     * @param FieldDefinition[] $fields
+     * @param string            $comments Which comments are looked into, or ''
+     */
+    private function applySearch(QueryInterface $query, string $search, array $fields, array &$holder, string $taggedTypes, string $comments): void
     {
         $search = trim($search);
 
@@ -447,6 +451,12 @@ final class RecordFinder
                 . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_tags', 't') . ' ON ' . $this->db->quoteName('t.id') . ' = ' . $this->db->quoteName('l.tag_id')
                 . ' WHERE ' . $this->db->quoteName('t.title') . ' LIKE :jccksearch4))';
             $query->bind(':jccksearch4', $holder['search'], ParameterType::STRING);
+        }
+
+        if ($comments !== '') {
+            $conditions[] = 'EXISTS (SELECT 1 FROM ' . $this->db->quoteName('#__joomcck_comments', 'c')
+                . ' WHERE ' . $comments . ' AND ' . CommentText::sqlPlain($this->db, 'c.text') . ' LIKE :jccksearch5)';
+            $query->bind(':jccksearch5', $holder['search'], ParameterType::STRING);
         }
 
         $query->where('(' . implode(' OR ', $conditions) . ')');

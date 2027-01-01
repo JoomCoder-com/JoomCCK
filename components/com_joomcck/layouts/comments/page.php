@@ -90,5 +90,8 @@ if ($page->total === 0 && !$comments->canWrite() && $login === '' && !$comments-
         <?php elseif ($login !== '') : ?>
             <p class="jcck-comments-note"><a href="<?php echo $this->escape($login); ?>"><?php echo Text::_('COM_JOOMCCK_COMMENTS_LOGIN'); ?></a></p>
         <?php endif; ?>
+        <?php if ($comments->hasFeed()) : ?>
+            <p class="jcck-comments-note"><a href="<?php echo $this->escape($comments->feedUrl()); ?>" type="application/rss+xml"><?php echo Text::_('COM_JOOMCCK_COMMENTS_AS_FEED'); ?></a></p>
+        <?php endif; ?>
     </div>
 </section>

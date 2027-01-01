@@ -277,6 +277,17 @@ final class CommentViews
             + ($this->limit() !== $this->rules->int('limit') ? ['comments_limit' => $this->limit()] : []));
     }
 
+    /** Can people follow the comments in a feed reader? */
+    public function hasFeed(): bool
+    {
+        return $this->rules->int('feed') === 1 && $this->canRead();
+    }
+
+    public function feedUrl(): string
+    {
+        return RouteHelper::commentFeed($this->record, $this->app);
+    }
+
     public static function stateKey(int $recordId, int $parentId, int $commentId): string
     {
         return 'com_joomcck.comment.' . $recordId . '_' . $parentId . '_' . $commentId;

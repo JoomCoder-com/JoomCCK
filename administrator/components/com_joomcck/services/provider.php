@@ -99,7 +99,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(DatabaseInterface::class),
                 $c->get(StructureRepository::class),
                 $c->get(FieldRegistry::class),
-                $c->get(Policy::class)
+                $c->get(Policy::class),
+                $c->get(CommentFinder::class)
             )
         );
         $container->share(

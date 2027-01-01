@@ -73,6 +73,12 @@ final class RouteHelper
         return self::with(self::record($record, $app), $query) . '#' . $anchor;
     }
 
+    /** The newest comments of a record as RSS. With type=atom it is Atom. */
+    public static function commentFeed(Record $record, AppDefinition $app): string
+    {
+        return self::with(self::record($record, $app), ['format' => 'feed', 'type' => 'rss']);
+    }
+
     /** Where a script sends something, and gets JSON back. */
     public static function task(string $task): string
     {

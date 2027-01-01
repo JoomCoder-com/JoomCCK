@@ -44,14 +44,15 @@ export async function talk(w, name) {
   const texts = (at) => read(at).map(({ text }) => text.replace(/<[^>]*>/g, '')).join('|');
 
   /** Writes like the script of the page. "answer" and "edit" open the page with that form. */
-  async function write(who, id, text, { answer = 0, edit = 0, more = {}, extra = {} } = {}) {
-    const open = await page(who, id, answer ? `&answer=${answer}` : edit ? `&edit=${edit}` : '');
+  async function write(who, id, text, { answer = 0, edit = 0, more = {}, extra = {}, query = '' } = {}) {
+    const open = await page(who, id, query + (answer ? `&answer=${answer}` : edit ? `&edit=${edit}` : ''));
     const form = formIn(open);
     const body = new URLSearchParams({ id: String(id), ...(answer ? { answer } : {}), ...(edit ? { edit } : {}), ...form?.send.with, ...extra, data: JSON.stringify({ ...form?.form.values, text, ...more }) });
     return send(who, 'save', body, form?.send.token ?? await tokenOf(who, open), form);
   }
   async function send(who, task, body, token, form = null) {
-    const sent = await who.go(SEND + task, { method: 'POST', headers: { 'X-CSRF-Token': token ?? '' }, body: new URLSearchParams(body) });
+    // To where the form says, which also holds the language of the page.
+    const sent = await who.go(form ? new URL(form.send.url, base).href : SEND + task, { method: 'POST', headers: { 'X-CSRF-Token': token ?? '' }, body: new URLSearchParams(body) });
     let answer = {};
     try { answer = JSON.parse(sent.text); } catch { /* an error page */ }
     const next = answer.data ? await who.go(new URL(answer.data.url, base).href) : null;

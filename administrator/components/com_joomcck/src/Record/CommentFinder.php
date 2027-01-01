@@ -99,7 +99,7 @@ final class CommentFinder
         return $row ? $this->make($this->withFiles([$row])[0], $this->levelOf($row), [], $this->policy->can($user, Ability::Moderate, $app)) : null;
     }
 
-    /** @return Comment[] For a feed: comments and answers in one list, the newest first */
+    /** @return Comment[] For a feed: comments and answers in one list, the newest first. Private ones stay on the page. */
     public function newest(AppDefinition $app, Record $record, User $user, int $limit = 20): array
     {
         if (!$this->policy->can($user, Ability::ReadComments, $app, null, $record)) {
@@ -109,9 +109,46 @@ final class CommentFinder
         $query = $this->rows($app, $record, $user)
             ->where($this->shown($app, $record, $user, 'c'))
             ->where($this->db->quoteName('c.state') . ' = ' . Comment::PUBLISHED)
+            ->where($this->db->quoteName('c.private') . ' = 0')
             ->order($this->db->quoteName('c.created') . ' DESC, ' . $this->db->quoteName('c.id') . ' DESC');
 
         return array_map(fn (object $row) => $this->make($row, 0, [], false), $this->db->setQuery($query, 0, $limit)->loadObjectList() ?: []);
+    }
+
+    /**
+     * What a search for records looks into: published comments that are open to everybody who can read the page.
+     *
+     * @param string $recordId The column with the number of the record
+     * @param string $typeId   The column with its content type
+     *
+     * @return string A condition for the rows of "c", or '' when there are none to look into
+     */
+    public function searchable(AppDefinition $app, User $user, string $recordId, string $typeId): string
+    {
+        if ((int) $app->params->get('search_comments', 0) !== 1 || !\in_array($app->params->get('show_comments', 'both'), ['both', 'record'], true)) {
+            return '';
+        }
+
+        $types = [];
+
+        foreach ($app->typeIds as $id) {
+            $rules = CommentRules::of($this->structure->type($id));
+
+            if ($rules->areOn() && ($this->policy->inLevel($user, $rules->int('access')) || $this->policy->can($user, Ability::Moderate, $app))) {
+                $types[] = '(' . $typeId . ' = ' . $id . ($rules->get('language') === 'current' ? $this->inLanguage('c') : '') . ')';
+            }
+        }
+
+        if ($types === []) {
+            return '';
+        }
+
+        $where = $this->db->quoteName('c.record_id') . ' = ' . $recordId . ' AND (' . implode(' OR ', $types) . ')'
+            . ' AND ' . $this->db->quoteName('c.state') . ' = ' . Comment::PUBLISHED . ' AND ' . $this->db->quoteName('c.private') . ' = 0';
+
+        return $user->authorise('core.admin')
+            ? $where
+            : $where . ' AND ' . $this->db->quoteName('c.access') . ' IN (' . implode(',', $this->policy->levels($user) ?: [0]) . ')';
     }
 
     /**
@@ -141,8 +178,10 @@ final class CommentFinder
             $like  = '%' . addcslashes(mb_substr(trim($search), 0, 100), '%_\\') . '%';
             $parts = [];
 
-            foreach (['r.title', 'c.text', 'c.name', 'c.email', 'u.name'] as $place => $column) {
-                $parts[] = $db->quoteName($column) . ' LIKE :like' . $place;
+            $columns = [CommentText::sqlPlain($db, 'c.text'), ...array_map($db->quoteName(...), ['r.title', 'c.name', 'c.email', 'u.name'])];
+
+            foreach ($columns as $place => $column) {
+                $parts[] = $column . ' LIKE :like' . $place;
                 $query->bind(':like' . $place, $like, ParameterType::STRING);
             }
 
@@ -184,11 +223,19 @@ final class CommentFinder
             $where .= ' AND (' . ($user->guest ? $open : '(' . $open . ') OR ' . $name('user_id') . ' = ' . (int) $user->id) . ')';
         }
 
-        if ($rules->get('language') === 'current' && Multilanguage::isEnabled()) {
-            $where .= ' AND ' . $name('language') . " IN ('*', " . $db->quote(Factory::getApplication()->getLanguage()->getTag()) . ')';
+        if ($rules->get('language') === 'current') {
+            $where .= $this->inLanguage($alias);
         }
 
         return '(' . $where . ')';
+    }
+
+    /** On a website in several languages: only what was written in the language of the page. */
+    private function inLanguage(string $alias): string
+    {
+        return Multilanguage::isEnabled()
+            ? ' AND ' . $this->db->quoteName($alias . '.language') . " IN ('*', " . $this->db->quote(Factory::getApplication()->getLanguage()->getTag()) . ')'
+            : '';
     }
 
     /** @param object[] $rows @return object[] With the files of those this person can read */
