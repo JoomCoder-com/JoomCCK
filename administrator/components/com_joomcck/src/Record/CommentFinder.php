@@ -120,20 +120,21 @@ final class CommentFinder
      * @param int[]    $appIds
      * @param int|null $state Null for all of them
      *
-     * @return array{total: int, items: object[]}
+     * @return array{total: int, hidden: int, items: object[]} "hidden": how many of all of them are not published
      */
     public function inApps(array $appIds, ?int $state, string $search, int $start, int $limit): array
     {
         if ($appIds === []) {
-            return ['total' => 0, 'items' => []];
+            return ['total' => 0, 'hidden' => 0, 'items' => []];
         }
 
         $db    = $this->db;
-        $query = $db->createQuery()
+        $all   = $db->createQuery()
             ->from($db->quoteName('#__joomcck_comments', 'c'))
             ->join('INNER', $db->quoteName('#__joomcck_records', 'r'), $db->quoteName('r.id') . ' = ' . $db->quoteName('c.record_id'))
+            ->where($db->quoteName('r.app_id') . ' IN (' . implode(',', array_map('intval', $appIds)) . ')');
+        $query = (clone $all)
             ->join('LEFT', $db->quoteName('#__users', 'u'), $db->quoteName('u.id') . ' = ' . $db->quoteName('c.user_id'))
-            ->where($db->quoteName('r.app_id') . ' IN (' . implode(',', array_map('intval', $appIds)) . ')')
             ->where($db->quoteName('c.state') . ($state === null ? ' <> ' . Comment::GONE : ' = ' . $state));
 
         if (trim($search) !== '') {
@@ -148,12 +149,14 @@ final class CommentFinder
             $query->where('(' . implode(' OR ', $parts) . ')');
         }
 
-        $total = (int) $db->setQuery((clone $query)->select('COUNT(*)'))->loadResult();
+        $total  = (int) $db->setQuery((clone $query)->select('COUNT(*)'))->loadResult();
+        $hidden = (int) $db->setQuery($all->select('COUNT(*)')->where($db->quoteName('c.state') . ' = ' . Comment::HIDDEN))->loadResult();
         $query->select($db->quoteName(['c.id', 'c.record_id', 'c.state', 'c.private', 'c.user_id', 'c.name', 'c.email', 'c.text', 'c.created', 'r.title', 'r.app_id']))
             ->select($db->quoteName('u.name', 'account'))
+            ->select('1 AS ' . $db->quoteName('shown'))
             ->order($db->quoteName('c.created') . ' DESC, ' . $db->quoteName('c.id') . ' DESC');
 
-        return ['total' => $total, 'items' => $db->setQuery($query, max(0, $start), $limit)->loadObjectList() ?: []];
+        return ['total' => $total, 'hidden' => $hidden, 'items' => $this->withFiles($db->setQuery($query, max(0, $start), $limit)->loadObjectList() ?: [])];
     }
 
     /** What this person can read of a record, for the rows of $alias. */

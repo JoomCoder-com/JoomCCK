@@ -25,32 +25,33 @@ final class CommentActions extends Actions
     {
         $page = $this->container->get(CommentFinder::class)->inApps(
             $this->moderatedApps($user),
-            ['waiting' => Comment::HIDDEN, 'published' => Comment::PUBLISHED][\is_string($input['state'] ?? null) ? $input['state'] : ''] ?? null,
+            ['hidden' => Comment::HIDDEN, 'published' => Comment::PUBLISHED][\is_string($input['state'] ?? null) ? $input['state'] : ''] ?? null,
             \is_string($input['search'] ?? null) ? $input['search'] : '',
             (int) ($input['start'] ?? 0),
             50
         );
 
         return [
-            'total' => $page['total'],
-            'items' => array_map(fn (object $row) => [
-                'id'      => (int) $row->id,
-                'record'  => ['id' => (int) $row->record_id, 'title' => (string) $row->title],
-                'app'     => $this->structure()->app((int) $row->app_id)->title ?? '',
-                'state'   => (int) $row->state,
-                'private' => (bool) $row->private,
-                'person'  => (int) $row->user_id > 0 ? $row->account ?? Text::_('COM_JOOMCCK_PERSON_GONE') : (string) $row->name,
-                'email'   => (string) $row->email,
-                'guest'   => (int) $row->user_id === 0,
-                'text'    => mb_substr(PlainText::fromHtml((string) $row->text), 0, 500),
-                'date'    => HTMLHelper::_('date', $row->created, Text::_('DATE_FORMAT_LC5')),
+            'total'  => $page['total'],
+            'hidden' => $page['hidden'],
+            'items'  => array_map(fn (object $row) => [
+                'id'          => (int) $row->id,
+                'record'      => ['id' => (int) $row->record_id, 'title' => (string) $row->title],
+                'app'         => $this->structure()->app((int) $row->app_id)->title ?? '',
+                'isPublished' => (int) $row->state === Comment::PUBLISHED,
+                'isPrivate'   => (bool) $row->private,
+                'person'      => (int) $row->user_id > 0 ? $row->account ?? Text::_('COM_JOOMCCK_PERSON_GONE') : (string) $row->name,
+                'email'       => (string) $row->email,
+                'text'        => mb_strimwidth(PlainText::fromHtml((string) $row->text), 0, 500, '…'),
+                'files'       => array_column($row->files, 'name'),
+                'date'        => HTMLHelper::_('date', $row->created, Text::_('DATE_FORMAT_LC5')),
             ], $page['items']),
         ];
     }
 
     public function state(array $input, User $user): array
     {
-        return $this->moderate($input, (int) ($input['state'] ?? 0) === 1 ? 'publish' : 'hide', $user);
+        return $this->moderate($input, ($input['publish'] ?? null) === true ? 'publish' : 'hide', $user);
     }
 
     public function delete(array $input, User $user): array

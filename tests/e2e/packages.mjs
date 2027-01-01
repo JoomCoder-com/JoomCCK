@@ -70,6 +70,20 @@ export default async function (w) {
   const place = (await call('types.get', { id: secret.data?.types[0] })).data?.fields.find((field) => field.name === 'place');
   check('a field with an unknown level is unpublished, not public', place?.state === 0, secret.raw);
 
+  // The settings of types and fields say who may, too: 2 is "Registered" here and may be anything on another site.
+  const papers = { type: 'file', name: 'papers', label: 'Papers', params: { formats: 'pdf', download_access: 'Registered' } };
+  const levels = await call('apps.import', { blueprint: change((data) => {
+    Object.assign(data.types[0].params, { comments_by: 'comments', comments_write_access: 'Registered', comments_files_access: 'Nobody', comments_private_write_access: 'Author' });
+    data.types[0].fields.push(papers);
+  }) });
+  const kept = (await call('types.get', { id: levels.data?.types[0] })).data;
+  const back = (await call('apps.export', { id: levels.data?.id })).data?.types[0];
+  check('so do the levels in settings', levels.data?.notes.length === 0 && asked(kept?.form)['params.comments_write_access']?.value === '2' && asked(kept?.form)['params.comments_private_write_access']?.value === '-1'
+    && back?.params.comments_write_access === 'Registered' && back.params.comments_files_access === 'Nobody' && back.fields.at(-1).params.download_access === 'Registered', `${levels.raw} ${JSON.stringify(back?.params)} ${JSON.stringify(back?.fields.at(-1))}`);
+  const closer = await call('apps.import', { blueprint: change((data) => { data.types[0].params.comments_access = 'Board members'; data.types[0].fields.push({ ...papers, params: { ...papers.params, download_access: 'Board members' } }); }) });
+  const shut = (await call('types.get', { id: closer.data?.types[0] })).data;
+  check('and nothing opens up because of them', closer.data?.notes.length === 2 && asked(shut?.form).state?.value === '0' && shut?.fields.find((field) => field.name === 'papers')?.state === 0, `${closer.raw} ${JSON.stringify(shut?.fields)}`);
+
   // A copy made by a later mistake must not stay half done either: the App row is written after its types.
   const late = await call('apps.import', { blueprint: change((data) => { data.types[0].title = `Late ${stamp}`; data.app.title = ''; }) });
   check('also when the mistake is in the App itself', late.status === 422 && !(await call('types.list')).raw.includes(`Late ${stamp}`), late.raw);

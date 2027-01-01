@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Packages\AppPackage;
 use JoomCoder\Component\Joomcck\Administrator\Packages\PackageRegistry;
@@ -34,8 +35,6 @@ final class BlueprintActions extends Actions
     private const FORMAT = 1;
 
     private const FIELD_FLAGS = ['required', 'state', 'show_list', 'show_record', 'searchable', 'filterable', 'sortable'];
-
-    private const LEVELS = ['access', 'access_view', 'access_submit', 'access_edit', 'submit_access', 'category_access', 'default_access', 'tags_access', 'rating_access', 'tags_add_access'];
 
     /** @var array<int, string>|null View level id => title */
     private ?array $levels = null;
@@ -292,7 +291,7 @@ final class BlueprintActions extends Actions
 
     private function buildType(array $type, User $user): int
     {
-        $params = $this->ownLevels(array_diff_key(\is_array($type['params'] ?? null) ? $type['params'] : [], ['categories_list' => 0]));
+        $params = $this->ownLevels(array_diff_key(\is_array($type['params'] ?? null) ? $type['params'] : [], ['categories_list' => 0]), \is_string($type['title'] ?? null) ? $type['title'] : '');
         $typeId = (new TypeActions($this->container))->save([
             'values' => ['state' => $params['state'] ?? 1, 'params' => array_diff_key($params, ['state' => 0])] + $type,
         ], $user)['id'];
@@ -351,35 +350,45 @@ final class BlueprintActions extends Actions
     /** Level numbers differ from site to site, so a file holds their titles. */
     private function namedLevels(array $data): array
     {
-        foreach (self::LEVELS as $name) {
-            if (isset($data[$name])) {
-                $data[$name] = $this->levels()[(int) $data[$name]] ?? '';
+        foreach ($data as $name => $value) {
+            if ($name === 'params' && \is_array($value)) {
+                $data[$name] = $this->namedLevels($value);
+            } elseif (is_numeric($value) && SettingsForm::isLevelName((string) $name)) {
+                $data[$name] = $this->levels()[(int) $value] ?? '?';
             }
         }
 
         return $data;
     }
 
-    /** The other way round. What has a level this site does not know stays unpublished until someone looks at it. */
-    private function ownLevels(array $data): array
+    /**
+     * The other way round. What has a level this site does not know stays unpublished until someone looks at it.
+     *
+     * @param string $title What people know it by, for its settings
+     */
+    private function ownLevels(array $data, string $title = ''): array
     {
-        foreach (self::LEVELS as $name) {
-            if (!isset($data[$name])) {
-                continue;
-            }
+        $title = \is_string($data['label'] ?? null) ? $data['label'] : (\is_string($data['title'] ?? null) ? $data['title'] : $title);
 
-            $id = array_search($data[$name], $this->levels(), true);
+        foreach ($data as $name => $value) {
+            if ($name === 'params' && \is_array($value)) {
+                $data[$name] = $this->ownLevels($value, $title);
 
-            if ($id === false) {
-                $this->notes[] = Text::sprintf(
-                    'COM_JOOMCCK_IMPORT_UNKNOWN_LEVEL',
-                    \is_scalar($data[$name]) ? (string) $data[$name] : '?',
-                    \is_string($data['label'] ?? null) ? $data['label'] : (\is_string($data['title'] ?? null) ? $data['title'] : $name)
-                );
-                unset($data[$name]);
-                $data['state'] = 0;
-            } else {
-                $data[$name] = (string) $id;
+                // Said about its settings, meant for all of it.
+                if (($data[$name]['state'] ?? null) === 0) {
+                    unset($data[$name]['state']);
+                    $data['state'] = 0;
+                }
+            } elseif ($value !== '' && $value !== null && SettingsForm::isLevelName((string) $name)) {
+                $id = array_search($value, $this->levels(), true);
+
+                if ($id === false) {
+                    $this->notes[] = Text::sprintf('COM_JOOMCCK_IMPORT_UNKNOWN_LEVEL', \is_scalar($value) ? (string) $value : '?', $title ?: $name);
+                    unset($data[$name]);
+                    $data['state'] = 0;
+                } else {
+                    $data[$name] = (string) $id;
+                }
             }
         }
 

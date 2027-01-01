@@ -84,10 +84,15 @@ final class SettingsForm implements \JsonSerializable
         return array_keys(array_filter($this->form->inputs, self::isLevel(...)));
     }
 
-    /** Every setting with a view level is named like this, also those of field types: access, access_view, submit_access. */
     public static function isLevel(Input $input): bool
     {
-        return $input->isLevel() || preg_match('/(^|\.)(access(_[a-z_]+)?|[a-z_]+_access)$/', $input->path()) === 1;
+        return $input->isLevel() || self::isLevelName($input->path());
+    }
+
+    /** Every setting with a view level is named like this, also those of field types: access, access_view, submit_access. */
+    public static function isLevelName(string $path): bool
+    {
+        return preg_match('/(^|\.)(access(_[a-z_]+)?|[a-z_]+_access)$/', $path) === 1;
     }
 
     /** With what only Joomla can draw, by path. */

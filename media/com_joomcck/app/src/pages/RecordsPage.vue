@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import PageHead from '../components/PageHead.vue';
+import PageSteps from '../components/PageSteps.vue';
 import StateBadge from '../components/StateBadge.vue';
 import { call, siteUrl, t } from '../lib/api';
 import { useLoad } from '../lib/load';
@@ -29,8 +30,8 @@ function find(): void {
   void reload();
 }
 
-function page(step: number): void {
-  start.value = Math.max(0, start.value + step * PAGE);
+function page(from: number): void {
+  start.value = Math.max(0, from);
   void reload();
 }
 
@@ -76,10 +77,6 @@ async function setState(row: Row, value: number): Promise<void> {
         <button v-if="row.canDelete && row.state !== -2" type="button" class="jcck-btn jcck-btn-small" @click="setState(row, -2)">{{ t('TRASH') }}</button>
       </li>
     </ul>
-    <div v-if="data.total > PAGE" class="jcck:mt-4 jcck:flex jcck:items-center jcck:gap-3">
-      <button type="button" class="jcck-btn" :disabled="start === 0" @click="page(-1)">{{ t('PREVIOUS') }}</button>
-      <span class="jcck:text-sm">{{ t('RANGE', start + 1, Math.min(start + PAGE, data.total), data.total) }}</span>
-      <button type="button" class="jcck-btn" :disabled="start + PAGE >= data.total" @click="page(1)">{{ t('NEXT') }}</button>
-    </div>
+    <PageSteps :start="start" :size="PAGE" :total="data.total" @go="page" />
   </template>
 </template>

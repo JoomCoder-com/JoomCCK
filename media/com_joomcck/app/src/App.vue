@@ -9,7 +9,7 @@ const pages = [
   ...(canBuild() ? [['/types', 'TYPES']] : []),
   ...(canBuild() ? [['/themes', 'THEMES']] : []),
   ...(canManageTags() ? [['/tags', 'TAGS']] : []),
-  ...(canModerate() ? [['/ratings', 'RATINGS']] : []),
+  ...(canModerate() ? [['/comments', 'COMMENTS'], ['/ratings', 'RATINGS']] : []),
   ...(upgradeState() === 'none' ? [] : [['/upgrade', 'UPGRADE']]),
 ];
 

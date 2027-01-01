@@ -2370,6 +2370,42 @@ async function comments() {
   check('writing, answering and voting work without a script', /^\D*1$/.test((await bare.like('Ask me too').innerText()).trim()));
   await context.close();
 
+  // ---- The people who look after all comments
+  const office = await open(size);
+  await login(office);
+  await sql(site, `UPDATE jc7_joomcck_comments SET state = 0, user_id = 0, name = 'Zoe', email = 'zoe@example.com' WHERE text LIKE '%Without any script%' AND record_id IN (SELECT id FROM jc7_joomcck_records WHERE app_id = ${ids.appId})`);
+  await office.goto(`${admin}#/comments`);
+  const manage = office.locator(APP);
+  const lines = manage.locator('.jcck-list > li');
+  await manage.getByRole('searchbox').fill('any script');
+  await office.keyboard.press('Enter');
+  const waits = lines.filter({ hasText: 'Without any script' }).first();
+  await waits.getByText('Unpublished', { exact: true }).waitFor();
+  await manage.getByRole('combobox', { name: 'State' }).selectOption('hidden');
+  await waits.getByRole('checkbox').check();
+  await look(office, 'comments-manage', APP);
+  await manage.getByRole('button', { name: 'Publish', exact: true }).click();
+  await manage.getByText('No comment matches.').waitFor();
+  check('a waiting comment is published from the page of all comments', await manage.getByRole('button', { name: 'Publish', exact: true }).count() === 0);
+  await manage.getByRole('combobox', { name: 'State' }).selectOption('');
+  await manage.getByRole('searchbox').fill('The answer too');
+  await office.keyboard.press('Enter');
+  const goes = lines.filter({ hasText: 'The answer too' });
+  await office.waitForFunction(() => { const lines = [...document.querySelectorAll('.jcck-list > li')]; return lines.length > 0 && lines.every((line) => line.textContent.includes('The answer too')); });
+  const rows = await goes.count();
+  await goes.first().getByRole('checkbox').check();
+  await manage.getByRole('button', { name: 'Delete for good' }).click();
+  await manage.getByText('Delete the chosen comments with their files?').waitFor();
+  await manage.getByRole('button', { name: 'Delete for good' }).click();
+  await office.waitForFunction((before) => document.querySelectorAll('.jcck-list > li').length === before - 1, rows);
+  await manage.getByRole('searchbox').fill('');
+  await office.keyboard.press('Enter');
+  await office.waitForFunction(() => document.querySelectorAll('.jcck-list > li').length > 2);
+  await look(office, 'comments-manage-all', APP);
+  await office.setViewportSize({ width: 360, height: 740 });
+  await look(office, 'comments-manage-phone', APP);
+  check('and one is deleted after a question', true);
+
   // ---- A phone, and the dark look
   await sql(site, `UPDATE jc7_joomcck_apps SET params = JSON_SET(params, '$.color_mode', 'dark') WHERE id = ${ids.appId}`);
   const phone = await as(author, { width: 360, height: 740 }, 'dark');

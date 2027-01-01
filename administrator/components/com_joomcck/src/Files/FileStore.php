@@ -81,7 +81,7 @@ final class FileStore
     /**
      * @param int[] $ids
      *
-     * @return array<int, array<int, StoredFile>> The files of comments, by the number of the comment
+     * @return array<int, array<int, StoredFile>> The files of comments, by the number of the comment and then by name: several go up at once, so their numbers say nothing
      */
     public function ofComments(array $ids): array
     {
@@ -89,6 +89,10 @@ final class FileStore
 
         foreach ($ids === [] ? [] : $this->select($this->ofComment($ids) . ' AND ' . $this->db->quoteName('state') . ' = ' . FileState::Attached->value) as $file) {
             $found[$file->commentId][$file->id] = $file;
+        }
+
+        foreach ($found as &$files) {
+            uasort($files, static fn (StoredFile $a, StoredFile $b) => strnatcasecmp($a->name, $b->name) ?: $a->id <=> $b->id);
         }
 
         return $found;

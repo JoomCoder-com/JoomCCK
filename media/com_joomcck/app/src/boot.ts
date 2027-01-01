@@ -31,6 +31,7 @@ export function start(): void {
       { path: '/themes', component: () => import('./pages/ThemesPage.vue'), ...structure },
       { path: '/themes/:name([a-z0-9_-]+)', component: () => import('./pages/ThemePage.vue'), props: true, ...structure },
       { path: '/tags', component: () => import('./pages/TagsPage.vue'), ...tags },
+      { path: '/comments', component: () => import('./pages/CommentsPage.vue'), ...comments },
       { path: '/ratings', component: () => import('./pages/RatingsPage.vue'), ...comments },
       { path: '/upgrade', component: () => import('./pages/UpgradePage.vue'), ...upgrade },
       { path: '/:rest(.*)*', redirect: '/apps' },

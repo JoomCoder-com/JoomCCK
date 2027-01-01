@@ -1,47 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import ChosenRows from '../components/ChosenRows.vue';
 import PageHead from '../components/PageHead.vue';
-import { call, siteUrl, t } from '../lib/api';
-import { useLoad } from '../lib/load';
+import PageSteps from '../components/PageSteps.vue';
+import { siteUrl, t } from '../lib/api';
+import { PAGE, useRows } from '../lib/rows';
 
 interface Row { id: number; record: { id: number; title: string }; app: string; line: string; stars: number; person: string; date: string }
 
-const PAGE = 50;
-const search = ref('');
-const start = ref(0);
-const chosen = ref<Set<number>>(new Set());
-const asking = ref(false);
-const busy = ref(false);
-const problem = ref('');
-const { data, error, reload } = useLoad(() => call<{ total: number; items: Row[] }>('ratings.list', { search: search.value, start: start.value }));
-
-function load(from: number): void {
-  start.value = Math.max(0, from);
-  chosen.value.clear();
-  asking.value = false;
-  void reload();
-}
-
-function choose(id: number, on: boolean): void {
-  if (on) chosen.value.add(id);
-  else chosen.value.delete(id);
-
-  asking.value = false;
-}
-
-async function remove(): Promise<void> {
-  busy.value = true;
-  problem.value = '';
-
-  try {
-    await call('ratings.delete', { ids: [...chosen.value] });
-    load(start.value >= (data.value?.total ?? 0) - chosen.value.size ? start.value - PAGE : start.value);
-  } catch (reason) {
-    problem.value = (reason as Error).message;
-  } finally {
-    busy.value = false;
-  }
-}
+const { search, start, chosen, asking, busy, problem, data, error, load, choose, act } = useRows<Row>('ratings');
 </script>
 
 <template>
@@ -53,14 +19,7 @@ async function remove(): Promise<void> {
     <button type="submit" class="jcck-btn">{{ t('SEARCH') }}</button>
   </form>
 
-  <section v-if="chosen.size" class="jcck-panel" :aria-label="t('N_CHOSEN', chosen.size)">
-    <div class="jcck:flex jcck:flex-wrap jcck:items-center jcck:gap-2">
-      <span class="jcck:grow">{{ asking ? t('DELETE_RATINGS_ASK') : t('N_CHOSEN', chosen.size) }}</span>
-      <button v-if="!asking" type="button" class="jcck-btn" @click="asking = true">{{ t('DELETE') }}</button>
-      <button v-else type="button" class="jcck-btn jcck-btn-primary" :disabled="busy" @click="remove">{{ t('DELETE') }}</button>
-      <button type="button" class="jcck-btn" @click="chosen.clear(); asking = false">{{ t(asking ? 'KEEP' : 'CANCEL') }}</button>
-    </div>
-  </section>
+  <ChosenRows v-model:asking="asking" :count="chosen.size" :busy="busy" :ask="t('DELETE_RATINGS_ASK')" @delete="act('delete')" @cancel="chosen.clear(); asking = false" />
 
   <p v-if="!data && !error" class="jcck-help">{{ t('LOADING') }}</p>
   <template v-else-if="data">
@@ -75,10 +34,6 @@ async function remove(): Promise<void> {
         <span class="jcck:text-sm">{{ row.line ? `${row.line}: ` : '' }}{{ t('N_STARS', row.stars) }}</span>
       </li>
     </ul>
-    <div v-if="data.total > PAGE" class="jcck:mt-4 jcck:flex jcck:items-center jcck:gap-3">
-      <button type="button" class="jcck-btn" :disabled="start === 0" @click="load(start - PAGE)">{{ t('PREVIOUS') }}</button>
-      <span class="jcck:text-sm">{{ t('RANGE', start + 1, Math.min(start + PAGE, data.total), data.total) }}</span>
-      <button type="button" class="jcck-btn" :disabled="start + PAGE >= data.total" @click="load(start + PAGE)">{{ t('NEXT') }}</button>
-    </div>
+    <PageSteps :start="start" :size="PAGE" :total="data.total" @go="load" />
   </template>
 </template>
