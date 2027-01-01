@@ -11,10 +11,17 @@
  * Run "npm run build" in media/com_joomcck/app first.
  */
 
+/** Says what is wrong, and lets a script that called this one know it too. */
+function stop(string $reason): never
+{
+    fwrite(STDERR, $reason . "\n");
+    exit(1);
+}
+
 $version = $argv[1] ?? '7.0.0-dev';
 
 if (!preg_match('/^7\.\d+\.\d+(-[a-z0-9.]+)?$/', $version)) {
-    exit("Not a 7.x version: $version\n");
+    stop("Not a 7.x version: $version");
 }
 
 $root = dirname(__DIR__);
@@ -23,14 +30,21 @@ $dist = $root . '/dist';
 chdir($root);
 
 foreach (['js/com_joomcck.app.js', 'js/com_joomcck.site.js', 'js/com_joomcck.forms.js', 'js/com_joomcck.vue.js', 'js/manifest.json', 'css/app.css', 'css/site.css'] as $file) {
-    is_file("media/com_joomcck/$file") || exit("Missing media/com_joomcck/$file: build the app first.\n");
+    is_file("media/com_joomcck/$file") || stop("Missing media/com_joomcck/$file: build the app first.");
+}
+
+// Scripts of yesterday with the PHP of today are two halves that don't fit together.
+$built = filemtime('media/com_joomcck/js/manifest.json');
+
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator('media/com_joomcck/app/src', FilesystemIterator::SKIP_DOTS)) as $file) {
+    $file->getMTime() <= $built || stop(strtr($file->getPathname(), '\\', '/') . ' is newer than the built scripts: run "npm run build" in media/com_joomcck/app first.');
 }
 
 // Every script that ships must be in the manifest, or the update cleanup would delete it.
 $known = array_map(static fn (array $chunk) => basename($chunk['file']), json_decode(file_get_contents('media/com_joomcck/js/manifest.json'), true));
 
 foreach (glob('media/com_joomcck/js/*.js') as $file) {
-    in_array(basename($file), $known, true) || exit("$file is not in manifest.json\n");
+    in_array(basename($file), $known, true) || stop("$file is not in manifest.json");
 }
 
 /** @param array<string, string> $sources Folder or file on disk => path in the zip */
@@ -38,7 +52,7 @@ function pack_zip(string $target, array $sources, string $version): string
 {
     @unlink($target);
     $zip = new ZipArchive();
-    $zip->open($target, ZipArchive::CREATE) === true || exit("Cannot write $target\n");
+    $zip->open($target, ZipArchive::CREATE) === true || stop("Cannot write $target");
 
     $add = static function (string $file, string $as) use ($zip, $version): void {
         $content = file_get_contents($file);
@@ -51,7 +65,7 @@ function pack_zip(string $target, array $sources, string $version): string
             continue;
         }
 
-        is_dir($source) || exit("Missing $source\n");
+        is_dir($source) || stop("Missing $source");
 
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS)) as $file) {
             $add($file->getPathname(), ltrim($as . '/' . strtr(substr($file->getPathname(), strlen($source) + 1), '\\', '/'), '/'));
@@ -87,7 +101,7 @@ foreach (glob('modules/mod_joomcck*', GLOB_ONLYDIR) as $module) {
 preg_match_all('/>((?:plg|mod)_\w+\.zip)</', file_get_contents('pkg_joomcck.xml'), $named);
 $built = array_values(array_filter(array_map('basename', $parts), static fn (string $name) => !str_starts_with($name, 'com_')));
 $wrong = array_merge(array_diff($named[1], $built), array_diff($built, $named[1]));
-$wrong === [] || exit('pkg_joomcck.xml and plugins/ or modules/ differ: ' . implode(', ', $wrong) . "\n");
+$wrong === [] || stop('pkg_joomcck.xml and plugins/ or modules/ differ: ' . implode(', ', $wrong));
 
 $sources = ['pkg_joomcck.xml' => 'pkg_joomcck.xml', 'script.php' => 'script.php', 'language/en-GB/pkg_joomcck.sys.ini' => 'language/en-GB/pkg_joomcck.sys.ini'];
 
