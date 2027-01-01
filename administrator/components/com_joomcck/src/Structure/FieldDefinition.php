@@ -35,4 +35,32 @@ final class FieldDefinition
         public readonly Registry $params
     ) {
     }
+
+    /**
+     * One of several questions inside this field, as a field of its own. Who may see and answer it is up to this one.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function part(string $name, string $label, string $description, string $fieldType, bool $required, array $params): self
+    {
+        return new self(
+            $this->id,
+            $this->typeId,
+            $name,
+            $label,
+            $description,
+            $fieldType,
+            $this->state,
+            $required,
+            $this->showList,
+            $this->showRecord,
+            false,
+            false,
+            false,
+            $this->accessView,
+            $this->accessSubmit,
+            $this->accessEdit,
+            new Registry($params)
+        );
+    }
 }

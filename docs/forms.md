@@ -8,6 +8,7 @@ needs no build tool, unless you want one.
 
 - [Arrange a form](#arrange-a-form)
 - [Rules between questions](#rules-between-questions)
+- [Questions people answer several times](#questions-people-answer-several-times)
 - [Several forms for one content type](#several-forms-for-one-content-type)
 - [Texts in several languages](#texts-in-several-languages)
 - [Change the look with a theme](#change-the-look-with-a-theme)
@@ -78,6 +79,33 @@ whatever the browser sent, and it refuses a choice that was not offered. Three t
   can read a question can read everything you fill it in with, so think twice before you put a private field in a text.
 - **Rules about categories and view levels are left out when you export an App**, because their numbers mean something
   else on another website.
+
+## Questions people answer several times
+
+Some answers belong together, and nobody knows how many there will be: phone numbers with a name, ingredients with an
+amount, opening hours for each season. Add a field of the kind "Repeatable group" for them. People fill in the first
+entry, and add more with a button.
+
+Under "What an entry asks" are its questions. Each has a text, a kind of answer, and the settings of that kind. A closed
+question shows its text and its kind, and the arrows move it.
+
+| Setting | What it does |
+|---|---|
+| Entries at least, entries at most | The form starts with as many as there have to be. People can still leave the whole group empty, unless the field is required |
+| Text of the button that adds an entry | For example "Add a phone number" |
+| In the form | A line or a box for each entry. "Automatic" takes lines for up to three short questions |
+| On the website | A table, boxes or lines. "Automatic" takes a table for up to four questions. Lists of records show the first three entries in short |
+
+Good to know:
+
+- **A required question is required in every entry somebody starts.** An entry with nothing in it is not saved.
+- **You can change the text and the order of questions at any time.** The answers stay with them.
+- **When a question becomes another kind**, only the answers that fit the new kind are shown. The others, and those of a
+  question you removed, go when somebody saves the group again.
+- **Pictures, uploads, the editor and another group can't be in a group**, and neither can a kind of field that has its
+  own setting for who may see something. Who can see or change the answers is set for the whole group.
+- **Search and filters look for words** in all entries together.
+- **Rules can't look into an entry yet.** In the builder they are for questions outside of a group.
 
 ## Several forms for one content type
 
@@ -328,7 +356,8 @@ The first of these files counts, first in the folder of the App, then in the one
 | File in `apps/<app alias>/` or `layouts/` | Replaces |
 |---|---|
 | `fields/<field name>/input.js` | The input of one field |
-| `fields/<field type>/input.js` | All fields of one type, such as `number` |
+| `fields/<group name>/<question name>/input.js` | One question of a repeatable group, in every entry. `path` is `fields.people.0.mail` there |
+| `fields/<field type>/input.js` | All fields of one type, such as `number`, also in groups |
 | `form/inputs/<input>.js` | One kind of input wherever it is used: `text`, `email`, `link`, `textarea`, `number`, `date`, `choice`, `words`, `rows`, `files`, `editor`, `media`, `captcha` |
 
 After the template comes the App package, with the same paths in the `layouts` folder of its `media` folder, and then the
@@ -520,6 +549,8 @@ $form = new Form(
 | `media` | The address of a picture from the media manager. `media('photo', true)` asks for a text too, and answers `imagefile` and `alt_text` |
 | `make('stars')` | What your own component answers |
 
+`level`, `media`, `editor` and `files` can't be in `rows`.
+
 | Block | |
 |---|---|
 | `box('Title', ...)`, `row(...)`, `column(...)` | Hold questions and other blocks |
@@ -540,7 +571,7 @@ $form = new Form(
 | `min()`, `max()` | The smallest and largest number, the length of a text, or how many answers |
 | `options()`, `multiple()` | For `choice` and `words` |
 | `default()` | What it starts with |
-| `look()` | For `choice`: `list`, `buttons`, `select`, `search`, or `auto`. `switch` for a yes and no |
+| `look()` | For `choice`: `list`, `buttons`, `select`, `search`, or `auto`. `switch` for a yes and no. For `rows`: `lines` or `cards` |
 | `rule()` | Another rule, see below |
 | `with()` | Anything your component needs, as `input.props` |
 | `module()` | The script of an own component, below the `media` folder |
@@ -550,6 +581,37 @@ Conditions are `Condition::is()`, `isNot()`, `filled()`, `blank()`, `above()` an
 
 `$form->read($raw)` cleans what was sent and checks it. It returns the answers of the questions this form has, and nothing
 else: `all()` for the values, and `errors()` for what is wrong, by path.
+
+### Rows
+
+```php
+Input::rows(
+    'people',
+    Input::text('name')->label('Name')->required(),
+    Input::toggle('abroad')->label('Lives abroad'),
+    Input::text('country')->label('Country')->required()->showWhen('abroad', true),
+)->label('People')->max(5)->look('cards')->with('add', 'Add a person')
+```
+
+Paths and conditions in a row are about that row: `abroad` is the answer in the same one. Mistakes have the whole path,
+such as `people.1.country`. Rows can be in rows too.
+
+A row nobody wrote in is left out. What a question starts with, as with `default()`, does not count as written.
+
+When one question decides what else is asked, give each of its answers its own questions:
+
+```php
+Input::rows(
+    'questions',
+    Input::text('label')->label('Question')->required(),
+    Input::menu('type')->label('Kind')->options(['text' => 'Text', 'number' => 'Number'])->default('text'),
+)->kinds('type', [
+    'text'   => [Input::number('longest')->label('Longest answer')],
+    'number' => [Input::number('decimals')->label('Decimals')->max(6)],
+])->look('cards')->with('folded', true)
+```
+
+With `folded`, each card can be closed and then shows its first answer and its kind.
 
 ### Rules
 
@@ -629,6 +691,20 @@ setting itself then stays the same in every language, and your code looks for th
 
 Use `Input::level()` for who can see or do something. People who set up fields can then only give the access they have
 themselves. Several boxes are possible too: `return [Block::box('Stars', ...), Block::box('Results', ...)]`.
+
+### In a repeatable group
+
+A field of your type can be a question in a [repeatable group](#questions-people-answer-several-times) without any
+work: JoomCCK calls the same methods, and `$field` is the question. Its layout shows the answers there too, and a website
+can have one for a single question: `fields/<group name>/<question name>/output.php`. Return `false` from `fitsInGroup()` when your field
+needs the record it is in. A type with a setting for who can see something is left out by itself.
+
+### Two more methods
+
+| Method | When you need it |
+|---|---|
+| `complete(array $settings)` | Adds to the settings what nobody has to type, before they are stored |
+| `asText(array $values, $field)` | The answer for an e-mail, when `display()` is only right on a page. For a link that is its address |
 
 Before you give a field to others, run `php cli/joomla.php joomcck:check <folder>`. It finds output that is not escaped,
 unsafe code and calls of version 6.

@@ -30,7 +30,8 @@ export function useField(props: { path: string; input: InputSchema }) {
   const required = computed(() => form.isRequired(props.input));
   const locked = computed(() => form.isLocked(props.input));
   // Of several choices with one already made there is always an answer: nobody has to be told.
-  const isAnswered = props.input.is === 'choice' && !props.input.multiple && !isEmpty(form.get(props.path));
+  const now = (): unknown => form.get(props.path) ?? props.input.start;
+  const isAnswered = props.input.is === 'choice' && !props.input.multiple && !isEmpty(now());
 
   return {
     form, id, errors, required,
@@ -41,7 +42,7 @@ export function useField(props: { path: string; input: InputSchema }) {
     group: computed(() => isGroup(props.input)),
     shown: computed(() => form.shown.value[props.path] !== false),
     value: computed({
-      get: () => form.get(props.path),
+      get: now,
       set: (value: unknown) => {
         form.set(props.path, value);
         form.clear(props.path);
@@ -58,7 +59,7 @@ export function useField(props: { path: string; input: InputSchema }) {
     })),
     /** An empty question is not a mistake yet: people may come back to it. */
     leave: (): void => {
-      afterPress(() => { if (!isEmpty(form.get(props.path))) form.check(props.path, props.input); });
+      afterPress(() => { if (!isEmpty(now())) form.check(props.path, props.input); });
     },
   };
 }

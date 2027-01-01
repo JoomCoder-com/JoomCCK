@@ -14,10 +14,13 @@ const written = computed(() => paths.value.filter((path) => !isEmpty(form.get(pa
 /** People see what they get while it is empty. Lines with values have a form of their own, which the help explains. */
 const inputs = computed(() => {
   const text = form.get(props.path);
-  return paths.value.map((path) => ({ path, input: { ...form.inputs[path], ...(typeof text === 'string' && !form.inputs[path].help && { placeholder: text }) } }));
+  return paths.value.map((path) => {
+    const input = form.inputAt(path)!;
+    return { path, input: typeof text === 'string' && !input.help ? { ...input, placeholder: text } : input };
+  });
 });
 
-form.onReveal((path) => { if (paths.value.includes(path)) isOpen.value = true; });
+form.onReveal((_question, path) => { if (paths.value.includes(path)) isOpen.value = true; });
 </script>
 
 <template>

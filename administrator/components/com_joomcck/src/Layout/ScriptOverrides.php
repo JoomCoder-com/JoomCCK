@@ -33,17 +33,29 @@ final class ScriptOverrides
     }
 
     /**
-     * The script for one input, or ''.
+     * The scripts of the inputs that do not use ours.
      *
-     * @param string $component The name of the input: "text", "choice"
-     * @param string $field     The name of the field it belongs to, if it does
-     * @param string $type      The type of that field
+     * @param Input[] $inputs
+     *
+     * @return array<string, string> Path => address. The number of a row is a star in it: "fields.people.*.phone"
      */
-    public function input(?AppDefinition $app, string $component, string $field = '', string $type = ''): string
+    public function inputs(?AppDefinition $app, array $inputs, string $before = ''): array
     {
-        $files = array_map(static fn (string $name) => 'fields/' . $name . '/input.js', array_filter([$field, $type]));
+        $found = [];
 
-        return $this->find($app, [...$files, 'form/inputs/' . $component . '.js'], 'inputs/' . $component . '.js');
+        foreach ($inputs as $input) {
+            $path = $before . $input->path();
+            $found += [$path => $this->input($app, $input)] + $this->inputs($app, $input->parts(), $path . '.*.');
+        }
+
+        return array_filter($found, 'strlen');
+    }
+
+    private function input(?AppDefinition $app, Input $input): string
+    {
+        $files = array_map(static fn (string $name) => 'fields/' . $name . '/input.js', array_filter($input->origin()));
+
+        return $this->find($app, [...$files, 'form/inputs/' . $input->is . '.js'], 'inputs/' . $input->is . '.js') ?: self::inMedia($input->moduleFile());
     }
 
     /** @return array<string, string> Name of the part => address of its script */
@@ -57,12 +69,6 @@ final class ScriptOverrides
         }
 
         return array_filter($found, 'strlen');
-    }
-
-    /** The script an input brings itself, or ''. */
-    public static function module(Input $input): string
-    {
-        return self::inMedia($input->moduleFile());
     }
 
     private static function inMedia(string $module): string

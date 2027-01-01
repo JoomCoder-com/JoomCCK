@@ -17,7 +17,6 @@ use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\MediaPicker;
 use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
-use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Record\Draft;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Record\Tag;
@@ -41,9 +40,6 @@ final class FormPage
     /** @var array<string, string> What Joomla draws, by the path of the input */
     private array $drawn = [];
 
-    /** @var array<string, string> Path of an input => the script that draws it in place of ours */
-    private array $scripts = [];
-
     /** @var array<string, mixed>|null For the script: where drafts go, and the one there is; null when none are kept */
     private ?array $draft = null;
 
@@ -64,8 +60,6 @@ final class FormPage
         private readonly string $cancel
     ) {
         foreach ($form->inputs as $path => $input) {
-            $this->scripts[$path] = $component->scripts()->input($app, $input->is) ?: ScriptOverrides::module($input);
-
             $this->drawn[$path] = match ($input->is) {
                 'editor'  => $this->editor($input, $path),
                 'media'   => MediaPicker::html($input, $form->value($path)),
@@ -91,9 +85,8 @@ final class FormPage
             $path  = 'fields.' . $field->name;
             $input = $form->input($path);
 
-            if ($input !== null) {
-                $page->scripts[$path] = $component->scripts()->input($app, $input->is, $field->name, $field->fieldType) ?: ScriptOverrides::module($input);
-                $input->is === 'files' && $page->addFiles($input, $field, $record);
+            if ($input?->is === 'files') {
+                $page->addFiles($input, $field, $record);
             }
         }
 
@@ -153,7 +146,7 @@ final class FormPage
             'send'    => ['url' => $this->url($this->task), 'token' => Session::getFormToken(), 'with' => $this->send],
             'cancel'  => $this->cancel,
             'parts'   => (object) $this->component->scripts()->parts($this->app),
-            'scripts' => (object) array_filter($this->scripts, 'strlen'),
+            'scripts' => (object) $this->component->scripts()->inputs($this->app, $this->form->inputs),
             'texts'   => $texts,
         ] + array_filter(['draft' => $this->draft, 'preview' => $this->preview]);
     }

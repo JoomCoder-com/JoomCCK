@@ -39,7 +39,17 @@ final class Translations
     {
         $own = $texts[self::KEY][self::reader()] ?? null;
 
-        return \is_array($own) ? self::over($texts, $own) : $texts;
+        return self::inRows(\is_array($own) ? self::over($texts, $own) : $texts);
+    }
+
+    /** A row keeps its texts in other languages itself. */
+    private static function inRows(array $texts): array
+    {
+        return array_map(static fn (mixed $one) => match (true) {
+            !\is_array($one)     => $one,
+            array_is_list($one) => array_map(static fn (mixed $row) => \is_array($row) ? self::of($row) : $row, $one),
+            default             => self::inRows($one),
+        }, $texts);
     }
 
     /** A text somebody typed; the name of a language text becomes that text. */
@@ -63,6 +73,18 @@ final class Translations
         $kept   = array_filter(array_map('strval', array_keys($texts)), static fn (string $tag) => preg_match('/^[a-z]{2,3}-[A-Za-z0-9]{2,8}$/', $tag) === 1);
 
         return $others + array_combine($kept, array_map(static fn (string $tag) => $names[$tag] ?? $tag, $kept));
+    }
+
+    /** Everything there is in other languages, also inside of it: tag => texts. */
+    public static function in(array $values): array
+    {
+        $found = (array) ($values[self::KEY] ?? []);
+
+        foreach (array_filter(array_diff_key($values, [self::KEY => '']), 'is_array') as $one) {
+            $found += self::in($one);
+        }
+
+        return $found;
     }
 
     /** Without the languages nobody wrote anything in. */

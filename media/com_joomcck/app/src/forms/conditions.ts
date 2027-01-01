@@ -1,5 +1,21 @@
 import type { Condition } from './types';
 
+/** Which of these questions are shown. One can depend on another that is itself not shown: that counts as not answered. */
+export function shownOf(paths: string[], conditionsOf: (path: string) => Condition[], get: (path: string) => unknown): Record<string, boolean> {
+  const here = new Set(paths);
+  const known: Record<string, boolean> = {};
+  const isShown = (path: string): boolean => {
+    if (!(path in known)) {
+      // Two questions that wait for each other: the first one is shown.
+      known[path] = true;
+      known[path] = conditionsOf(path).every((condition) => met(condition, (other) => (here.has(other) && isShown(other) ? get(other) : null)));
+    }
+    return known[path];
+  };
+  for (const path of paths) isShown(path);
+  return known;
+}
+
 /** The same as Condition::met() on the server. */
 export function met(condition: Condition, valueOf: (path: string) => unknown): boolean {
   if (condition[0] === 'all' || condition[0] === 'any') {

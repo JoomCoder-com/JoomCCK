@@ -22,8 +22,9 @@ Joomla 6 too.
 
 ## What works today
 
-- Apps (called sections in version 6) with content types, 14 field types, lists, records and forms
+- Apps (called sections in version 6) with content types, 15 field types, lists, records and forms
 - Pictures, galleries, sound, videos and files: uploads in parts, sizes made when they are needed, download rights
+- Repeatable groups: questions people answer several times, such as phone numbers with a name
 - Categories with own pages, readable addresses, access levels and settings
 - Tags: in the form and on the page of a record, as a filter, and a page to rename and merge them
 - Ratings with stars: one for a record or several lines like "Price" and "Service", with three ways to work out the result

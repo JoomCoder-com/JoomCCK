@@ -42,7 +42,7 @@ use Joomla\Utilities\ArrayHelper;
 
 /**
  * What every layout gets as $displayData['ui']: the small set of things a layout needs.
- * field() and render() return finished HTML; everything else is plain and has to be escaped.
+ * field(), value() and render() return finished HTML; everything else is plain and has to be escaped.
  */
 final class Ui
 {
@@ -411,16 +411,31 @@ final class Ui
             return '';
         }
 
-        return $this->component->layouts()->renderFirst(
-            ['fields.' . $field->name . '.output', 'fields.' . $field->fieldType . '.output', 'fields.base.output'],
+        return $this->value($record, $field, $record->value($field->name), $place);
+    }
+
+    /**
+     * The same for an answer inside a field, such as one of a repeatable group: $type->parts($field) are its questions
+     * and $type->entries($values, $field) the answers.
+     *
+     * @param string[]             $values
+     * @param FieldDefinition|null $around The field it is in. Its own layout is fields/<that field>/<name>/output.php
+     */
+    public function value(Record $record, FieldDefinition $field, array $values, string $place = 'record', ?FieldDefinition $around = null): string
+    {
+        $plugin = $this->component->fields()->get($field->fieldType);
+
+        return $plugin === null ? '' : $this->component->layouts()->renderFirst(
+            ['fields.' . ($around === null ? '' : $around->name . '.') . $field->name . '.output', 'fields.' . $field->fieldType . '.output', 'fields.base.output'],
             [
                 'ui'     => $this,
                 'app'    => $this->app,
                 'field'  => $field,
+                'type'   => $plugin,
                 'record' => $record,
                 'place'  => $place,
-                'values' => $record->value($field->name),
-                'texts'  => $plugin->display($record->value($field->name), $field),
+                'values' => $values,
+                'texts'  => $plugin->display($values, $field),
                 'files'  => $plugin instanceof FileField ? $this->files($record, $field) : [],
             ],
             $this->app

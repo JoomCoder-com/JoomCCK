@@ -10,7 +10,6 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
-use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Form\Filling;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
@@ -117,13 +116,6 @@ final class AfterSaving
     /** @param string[] $values */
     private function answer(FieldDefinition $field, array $values): string
     {
-        $type = $this->registry->get($field->fieldType);
-
-        return match (true) {
-            $type === null                     => '',
-            // What a page would make a link or a picture of.
-            $type->storage() === Storage::Data => implode(', ', array_filter(array_map($type->plainText(...), $values), 'strlen')),
-            default                            => implode(', ', $type->display($values, $field)),
-        };
+        return implode(', ', $this->registry->get($field->fieldType)?->asText($values, $field) ?? []);
     }
 }

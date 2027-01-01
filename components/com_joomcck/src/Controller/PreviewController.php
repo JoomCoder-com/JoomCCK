@@ -12,8 +12,6 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Form\DraftSeal;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
-use JoomCoder\Component\Joomcck\Administrator\Form\Input;
-use JoomCoder\Component\Joomcck\Administrator\Layout\ScriptOverrides;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Site\Helper\Ui;
 use Joomla\CMS\Factory;
@@ -38,20 +36,12 @@ class PreviewController extends BaseController
         $app       = \in_array($type?->id, $app->typeIds ?? [], true) ? $app : null;
         $drawn     = $component->recordForms()->draft($form, $app, $type);
         $scripts   = $component->scripts();
-        $kinds     = [];
-
-        foreach ($structure->fieldsOf($type->id) as $field) {
-            $kinds['fields.' . $field->name] = [$field->name, $field->fieldType];
-        }
 
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'form'    => $drawn,
             'parts'   => (object) $scripts->parts($app),
-            'scripts' => (object) array_filter(array_map(
-                static fn (Input $input) => $scripts->input($app, $input->is, ...($kinds[$input->path()] ?? [])) ?: ScriptOverrides::module($input),
-                $drawn->inputs
-            ), 'strlen'),
+            'scripts' => (object) $scripts->inputs($app, $drawn->inputs),
             'texts'   => FormTexts::all(true),
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $this->app->close();

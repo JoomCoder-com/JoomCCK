@@ -22,7 +22,7 @@
 .com-joomcck .jcck-form .jcck-form-title { @apply jcck:m-0 jcck:text-lg; }
 .com-joomcck .jcck-form .jcck-form-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; }
 @container jcck-form (width > 36rem) { .com-joomcck .jcck-form .jcck-form-row-widths { grid-template-columns: var(--jcck-row); } }
-.com-joomcck .jcck-form :is(.jcck-form-row, .jcck-form-column, .jcck-form-page) > * { min-width: 0; }
+.com-joomcck .jcck-form :is(.jcck-form-row, .jcck-form-column, .jcck-form-page, .jcck-rows-parts) > * { min-width: 0; }
 .com-joomcck .jcck-form .jcck-form-line { @apply jcck:m-0 jcck:border-0 jcck:border-t jcck:border-solid; border-color: var(--jcck-border); opacity: 1; }
 .com-joomcck .jcck-form .jcck-form-picture { @apply jcck:block jcck:h-auto jcck:max-w-full; border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-form .jcck-form-text > div > :last-child { margin-block-end: 0; }
@@ -30,12 +30,12 @@
 /* A frame of its own: what is in it looks the same as in a box. */
 .com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-form-tabs) { @apply jcck:border jcck:border-solid; background: var(--jcck-surface); border-color: var(--jcck-border); border-radius: var(--jcck-radius); box-shadow: var(--jcck-box-shadow); }
 .com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-form-tabs) .jcck-form-page { padding: var(--jcck-gap); }
-.com-joomcck .jcck-form .jcck-form-fold summary { @apply jcck:flex jcck:min-h-11 jcck:cursor-pointer jcck:list-none jcck:items-center jcck:gap-2.5; padding: 0.625rem var(--jcck-gap); font-weight: var(--jcck-label-weight); }
-.com-joomcck .jcck-form .jcck-form-fold summary::-webkit-details-marker { display: none; }
-.com-joomcck .jcck-form .jcck-form-fold summary::before { @apply jcck:size-2 jcck:shrink-0 jcck:border-solid; content: ""; border-width: 0 2px 2px 0; border-color: currentColor; transform: rotate(-45deg); }
-.com-joomcck .jcck-form .jcck-form-fold summary:dir(rtl)::before { transform: rotate(135deg); }
-.com-joomcck .jcck-form .jcck-form-fold[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
-.com-joomcck .jcck-form .jcck-form-fold summary:focus-visible { outline: 2px solid var(--jcck-focus); outline-offset: -2px; border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-rows-body) > summary { @apply jcck:flex jcck:min-h-11 jcck:cursor-pointer jcck:list-none jcck:items-center jcck:gap-2.5; padding: 0.625rem var(--jcck-gap); font-weight: var(--jcck-label-weight); }
+.com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-rows-body) > summary::-webkit-details-marker { display: none; }
+.com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-rows-body) > summary::before { @apply jcck:size-2 jcck:shrink-0 jcck:border-solid; content: ""; border-width: 0 2px 2px 0; border-color: currentColor; transform: rotate(-45deg); }
+.com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-rows-body) > summary:dir(rtl)::before { transform: rotate(135deg); }
+.com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-rows-body)[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+.com-joomcck .jcck-form :is(.jcck-form-fold, .jcck-rows-body) > summary:focus-visible { outline: 2px solid var(--jcck-focus); outline-offset: -2px; border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-form .jcck-form-fold[open] > .jcck-form-page { padding-block-start: 0.25rem; }
 /* The tabs stay in one row, which scrolls on a phone. */
 .com-joomcck .jcck-form .jcck-tabs { @apply jcck:flex jcck:gap-1 jcck:overflow-x-auto jcck:border-0 jcck:border-b jcck:border-solid jcck:px-2; border-color: var(--jcck-border); scrollbar-width: thin; }
@@ -62,7 +62,7 @@
   .com-joomcck .jcck-form .jcck-input { grid-template-columns: var(--jcck-field-columns); column-gap: 1.25rem; align-items: baseline; }
   .com-joomcck .jcck-form :is(.jcck-input-textarea, .jcck-input-editor, .jcck-input-media, .jcck-input-files) { align-items: start; }
   .com-joomcck .jcck-form .jcck-input:has(.jcck-switch:first-child) { align-items: center; }
-  .com-joomcck .jcck-form :is(.jcck-form-row, .jcck-files) .jcck-input { grid-template-columns: minmax(0, 1fr); }
+  .com-joomcck .jcck-form :is(.jcck-input:has(> .jcck-answer > .jcck-lock > * > .jcck-rows-cards), :is(.jcck-form-row, .jcck-rows-parts, .jcck-files) .jcck-input) { grid-template-columns: minmax(0, 1fr); }
 }
 .com-joomcck .jcck-form .jcck-answer { min-width: 0; }
 .com-joomcck .jcck-form .jcck-label { @apply jcck:m-0 jcck:block; font-weight: var(--jcck-label-weight); }
@@ -113,7 +113,7 @@
 .com-joomcck .jcck-switch::before { @apply jcck:absolute jcck:size-5 jcck:rounded-full; content: ""; inset-block-start: 0.25rem; inset-inline-start: 0.25rem; background: var(--jcck-surface); transition: inset-inline-start 0.15s; }
 .com-joomcck .jcck-switch:checked { background: var(--jcck-accent); }
 .com-joomcck .jcck-switch:checked::before { inset-inline-start: 1.5rem; background: var(--jcck-accent-text); }
-@media (prefers-reduced-motion: reduce) { .com-joomcck :is(.jcck-switch, .jcck-switch::before) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .com-joomcck :is(.jcck-switch, .jcck-switch::before) { transition: none; } .com-joomcck details::details-content { transition: none; } }
 .com-joomcck .jcck-form .jcck-link { @apply jcck:mt-1 jcck:min-h-6 jcck:cursor-pointer jcck:border-0 jcck:bg-transparent jcck:p-0 jcck:text-sm jcck:underline; color: inherit; }
 .com-joomcck .jcck-search { position: relative; }
 .com-joomcck .jcck-picked { @apply jcck:mt-0 jcck:mb-2 jcck:flex jcck:list-none jcck:flex-wrap jcck:gap-2 jcck:p-0; }
@@ -126,8 +126,22 @@
 .com-joomcck .jcck-options [aria-disabled] { opacity: 0.65; cursor: default; }
 .com-joomcck .jcck-rows-list { @apply jcck:mt-0 jcck:mb-3 jcck:grid jcck:list-none jcck:gap-3 jcck:p-0; }
 .com-joomcck .jcck-rows-row { @apply jcck:flex jcck:items-start jcck:gap-3; }
-.com-joomcck .jcck-rows-row > .jcck-form-row { @apply jcck:flex-1; }
-.com-joomcck .jcck-rows-row > .jcck-tools { @apply jcck:mt-7; }
+.com-joomcck .jcck-rows-body { @apply jcck:m-0 jcck:min-w-0 jcck:flex-1 jcck:border-0 jcck:bg-transparent jcck:p-0; }
+.com-joomcck .jcck-rows-body > summary { color: inherit; }
+.com-joomcck .jcck-rows-body > summary ~ * { padding-block-start: 0.25rem; }
+.com-joomcck .jcck-form .jcck-rows-lines > li > .jcck-rows-body > .jcck-form-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+/* The room for the buttons is there before they are, and in every line the same: the columns stay where they are. */
+.com-joomcck .jcck-rows-lines > li > .jcck-tools { @apply jcck:mt-7 jcck:justify-end; min-inline-size: 5.25rem; }
+.com-joomcck .jcck-rows-lines:has(> :nth-child(3)) > li > .jcck-tools { min-inline-size: 8rem; }
+/* A card has its tools in the line of its title. */
+.com-joomcck .jcck-rows-cards > li { @apply jcck:relative jcck:border jcck:border-solid; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-rows-cards > li > .jcck-tools { @apply jcck:absolute; inset-block-start: 0.25rem; inset-inline-end: 0.25rem; }
+.com-joomcck .jcck-form .jcck-rows-title { @apply jcck:flex jcck:min-h-12 jcck:items-center; padding-inline: var(--jcck-gap); font-weight: var(--jcck-label-weight); }
+.com-joomcck .jcck-form .jcck-rows-cards > li:has(> .jcck-tools) > * > .jcck-rows-title { padding-inline-end: 8.75rem; }
+.com-joomcck .jcck-rows-title > span { @apply jcck:min-w-0; overflow-wrap: anywhere; }
+.com-joomcck .jcck-rows-title > small { @apply jcck:font-normal; color: var(--jcck-muted); }
+.com-joomcck .jcck-form .jcck-rows-parts { @apply jcck:grid; gap: var(--jcck-spacing); padding: 0.25rem var(--jcck-gap) var(--jcck-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; }
+.com-joomcck .jcck-rows-parts > :is(.jcck-input-textarea, .jcck-input-rows, .jcck-input-words, .jcck-input:has(> .jcck-answer > .jcck-lock > .jcck-choices)) { grid-column: 1 / -1; }
 .com-joomcck .jcck-rows-row .jcck-label { @apply jcck:text-sm; }
 .com-joomcck .jcck-tools { @apply jcck:flex jcck:shrink-0 jcck:gap-1; }
 .com-joomcck .jcck-tools .jcck-button { @apply jcck:size-10 jcck:justify-center jcck:p-0; }
@@ -147,7 +161,13 @@
 .com-joomcck .jcck-draft > p { @apply jcck:m-0; }
 .com-joomcck .jcck-draft-kept { @apply jcck:mt-2 jcck:mb-0 jcck:text-sm; color: var(--jcck-muted); }
 .com-joomcck .jcck-draft-failed { color: var(--jcck-danger); }
-@container jcck-form (width <= 30rem) { .com-joomcck .jcck-rows-row { flex-wrap: wrap; } .com-joomcck .jcck-rows-row > .jcck-tools { margin-block-start: 0; } }
+/* Where a line can need several, it is told from the next one. */
+@container jcck-form (width <= 36rem) { .com-joomcck .jcck-rows-lines > li + li { @apply jcck:border-0 jcck:border-t jcck:border-solid jcck:pt-3; border-color: var(--jcck-border); } }
+@container jcck-form (width <= 30rem) {
+  .com-joomcck .jcck-rows-lines > li { @apply jcck:flex-col; }
+  .com-joomcck .jcck-rows-lines > li > .jcck-rows-body { inline-size: 100%; }
+  .com-joomcck .jcck-rows-lines > li > .jcck-tools { margin-block-start: 0; min-inline-size: 0; }
+}
 /* The colours of the person's own high contrast mode. */
 @media (forced-colors: active) {
   .com-joomcck .jcck-switch { appearance: auto; }

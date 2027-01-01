@@ -36,7 +36,7 @@ $build = static function (array $rule) use (&$build): Condition {
         'below'  => Condition::below($path, (float) $values[0]),
     };
 };
-['rules' => $rules, 'conditions' => $conditions, 'values' => $values, 'forms' => $forms] = json_decode(stream_get_contents(STDIN), true);
+['rules' => $rules, 'conditions' => $conditions, 'values' => $values, 'forms' => $forms, 'rows' => $rows] = json_decode(stream_get_contents(STDIN), true);
 
 // A price that is only asked for a flat, a floor that is only asked with a price, and a box for houses.
 $form = static fn (): Form => new Form(
@@ -46,8 +46,27 @@ $form = static fn (): Form => new Form(
     Block::box('House', Input::text('garden')->label('Garden')->required())->showWhen('kind', 'house'),
     Input::rows('people', Input::text('name')->label('Name')->required()->max(5), Input::text('phone'))->max(2)
 );
-$read = static function (array $raw) use ($form): array {
-    $answers = $form()->read($raw);
+// Rows of two kinds, with rules between their questions, and rows inside of them.
+$things = static fn (): Form => new Form(
+    Input::rows(
+        'things',
+        Input::text('label')->label('Label')->required(),
+        Input::menu('type')->options(['text' => 'Text', 'number' => 'Number'])->required()->default('text'),
+        Input::toggle('more'),
+        Input::text('why')->label('Why')->showWhen('more', true)->required(),
+        Input::text('how')->showWhen('why'),
+        Input::text('note')->label('Note')->required(Condition::is('type', 'number')),
+        Input::rows('links', Input::link('url')->label('Address')->required(), Input::toggle('open', true))
+    )->kinds('type', [
+        'text'   => [
+            Input::number('params.max')->default(5)->min(1),
+            Block::box('Hint', Input::text('params.hint'), Input::text('params.size')->showWhen('params.hint', 'big')->required())->showWhen(Condition::above('params.max', 9)),
+        ],
+        'number' => [Input::number('params.decimals')->label('Decimals')->required()->max(6), Input::text('params.unit')->showWhen('more', true)],
+    ])
+);
+$read = static function (array $raw, ?callable $of = null) use ($form): array {
+    $answers = ($of ?? $form)()->read($raw);
 
     return ['values' => $answers->all(), 'errors' => array_keys($answers->errors())];
 };
@@ -55,6 +74,8 @@ $read = static function (array $raw) use ($form): array {
 echo json_encode([
     'form'       => json_decode(json_encode($form()->fill([]))),
     'read'       => array_map($read, $forms),
+    'things'     => json_decode(json_encode($things()->fill([]))),
+    'rows'       => array_map(static fn (array $row) => $read(['things' => [$row]], $things), $rows),
     'rules'      => array_map(static fn (array $case) => (new CoreRule($case[0], $case[1], 'wrong'))->check($case[2], new Answers()) === null, $rules),
     'conditions' => array_map(static fn (array $rule) => $build($rule)->met(static fn (string $path) => $values[$path] ?? null), $conditions),
 ]);

@@ -1,6 +1,7 @@
 import { computed, effectScope, inject, onScopeDispose, reactive, ref, shallowRef, toRaw, watch, type InjectionKey } from 'vue';
 import { filled, offered, optionsOf } from './answers';
-import { met } from './conditions';
+import { met, shownOf } from './conditions';
+import { askedIn, dropBlank, partAt } from './rows';
 import { isEmpty, wrongIn } from './rules';
 import type { BlockSchema, Condition, Errors, FormSettings, InputSchema, Option } from './types';
 
@@ -24,7 +25,7 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
   /** Does somebody ask people before they leave with answers that are not kept? */
   const isWatched = ref(false);
   const before = new Map<string, { ask: BeforeSend; isRead: boolean }>();
-  const openers = new Set<(path: string) => void>();
+  const openers = new Set<(question: string, path: string) => void>();
   const steps = shallowRef<Steps | null>(null);
   const conditions: Record<string, Condition[]> = {};
 
@@ -54,20 +55,7 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
     place[last] = value;
   }
 
-  /** A question can depend on one that is itself not shown: that one counts as not answered. */
-  const shown = computed(() => {
-    const known: Record<string, boolean> = {};
-    const isShown = (path: string): boolean => {
-      if (!(path in known)) {
-        // Two questions that wait for each other: the first one is shown.
-        known[path] = true;
-        known[path] = (conditions[path] ?? []).every((condition) => met(condition, (other) => (other in inputs && isShown(other) ? get(other) : null)));
-      }
-      return known[path];
-    };
-    for (const path of Object.keys(inputs)) isShown(path);
-    return known;
-  });
+  const shown = computed(() => shownOf(Object.keys(inputs), (path) => conditions[path] ?? [], get));
 
   const valueOf = (path: string): unknown => (shown.value[path] === false ? null : get(path));
 
@@ -106,9 +94,15 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
   /** The question a message or an answer belongs to: "people" for "people.0.name". */
   const questionOf = (path: string): string => (path in inputs ? path : (Object.keys(inputs).find((known) => path.startsWith(`${known}.`)) ?? path));
 
+  /** The question with this path, also one in a row: "people.0.name". */
+  function inputAt(path: string): InputSchema | undefined {
+    const name = questionOf(path);
+    return name === path ? inputs[path] : partAt(inputs[name], get(name), path.slice(name.length + 1));
+  }
+
   /** Checks one answer the way the server will. Returns whether it is fine. */
   function check(path: string, input: InputSchema): boolean {
-    const value = get(path);
+    const value = get(path) ?? input.start;
     clear(path);
     if (isLocked(input)) return true;
 
@@ -121,19 +115,18 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
     if (wrong !== null) errors[path] = [wrong];
 
     if (input.is === 'rows') {
-      (value as unknown[]).forEach((_row, i) => {
-        for (const [name, part] of Object.entries(input.inputs ?? {})) check(`${path}.${i}.${name}`, part);
+      (value as unknown[]).forEach((row, i) => {
+        for (const [name, part] of Object.entries(askedIn(input, row, `${path}.${i}`))) check(`${path}.${i}.${name}`, part);
       });
     }
 
     return !Object.keys(errors).some((key) => key === path || key.startsWith(`${path}.`));
   }
 
-  /** Rows nobody filled in are not sent: the server numbers the rest, and its messages have to fit. */
   function dropEmptyRows(): void {
     for (const [path, input] of Object.entries(inputs)) {
       const rows = get(path);
-      if (input.is === 'rows' && Array.isArray(rows) && rows.some(isEmpty)) set(path, rows.filter((row) => !isEmpty(row)));
+      if (input.is === 'rows' && Array.isArray(rows)) dropBlank(input, rows);
     }
   }
 
@@ -199,7 +192,7 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
 
   return {
     settings, element, inputs, blocks, values, errors, message, isBusy, isRefused, waiting, isWatched, shown, general, steps,
-    get, set, isAsked, isMet, isLocked, isRequired, text, clear, check, checkAll, checkThese, dropEmptyRows, questionOf,
+    get, set, isAsked, isMet, isLocked, isRequired, text, clear, check, checkAll, checkThese, dropEmptyRows, questionOf, inputAt,
     /** The options that can be chosen now, or null for all of them. */
     left: (path: string): Option[] | null => left[path]?.value ?? null,
     /** Is the answer still the one it was filled in with, or one nobody could change? */
@@ -208,12 +201,13 @@ export function createForm(settings: FormSettings, element: HTMLFormElement) {
     stop: (): void => scope.stop(),
     id: (path: string): string => `${settings.prefix ?? 'jcck'}-${path.replaceAll('.', '-')}`,
     heading: `h${settings.heading ?? 2}`,
-    /** For a part that hides some of the questions, such as tabs: run when one of them has to be seen. */
-    onReveal: (open: (path: string) => void): void => {
+    /** For a part that hides some of the questions, such as tabs: run when one of them has to be seen. It gets the
+     *  question, and the whole path: for one in a row that is more. */
+    onReveal: (open: (question: string, path: string) => void): void => {
       openers.add(open);
       onScopeDispose(() => openers.delete(open));
     },
-    reveal: (path: string): void => { for (const open of openers) open(questionOf(path)); },
+    reveal: (path: string): void => { for (const open of openers) open(questionOf(path), path); },
     /** @param isRead True when it only writes the last value: then it is also run to keep a draft */
     beforeSend: (path: string, ask: BeforeSend, isRead = false): void => {
       before.set(path, { ask, isRead });

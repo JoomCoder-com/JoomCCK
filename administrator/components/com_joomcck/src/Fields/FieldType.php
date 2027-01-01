@@ -79,6 +79,27 @@ abstract class FieldType
         return [];
     }
 
+    /**
+     * Completes the settings before they are stored, for what nobody has to type.
+     *
+     * @param array<string, mixed> $settings Already checked
+     *
+     * @return array<string, mixed>
+     */
+    public function complete(array $settings): array
+    {
+        return $settings;
+    }
+
+    /**
+     * Can it be one of the questions of a repeatable group? Not when Joomla draws its input, such as an editor or the
+     * media manager, and not with uploads.
+     */
+    public function fitsInGroup(): bool
+    {
+        return true;
+    }
+
     /** @return array<string, string> value => label, for fields with a fixed choice. */
     public function options(FieldDefinition $field): array
     {
@@ -138,6 +159,20 @@ abstract class FieldType
     public function display(array $values, FieldDefinition $field): array
     {
         return $values;
+    }
+
+    /**
+     * The same for a text that is not on a page, such as an e-mail: a link is its address there.
+     *
+     * @param string[] $values
+     *
+     * @return string[]
+     */
+    public function asText(array $values, FieldDefinition $field): array
+    {
+        return $this->storage() === Storage::Data
+            ? array_values(array_filter(array_map($this->plainText(...), $values), 'strlen'))
+            : $this->display($values, $field);
     }
 
     /** What a value says, without markup. Only asked for Storage::Data; it is what people search and sort by. */

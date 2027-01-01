@@ -177,6 +177,25 @@ final class Block implements \JsonSerializable
     }
 
     /**
+     * Only the inputs, for a place where nothing holds them together. What a block depends on goes over to them.
+     *
+     * @param array<int, self|Input> $parts
+     *
+     * @return Input[]
+     */
+    public static function flat(array $parts): array
+    {
+        return array_merge([], ...array_map(static function (self|Input $part): array {
+            if ($part instanceof Input) {
+                return [$part];
+            }
+
+            return array_map(static fn (Input $input) => $part->shown === null ? $input
+                : (clone $input)->showWhen($input->condition()?->and($part->shown) ?? $part->shown), self::flat($part->children));
+        }, array_values($parts)));
+    }
+
+    /**
      * An input is only named: the form holds all of them in one list.
      *
      * @param array<int, Block|Input> $parts

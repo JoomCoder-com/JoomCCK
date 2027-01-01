@@ -1934,6 +1934,152 @@ async function change() {
   }
 }
 
+/** A repeatable group: its owner makes one, and people add entries. */
+async function groups() {
+  const w = await world(site, results, 'g');
+  const app = (await w.makeApp(`Contacts ${stamp}`)).data;
+  const [appId, typeId] = [app.id, app.types[0]];
+  await w.call('types.save', { id: typeId, values: { title: 'Contact', state: '1', params: { submit_access: '2', autopublish: '1', default_access: '1', change_in: 'record' } } });
+  const page = await open({ width: 1280, height: 1000 });
+  const at = (path) => page.locator(`[data-jcck-path="${path}"]`);
+  const focused = () => page.evaluate(() => document.activeElement?.name || document.activeElement?.ariaLabel || document.activeElement?.innerText);
+  const folder = `${folderOf(site)}/templates/cassiopeia/html/com_joomcck/apps/${(await w.call('apps.list')).data.find((row) => row.id === appId).alias}`;
+
+  try {
+    // ---- Its owner makes one
+    await login(page);
+    await page.goto(`${admin}#/types/${typeId}`);
+    await page.getByRole('button', { name: 'Add a field' }).click();
+    await page.getByRole('button', { name: 'Repeatable group' }).click();
+    await at('label').locator('input').first().fill('People');
+    const list = at('params.questions');
+    const card = (i) => list.locator('.jcck-rows-row').nth(i);
+    const add = list.getByRole('button', { name: 'Add a question' });
+    const say = (i, name) => at(`params.questions.${i}.${name}`).locator('.jcck-control, .jcck-switch').first();
+    const save = page.locator('.jcck-panel').getByRole('button', { name: 'Save', exact: true });
+    await save.click();
+    await at('params.questions').locator('.jcck-error').first().waitFor();
+    check('a group needs a question, and there is one to write in', await page.locator('.jcck-form-errors li').innerText() === 'Questions' && await focused() === 'params.questions.0.label', await focused());
+    await say(0, 'label').fill('Name');
+    await say(0, 'required').check();
+    await add.click();
+    check('a new question is open and has the focus', await focused() === 'params.questions.1.label', await focused());
+    await page.keyboard.type('Mail');
+    await say(1, 'type').selectOption('email');
+    check('a kind has its own settings', await at('params.questions.1.params.maxlength').count() === 0 && await at('params.questions.0.params.maxlength').isVisible());
+    await add.click();
+    await page.keyboard.type('Price');
+    await say(2, 'type').selectOption('number');
+    await say(2, 'params.decimals').fill('9');
+    await say(2, 'type').selectOption('select');
+    check('another kind starts new', await say(2, 'params.options').inputValue() === '' && await at('params.questions.2.params.decimals').count() === 0);
+    await say(2, 'type').selectOption('number');
+    check('and who comes back finds what was there', await say(2, 'params.decimals').inputValue() === '9');
+    for (const i of [2, 0]) await card(i).locator('summary').first().click();
+    check('a closed one says what it is', (await card(2).locator('summary').first().innerText()).replace(/\s+/g, ' ') === 'Price Number' && await say(2, 'label').isHidden(), await card(2).locator('summary').first().innerText());
+    await save.click();
+    await page.locator('#jcck-field-params-questions-2-params-decimals-error').waitFor();
+    check('a mistake opens the question it is in, and no other', await focused() === 'params.questions.2.params.decimals' && await say(0, 'label').isHidden() && (await page.locator('.jcck-form-errors li').innerText()) === 'Questions, Entry 3: Decimals', `${await focused()} ${await page.locator('.jcck-form-errors li').innerText()}`);
+    await look(page, 'group-settings', APP);
+    await say(2, 'params.decimals').fill('2');
+    await card(2).getByRole('button', { name: 'Move up: Price' }).click();
+    check('questions change places, open ones stay open', await say(1, 'label').inputValue() === 'Price' && await say(1, 'params.decimals').isVisible() && await focused() === 'Move up: Price', await focused());
+    await save.click();
+    await page.locator('.jcck-list li', { hasText: 'People' }).waitFor();
+    const fieldId = (await w.call('types.get', { id: typeId })).data.fields.find((field) => field.name === 'people').id;
+    const kept = async () => (await w.call('fields.get', { id: fieldId })).data.form.values.params.questions.map(({ name, type, required, params }) => [name, type, required, params?.decimals].filter(Boolean).join(' ')).join();
+    check('it is saved', await kept() === 'name text 1,price number 0 2,mail email 0', await kept());
+    await page.locator('.jcck-list li', { hasText: 'People' }).getByRole('button', { name: /^People/ }).click();
+    await card(2).waitFor();
+    check('next time all are closed', await list.locator('details.jcck-rows-body[open]').count() === 0 && await list.locator('.jcck-rows-row').count() === 3);
+
+    const question = (label, type, params = {}) => ({ label, type, required: '0', params });
+    const second = await w.field(typeId, 'group', 'Hours', {}, { min: '2', max: '3', add_text: 'Add a season', questions: [question('Season', 'text'), question('From', 'date'), question('Days', 'select', { options: 'Monday\nTuesday', multiple: '1' }), question('Pages', 'url', { max: '2', labels: '1' })] });
+    if (second.status !== 200) throw new Error(second.raw);
+    mkdirSync(`${folder}/fields/people/mail`, { recursive: true });
+    writeFileSync(`${folder}/fields/people/mail/input.js`, `export default { props: ['path', 'input', 'modelValue', 'attrs'], emits: ['update:modelValue'],
+      template: '<button type="button" class="own-mail" :id="attrs.id" @click="$emit(\\'update:modelValue\\', path.split(\\'.\\')[2] + \\'@example.com\\')">{{ modelValue || "none" }}</button>' };`);
+
+    // ---- People fill it in
+    await logIn(page);
+    await page.goto(`${base}/index.php?option=com_joomcck&view=form&app_id=${appId}&type_id=${typeId}`);
+    await page.locator('.own-mail').waitFor();
+    await look(page, 'group-form', '.com-joomcck');
+    const lines = at('fields.people').locator('.jcck-rows-row');
+    const places = () => lines.first().locator('.jcck-input').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().left)).join());
+    const before = await places();
+    await at('fields.people.0.price').locator('input').click();
+    await page.keyboard.type('12');
+    check('the first letter makes an entry, and nobody loses their place', await focused() === 'fields.people.0.price' && await at('fields.people.0.price').locator('input').inputValue() === '12' && await places() === before, `${await focused()} ${before} ${await places()}`);
+    await at('fields.people').getByRole('button', { name: 'Add an entry' }).click();
+    await page.keyboard.type('Sara');
+    await page.locator('.own-mail').nth(1).click();
+    check('an own script draws one question in every entry', (await page.locator('.own-mail').allInnerTexts()).join() === 'none,1@example.com', (await page.locator('.own-mail').allInnerTexts()).join());
+    const hours = at('fields.hours').locator('.jcck-rows-cards > li');
+    check('the form starts with as many entries as there have to be', await hours.count() === 2);
+    await at('fields.hours.1.season').locator('input').fill('Summer');
+    await at('fields.hours.1.days').getByLabel('Tuesday').check();
+    await at('fields.hours.1.pages.0.url').locator('input').fill('example.com');
+    await page.getByLabel('Title').first().fill('A house');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.locator('.jcck-form-errors li').first().waitFor();
+    const named = await page.locator('.jcck-form-errors li').allInnerTexts();
+    check('mistakes are named with their entry', named.join() === 'People, Entry 1: Name,Hours,Hours: Address' && await focused() === 'fields.people.0.name', `${named} ${await focused()}`);
+    await page.locator('.jcck-form-errors li a').last().click();
+    check('a link leads into an entry of an entry', await focused() === 'fields.hours.0.pages.0.url', await focused());
+    await at('fields.hours.0.pages.0.url').locator('input').fill('https://example.com');
+    await at('fields.hours.0.pages').getByRole('button', { name: 'Add another' }).click();
+    check('rows inside have their own button', await at('fields.hours.0.pages.1.url').isVisible() && await hours.count() === 2);
+    await at('fields.hours.1.season').locator('input').fill('Winter');
+    await at('fields.hours').getByRole('button', { name: 'Add a season' }).click();
+    check('no more entries than allowed', await hours.count() === 3 && await at('fields.hours').getByRole('button', { name: 'Add a season' }).count() === 0);
+    await at('fields.hours').getByRole('button', { name: 'Move up: Entry 2' }).click();
+    check('entries change places with what is in them', await at('fields.hours.0.season').locator('input').inputValue() === 'Winter' && await at('fields.hours.1.days').getByLabel('Tuesday').isChecked() && await at('fields.hours.1.pages.0.url').locator('input').inputValue() === 'https://example.com' && !await at('fields.hours.0.days').getByLabel('Tuesday').isChecked());
+    await at('fields.hours').getByRole('button', { name: 'Remove: Entry 3' }).click();
+    check('after one is removed, the next one is there to go on', await hours.count() === 2 && await focused() === 'Remove: Entry 2', await focused());
+    await at('fields.people.0.name').locator('input').fill('Omar');
+    await page.setViewportSize({ width: 360, height: 800 });
+    await look(page, 'phone-group-form', '.com-joomcck');
+    const small = await page.evaluate(() => [...document.querySelectorAll('.jcck-rows-input :is(.jcck-control, .jcck-button, .jcck-choice)')].filter((one) => one.offsetParent && one.getBoundingClientRect().height < 40).map((one) => one.outerHTML.slice(0, 90)));
+    check('everything in an entry is large enough for a finger', small.length === 0, small.join(' | '));
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.waitForSelector('.jcck-record');
+    const row = (i) => page.locator('.jcck-field-people tbody tr').nth(i).innerText().then((text) => text.replace(/\s+/g, ' ').trim());
+    check('the record has a table', await row(0) === 'Omar 12.00' && await row(1) === 'Sara 1@example.com', `${await row(0)} / ${await row(1)}`);
+    await look(page, 'group-record', '.com-joomcck');
+    await page.setViewportSize({ width: 360, height: 800 });
+    await look(page, 'phone-group-record', '.com-joomcck');
+    await page.setViewportSize({ width: 1280, height: 1000 });
+
+    // ---- Later, with the pencil next to it
+    await page.getByRole('link', { name: 'Change People', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Remove: Entry 1' }).click();
+    await dialog.getByRole('button', { name: 'Add an entry' }).click();
+    await page.keyboard.type('Lina');
+    await look(page, 'group-dialog', '.jcck-change-dialog');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await page.locator('.jcck-field-people td', { hasText: 'Lina' }).waitFor();
+    check('a pencil changes the entries where they are', await row(0) === 'Sara 1@example.com' && await row(1) === 'Lina', `${await row(0)} / ${await row(1)}`);
+
+    // ---- In the dark
+    const record = page.url();
+    await sql(site, `UPDATE jc7_joomcck_apps SET params = JSON_SET(params, '$.color_mode', 'dark') WHERE id = ${appId}`);
+    await page.goto(record);
+    await look(page, 'dark-group-record', '.com-joomcck');
+    await page.locator('.jcck-record').getByRole('link', { name: 'Edit', exact: true }).click();
+    await hours.first().waitFor();
+    await look(page, 'dark-group-form', '.com-joomcck');
+    const weak = await page.evaluate(contrasts);
+    check('entries in the dark: edges and texts stand out', weak.length === 0, weak.join(', '));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+    for (const name of ['com_joomcck/apps', 'com_joomcck']) try { rmdirSync(`${folderOf(site)}/templates/cassiopeia/html/${name}`); } catch { /* not empty */ }
+  }
+}
+
 async function dark(page, eventsId) {
   // Joomla's admin template has its own switch; the app follows the attribute it sets.
   await page.evaluate(() => { document.documentElement.dataset.bsTheme = 'dark'; document.documentElement.dataset.colorScheme = 'dark'; });
@@ -1959,7 +2105,7 @@ async function inTurn(jobs) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, examples, builder, answers, editor, drafts, preview, change, filters, themes, upgrade };
+  const parts = { categories, media, tags, forms, groups, examples, builder, answers, editor, drafts, preview, change, filters, themes, upgrade };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   // Most websites have one language, so everything is looked at like that. The other tests have both all the time.

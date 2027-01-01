@@ -49,6 +49,11 @@ abstract class FileField extends FieldType
         return 1;
     }
 
+    public function fitsInGroup(): bool
+    {
+        return false;
+    }
+
     /** @return string[] The endings people can upload */
     public function endings(FieldDefinition $field): array
     {

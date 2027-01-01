@@ -75,8 +75,11 @@ final class Input implements \JsonSerializable
     /** @var array<string, mixed> What only this kind of input knows */
     private array $props = [];
 
-    /** @var Input[] The inputs of one row */
-    private array $inputs = [];
+    /** The questions of one row, for an input with rows */
+    private ?Rows $rows = null;
+
+    /** @var string[] The name and the type of the field it comes from, or nothing */
+    private array $origin = [];
 
     /** @param string $path Its place in the answers, for example "fields.city" */
     private function __construct(public readonly string $is, private string $path)
@@ -185,13 +188,30 @@ final class Input implements \JsonSerializable
         return (new self('words', $path))->multiple()->filter('plain');
     }
 
-    /** The same inputs several times, as rows people can add, sort and remove. */
-    public static function rows(string $path = '', self ...$inputs): self
+    /**
+     * The same inputs several times, as rows people can add, sort and remove. Their paths and the rules between them
+     * are about the row: Input::rows('', Input::text('name'), Input::text('why')->showWhen('name')). Not for an
+     * editor, a picture of the media manager, uploads, or who can do something.
+     */
+    public static function rows(string $path = '', Block|self ...$inputs): self
     {
-        $rows         = (new self('rows', $path))->filter('rows');
-        $rows->inputs = $inputs;
+        $rows       = new self('rows', $path);
+        $rows->rows = new Rows(Block::flat($inputs));
 
         return $rows;
+    }
+
+    /**
+     * Rows of different kinds: the answer to one of their questions says what is asked in addition.
+     *
+     * @param string                              $by    The path of that question
+     * @param array<string, array<int, Block|self>> $kinds By its answer
+     */
+    public function kinds(string $by, array $kinds): self
+    {
+        $this->rows = $this->rows->withKinds($by, array_map(Block::flat(...), $kinds));
+
+        return $this;
     }
 
     /** Files people send from their device. */
@@ -428,6 +448,14 @@ final class Input implements \JsonSerializable
         return $input;
     }
 
+    /** The field it is about. An own script for that field or its type is found by this. */
+    public function from(string $name, string $type): self
+    {
+        $this->origin = [$name, $type];
+
+        return $this;
+    }
+
     // ---- For the form
 
     /**
@@ -438,11 +466,17 @@ final class Input implements \JsonSerializable
      */
     public function translated(array $languages, string $at): self
     {
-        if ($this->inLanguages === null) {
+        if ($this->inLanguages === null && $this->rows === null) {
             return $this;
         }
 
-        $copy = clone $this;
+        $copy       = clone $this;
+        $copy->rows = $this->rows?->translated($languages);
+
+        if ($this->inLanguages === null) {
+            return $copy;
+        }
+
         $path = $this->inLanguages === '' ? $this->path : preg_replace('/[^.]+$/', $this->inLanguages, $this->path);
 
         foreach ($languages as $tag => $name) {
@@ -460,6 +494,18 @@ final class Input implements \JsonSerializable
     public function translations(): array
     {
         return $this->translations;
+    }
+
+    /** @return string[] The name and the type of the field it comes from, or nothing */
+    public function origin(): array
+    {
+        return $this->origin;
+    }
+
+    /** @return self[] The questions of its rows */
+    public function parts(): array
+    {
+        return $this->rows?->all() ?? [];
     }
 
     public function path(): string
@@ -645,11 +691,11 @@ final class Input implements \JsonSerializable
     /** What was sent, in the shape and with the content this input can have. */
     public function clean(mixed $raw): mixed
     {
-        if ($this->filter === 'rows') {
-            $rows = array_map(fn (array $row) => $this->cleanRow($row), array_values(array_filter(\is_array($raw) ? $raw : [], 'is_array')));
+        if ($this->rows !== null) {
+            $rows = array_map($this->rows->clean(...), array_filter(\is_array($raw) ? $raw : [], 'is_array'));
 
             // A row nobody filled in is no row.
-            return array_values(array_filter($rows, static fn (array $row) => array_filter($row, static fn (mixed $value) => !self::isEmpty($value)) !== []));
+            return array_values(array_filter($rows, fn (array $row) => !$this->rows->isBlank($row)));
         }
 
         if ($this->filter === 'files') {
@@ -684,6 +730,10 @@ final class Input implements \JsonSerializable
     /** A stored value as the browser has it. A choice that is gone is no choice any more. */
     public function known(mixed $stored): mixed
     {
+        if ($this->rows !== null) {
+            return array_map($this->rows->known(...), array_values(array_filter((array) $stored, 'is_array')));
+        }
+
         $value = $this->isMultiple ? array_values((array) $stored) : $stored;
         $value = self::plain($value);
 
@@ -699,6 +749,10 @@ final class Input implements \JsonSerializable
     /** An answer as the type it stands for: 12 and not "12". A number nobody filled in gets the one it starts with. */
     public function typed(mixed $value): mixed
     {
+        if ($this->rows !== null) {
+            return array_map($this->rows->typed(...), (array) $value);
+        }
+
         if ($this->is === 'number' && $value === '') {
             return $this->default ?? '';
         }
@@ -748,11 +802,7 @@ final class Input implements \JsonSerializable
             }
         }
 
-        foreach ($this->is === 'rows' ? $value : [] as $i => $row) {
-            foreach ($this->inputs as $input) {
-                $input->check($row[$input->path()] ?? null, $path . '.' . $i . '.' . $input->path(), $answers);
-            }
-        }
+        $this->rows?->check($value, $path, $answers);
     }
 
     /** For a value that turned out to be empty after all, such as an editor with an empty paragraph. */
@@ -795,8 +845,8 @@ final class Input implements \JsonSerializable
             'options'     => $this->options,
             'multiple'    => $this->isMultiple(),
             'props'       => $this->props,
-            'inputs'      => array_combine(array_map(static fn (self $input) => $input->path(), $this->inputs), $this->inputs),
             'languages'   => array_map(static fn (self $input) => $input->path(), $this->translations),
+            ...($this->rows?->jsonSerialize() ?? []),
         ], static fn (mixed $value) => $value !== '' && $value !== false && $value !== null && $value !== []);
     }
 
@@ -840,17 +890,6 @@ final class Input implements \JsonSerializable
             $this->isMultiple()    => '_items',
             default                => '_length',
         };
-    }
-
-    private function cleanRow(array $row): array
-    {
-        $clean = [];
-
-        foreach ($this->inputs as $input) {
-            $clean[$input->path()] = $input->clean($row[$input->path()] ?? null);
-        }
-
-        return $clean;
     }
 
     private static function cleanText(string|int|float|bool $text): string

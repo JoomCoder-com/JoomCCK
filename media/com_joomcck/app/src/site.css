@@ -118,6 +118,16 @@
 .com-joomcck .jcck-field dt { @apply jcck:text-sm jcck:font-normal; color: var(--jcck-muted); }
 .com-joomcck .jcck-field dd { @apply jcck:m-0; overflow-wrap: anywhere; }
 .com-joomcck .jcck-record > .jcck-fields, .com-joomcck.jcck-record > .jcck-fields { @apply jcck:max-w-3xl jcck:gap-5; }
+.com-joomcck .jcck-entries { @apply jcck:m-0 jcck:p-0; }
+.com-joomcck ul.jcck-entries { @apply jcck:grid jcck:list-none; }
+.com-joomcck .jcck-entries-cards { @apply jcck:gap-3; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.com-joomcck .jcck-entries-cards > li { @apply jcck:border jcck:border-solid jcck:p-4; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
+.com-joomcck .jcck-entries-lines { @apply jcck:gap-1; }
+.com-joomcck .jcck-entries-lines > li { @apply jcck:flex jcck:flex-wrap jcck:gap-x-2; }
+.com-joomcck .jcck-entries-lines > li > div:not(:last-child)::after { @apply jcck:ms-2; content: "\b7"; content: "\b7" / ""; color: var(--jcck-muted); }
+.com-joomcck .jcck-entries-lines > .jcck-entries-more { @apply jcck:text-sm; color: var(--jcck-muted); }
+.com-joomcck .jcck-table.jcck-entries tr > :first-child { @apply jcck:ps-0; }
+.com-joomcck .jcck-table.jcck-entries th { @apply jcck:text-sm jcck:font-normal; color: var(--jcck-muted); }
 .com-joomcck .jcck-kept { @apply jcck:mt-6 jcck:max-w-3xl jcck:border jcck:border-dashed jcck:p-4; border-color: var(--jcck-border); border-radius: var(--jcck-radius); }
 .com-joomcck .jcck-kept summary { @apply jcck:cursor-pointer; }
 .com-joomcck .jcck-meta { @apply jcck:mt-6 jcck:text-sm; color: var(--jcck-muted); }

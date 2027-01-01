@@ -28,6 +28,11 @@ final class Html extends FieldType implements ReadsVersion6
         return 'file-lines';
     }
 
+    public function fitsInGroup(): bool
+    {
+        return false;
+    }
+
     public function storage(): Storage
     {
         return Storage::Data;

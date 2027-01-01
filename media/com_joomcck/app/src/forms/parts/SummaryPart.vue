@@ -7,10 +7,18 @@ defineProps<{ general: string[] }>();
 const form = useForm();
 
 /** The questions with a message, in the order of the form, as links to them. */
-const wrong = computed(() => Object.entries(form.inputs).flatMap(([name, input]) => (!form.isAsked(name) ? [] : Object.keys(form.errors)
+const wrong = computed(() => Object.keys(form.inputs).flatMap((name) => (!form.isAsked(name) ? [] : Object.keys(form.errors)
   .filter((path) => path === name || path.startsWith(`${name}.`))
-  .map((path) => ({ path, label: [input.label ?? name, input.inputs?.[path.split('.').pop()!]?.label].filter(Boolean).join(': ') })))));
+  .map((path) => ({ path, label: labelOf(name, path) })))));
 
+/** One in a row is named together with the question it belongs to, and with its number when there are several rows. */
+function labelOf(name: string, path: string): string {
+  const label = form.inputs[name].label ?? name;
+  if (path === name) return label;
+  const row = Number.parseInt(path.slice(name.length + 1), 10);
+  const hasMore = (form.get(name) as unknown[] | undefined)?.length! > 1;
+  return [hasMore ? `${label}, ${form.text('entry', row + 1)}` : label, form.inputAt(path)?.label].filter(Boolean).join(': ');
+}
 </script>
 
 <template>

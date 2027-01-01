@@ -25,7 +25,11 @@ export interface InputSchema {
   options?: Option[];
   multiple?: true;
   props?: Record<string, unknown>;
+  /** Rows only: the questions of one, by their path in it, and those a row of some kind has in addition. */
   inputs?: Record<string, InputSchema>;
+  kinds?: { by: string; inputs: Record<string, Record<string, InputSchema>> };
+  /** In a row: the answer it starts with. The answers of a form have theirs from the server. */
+  start?: unknown;
   /** Settings only: the paths of the same text in the other languages of the website. */
   languages?: string[];
 }

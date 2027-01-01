@@ -7,7 +7,8 @@ import type { InputSchema } from './types';
 
 const props = defineProps<{ path: string; input: InputSchema }>();
 const { form, value, attrs, locked, leave } = useField(props);
-const component = computed(() => inputFor(props.input.is, form.settings.scripts[props.path]));
+/** In every row the same: "people.*.name". */
+const component = computed(() => inputFor(props.input.is, form.settings.scripts[props.path.replace(/\.\d+\./g, '.*.')]));
 /** With the options that can be chosen now. It keeps the look it has with all of them. */
 const input = computed<InputSchema>(() => {
   const options = form.left(props.path);

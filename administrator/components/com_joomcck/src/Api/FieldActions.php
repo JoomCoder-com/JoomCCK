@@ -60,6 +60,10 @@ final class FieldActions extends Actions
         $data         = $this->checked($this->settings($type, $id, $row), (array) ($input['values'] ?? []), $user, $id === 0);
         $data['name'] = $this->name($typeId, $id, (string) ($data['name'] ?? $row->name), $data['label']);
 
+        if (isset($data['params'])) {
+            $data['params'] = $this->plugin($type)->complete($data['params']);
+        }
+
         if ($id === 0) {
             $data += [
                 'params'     => [],

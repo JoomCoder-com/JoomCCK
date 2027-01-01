@@ -6,7 +6,7 @@ import type { InputProps } from '../field';
 import { useForm } from '../state';
 
 const props = defineProps<InputProps>();
-const emit = defineEmits<{ 'update:modelValue': [value: string | Record<string, string>] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: string | Record<string, string>]; blur: [] }>();
 const form = useForm();
 const host = useTemplateRef<HTMLElement>('host');
 const hasText = props.input.props?.alt === true;

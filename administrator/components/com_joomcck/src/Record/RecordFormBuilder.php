@@ -194,6 +194,7 @@ final class RecordFormBuilder
     {
         return $this->registry->get($field->fieldType)->input($field)
             ->at('fields.' . $field->name)
+            ->from($field->name, $field->fieldType)
             ->label($field->label)
             ->help($field->description)
             ->required($field->required);

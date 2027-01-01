@@ -78,19 +78,16 @@ final class SettingsForm implements \JsonSerializable
         return $answers;
     }
 
-    /**
-     * The answers that say who can do something. Every setting with a view level is named like this, also those of
-     * field types: access, access_view, submit_access.
-     *
-     * @return string[] Paths
-     */
+    /** @return string[] The paths of the answers that say who can do something */
     public function levels(): array
     {
-        return array_keys(array_filter(
-            $this->form->inputs,
-            static fn (Input $input, string $path) => $input->isLevel() || preg_match('/(^|\.)(access(_[a-z_]+)?|[a-z_]+_access)$/', $path) === 1,
-            ARRAY_FILTER_USE_BOTH
-        ));
+        return array_keys(array_filter($this->form->inputs, self::isLevel(...)));
+    }
+
+    /** Every setting with a view level is named like this, also those of field types: access, access_view, submit_access. */
+    public static function isLevel(Input $input): bool
+    {
+        return $input->isLevel() || preg_match('/(^|\.)(access(_[a-z_]+)?|[a-z_]+_access)$/', $input->path()) === 1;
     }
 
     /** With what only Joomla can draw, by path. */
@@ -107,9 +104,7 @@ final class SettingsForm implements \JsonSerializable
     /** With a question for every language of the website, and for those there is something in already. */
     private function in(array ...$known): Form
     {
-        $texts = array_merge([], ...array_map(fn (array $values) => (array) Answers::dig($values, $this->at), $known));
-
-        return $this->basic->translated(Translations::languages($texts), $this->at);
+        return $this->basic->translated(Translations::languages(Translations::in($known)), $this->at);
     }
 
     /** Nobody sees it now, so nobody could put a mistake right: a wrong one stays as it was. */
