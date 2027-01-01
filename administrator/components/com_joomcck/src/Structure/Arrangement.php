@@ -61,6 +61,18 @@ final class Arrangement
         return Translations::words((string) ($name === 'title' ? $texts['title'] : $texts['params'][$name] ?? ''));
     }
 
+    /**
+     * The rows of a list in its settings, for who reads them now. Names of language texts become those texts.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function rows(string $name): array
+    {
+        $rows = array_filter((array) (Translations::of([$name => $this->params->toArray()[$name] ?? []])[$name]), 'is_array');
+
+        return array_values(array_map(static fn (array $row) => array_map(static fn (mixed $one) => \is_string($one) ? Translations::words($one) : $one, $row), $rows));
+    }
+
     public function isMain(): bool
     {
         return $this->alias === self::MAIN;

@@ -76,7 +76,8 @@ export default async function (w) {
     inputs: { 'fields.city': { label: 'Which town?', languages: { 'de-DE': { label: 'Welche Stadt?', help: '' } } }, title: { languages: { 'de-DE': { label: 'Name des Hauses' } } } },
     unused: [],
   };
-  const more = { params: { after_text: 'Thank you for {fields.city}', languages: { 'de-DE': { params: { after_text: 'Danke für {fields.city}' } } } } };
+  const buttons = [{ does: 'save', text: 'Send', languages: { 'de-DE': { text: 'Absenden' } } }, { does: 'cancel', text: '' }];
+  const more = { params: { heading: 'own', heading_text: 'Your home', buttons, after_text: 'Thank you for {fields.city}', languages: { 'de-DE': { params: { heading_text: 'Dein Haus', after_text: 'Danke für {fields.city}' } } } } };
   const arranged = await call('forms.save', { typeId, alias: 'main', layout, values: more });
   const stored = (await call('forms.get', { typeId, alias: 'main' })).data;
   check('an arrangement keeps its texts, also in a language the website does not have', arranged.status === 200 && JSON.stringify(stored.layout.blocks[0].props.languages) === JSON.stringify({ 'de-DE': { title: 'Das Haus' }, 'fr-FR': { title: 'La maison' } }), JSON.stringify(stored.layout?.blocks?.[0] ?? arranged.raw));
@@ -86,7 +87,10 @@ export default async function (w) {
   const builder = await w.visitor().loginAdmin('builder1');
   const theirs2 = await w.draw('forms', { typeId, alias: 'main', appId, layout, language: 'de-DE' }, builder);
   check('HTML in them is cleaned, as Joomla does for the group of a person', JSON.stringify(theirs2.data?.form.blocks).includes('<p>Willkommen</p>'), theirs2.raw.slice(0, 900));
-  const [en, de] = (await Promise.all([author, german].map((who) => who.go(formUrl)))).map((page) => formIn(page).form);
+  const pages = await Promise.all([author, german].map((who) => who.go(formUrl)));
+  const around = pages.map((page) => `${page.text.match(/<h1 class="jcck-title">([^<]*)/)?.[1]} ${formIn(page).buttons.map(({ text }) => text).join('|')}`);
+  check('with its heading and buttons', around.join() === 'Your home Send|,Dein Haus Absenden|', around.join());
+  const [en, de] = pages.map((page) => formIn(page).form);
   check('the form is drawn in each language', de.blocks[0].props.title === 'Das Haus' && de.blocks[1].props.html.includes('Willkommen</p>') && de.inputs['fields.city'].label === 'Welche Stadt?' && de.inputs.title.label === 'Name des Hauses' && de.inputs['fields.city'].help === 'Wo es ist', JSON.stringify(de.blocks));
   check('control: and in English', en.blocks[0].props.title === 'The house' && en.blocks[1].props.html === '<p>Welcome</p>' && en.inputs['fields.city'].label === 'Which town?' && en.inputs.title.label === 'Title');
   check('the page gets one language only', !JSON.stringify(de).includes('languages') && !JSON.stringify(en).includes('Haus'), JSON.stringify(en.blocks));

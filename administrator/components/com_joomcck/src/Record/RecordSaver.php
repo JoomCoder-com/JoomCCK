@@ -28,6 +28,7 @@ use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
+use Joomla\String\StringHelper;
 
 \defined('_JEXEC') or die;
 
@@ -72,6 +73,49 @@ final class RecordSaver
         }
 
         return $this->store($record, $this->rowOf($app, $type, $record, $form, $data, $chosen, $user), $values, $chosen, $tags, (int) $data->get('version'), $user);
+    }
+
+    /**
+     * Makes a new record of the form of another one, with files of its own. For the rest it is like any new record:
+     * the form and the rules for those count, and what this person may not fill in there is not copied.
+     *
+     * @param array<string, mixed> $input
+     *
+     * @throws InvalidRecord
+     */
+    public function copy(AppDefinition $app, TypeDefinition $type, Record $record, array $input, User $user, string $wanted = ''): int
+    {
+        // Files are copied before the record is saved, so both are asked here.
+        $this->policy->demand($user, Ability::EditRecord, $app, $type, $record);
+        $this->policy->demand($user, Ability::CreateRecord, $app, $type);
+
+        // Two records with one name are hard to tell apart, and an address is for one of them.
+        $input['alias'] = '';
+
+        if (($input['title'] ?? null) === $record->title) {
+            $input['title'] = StringHelper::increment($record->title);
+        }
+
+        $made = [];
+
+        try {
+            foreach ($this->forms->editableFields($type, $user, true) as $field) {
+                $plugin = $this->registry->get($field->fieldType);
+                $rows   = $input['fields'][$field->name] ?? null;
+
+                if ($plugin instanceof FileField && \is_array($rows)) {
+                    $may                                     = $this->policy->inLevel($user, $plugin->accessTo('file', $field));
+                    [$input['fields'][$field->name], $files] = $this->files->copied($rows, $field->id, $record, $user, $may);
+                    $made                                    = [...$made, ...$files];
+                }
+            }
+
+            return $this->save($app, $type, null, $input, $user, $this->formChoice->again($app, $type, true, $user, $wanted));
+        } catch (\Throwable $error) {
+            $this->files->forget($made);
+
+            throw $error;
+        }
     }
 
     /**

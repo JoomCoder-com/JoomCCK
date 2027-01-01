@@ -308,7 +308,7 @@ async function draw(): Promise<void> {
 
   try {
     // A rule somebody is still making does not count yet.
-    const { sealed } = await call<{ sealed: string }>(`${props.kind}.draw`, { ...subject, alias: props.alias, appId: appId.value, language: language.value, layout: model.toSend(model.finished(form.value), data.value?.questions ?? []) });
+    const { sealed } = await call<{ sealed: string }>(`${props.kind}.draw`, { ...subject, alias: props.alias, appId: appId.value, language: language.value, layout: model.toSend(model.finished(form.value), data.value?.questions ?? []), values: settings.value?.values });
     if (mine !== latest) return;
     const alias = data.value?.apps.find(({ id }) => id === appId.value)?.alias ?? '';
     drawn.value = { type: 'jcck-draw', sealed, alias, isNarrow: isNarrow.value, language: data.value?.languages.find(({ tag }) => tag === language.value) };
@@ -322,7 +322,10 @@ async function draw(): Promise<void> {
 /** Beside a list there is less room. */
 const isNarrow = computed(() => ['start', 'end'].includes(String((settings.value?.values.params as { place?: string } | undefined)?.place ?? '')));
 
-watch([form, appId, isNarrow, language], () => {
+/** What is around the form on its page. */
+const around = computed(() => JSON.stringify(Object.entries((settings.value?.values.params ?? {}) as Record<string, unknown>).filter(([name]) => /^(heading|guests|buttons|languages)/.test(name))));
+
+watch([form, appId, isNarrow, language, around], () => {
   clearTimeout(wait);
   wait = window.setTimeout(() => void draw(), 350);
 });

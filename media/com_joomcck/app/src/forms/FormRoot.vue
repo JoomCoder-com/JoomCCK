@@ -29,8 +29,14 @@ const fields = [...form.element.querySelectorAll<HTMLElement>('jcck-field[name]'
   .filter(({ path }, i, all) => path in form.inputs && all.findIndex((other) => other.path === path) === i);
 const placed = fields.map(({ path }) => path);
 const rest = place('jcck-fields', (element) => form.element.append(element));
-const buttons = place('jcck-buttons', (element) => form.element.append(element));
 const summary = place('jcck-errors', (element) => form.element.prepend(element));
+// A layout that has a place for them decides. Otherwise it is a setting of the form.
+const buttons = [...form.element.querySelectorAll<HTMLElement>('jcck-buttons')];
+if (!buttons.length) {
+  const make = (): HTMLElement => buttons[buttons.push(document.createElement('jcck-buttons')) - 1];
+  if (page.place === 'above' || page.place === 'both') summary.after(make());
+  if (page.place !== 'above') form.element.append(make());
+}
 
 const part = (name: string) => partFor(name, page.parts[name]);
 const fieldPart = part('field');
@@ -41,9 +47,18 @@ const draft = useDraft(form, page);
 const { kept, isFailed } = draft;
 
 let movedAt = -500;
+/** What a button that is not one of the form itself wants. */
+let wish = '';
+
+function sendFor(then: string): void {
+  wish = then;
+  form.element.requestSubmit();
+}
 
 async function send(event: SubmitEvent): Promise<void> {
   event.preventDefault();
+  const then = wish || ((event.submitter as HTMLButtonElement | null)?.value ?? '');
+  wish = '';
   if (form.isBusy.value) return;
 
   // The second click of a double click on "Next" can hit "Save".
@@ -79,6 +94,7 @@ async function send(event: SubmitEvent): Promise<void> {
   form.message.value = form.text('busy');
   await draft.settled();
   extra.set('data', JSON.stringify(form.values));
+  if (then !== '' && then !== 'save') extra.set('then', then);
   const answer = await post<{ id: number; url: string }>(page.send, page.send.url, extra);
 
   if (answer.data) {
@@ -138,8 +154,8 @@ window.addEventListener('pageshow', (event) => {
   <Teleport :to="rest">
     <BlockSlot v-for="(block, i) in form.blocks" :key="block.path ?? i" :block="block" :placed="placed" />
   </Teleport>
-  <Teleport :to="buttons">
-    <component :is="buttonsPart" :cancel="page.cancel" :preview="page.preview ? look : null" />
-    <p v-if="isFailed || kept" class="jcck-draft-kept" :class="{ 'jcck-draft-failed': isFailed }">{{ isFailed ? form.text('draftFailed') : kept }}</p>
+  <Teleport v-for="(element, i) in buttons" :key="`buttons-${i}`" :to="element">
+    <component :is="buttonsPart" :cancel="page.cancel" :preview="page.preview ? look : null" :buttons="page.buttons" :send="sendFor" />
+    <p v-if="(isFailed || kept) && i === buttons.length - 1" class="jcck-draft-kept" :class="{ 'jcck-draft-failed': isFailed }">{{ isFailed ? form.text('draftFailed') : kept }}</p>
   </Teleport>
 </template>

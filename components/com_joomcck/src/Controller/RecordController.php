@@ -40,8 +40,13 @@ class RecordController extends BaseController
         $component = $this->app->bootComponent('com_joomcck');
         $user      = $this->app->getIdentity();
 
-        [$app, $type, $record, $form, $id] = $this->take(function (AppDefinition $app, TypeDefinition $type, ?Record $record, Arrangement $form, array $input) use ($component, $user): int {
-            $id = $component->saver()->save($app, $type, $record, $input, $user, $form->alias);
+        // The button that was pressed, when it is not the usual one
+        $then = $this->input->post->getCmd('then', '');
+
+        [$app, $type, $record, $form, $id] = $this->take(function (AppDefinition $app, TypeDefinition $type, ?Record $record, Arrangement $form, array $input) use ($component, $user, $then): int {
+            $id = $then === 'copy' && $record !== null
+                ? $component->saver()->copy($app, $type, $record, $input, $user, $form->alias)
+                : $component->saver()->save($app, $type, $record, $input, $user, $form->alias);
             $component->drafts()->drop($app, $type, $record, $form, $user);
 
             return $id;
@@ -52,17 +57,19 @@ class RecordController extends BaseController
         $link   = Uri::getInstance()->toString(['scheme', 'host', 'port']) . RouteHelper::record($stored, $app);
         $own    = $component->afterSaving()->message($form, $app, $stored, $user, $link);
         $isSeen = $saved?->state === 1;
+        $isNew  = $record === null || $id !== $record->id;
+        $text   = $isNew && $record !== null ? 'COM_JOOMCCK_COPIED' : 'COM_JOOMCCK_SAVED';
 
         // Joomla shows the messages on the next page.
-        $this->app->enqueueMessage($own ?: Text::_($isSeen ? 'COM_JOOMCCK_SAVED' : 'COM_JOOMCCK_SAVED_REVIEW'));
+        $this->app->enqueueMessage($own ?: Text::_($isSeen ? $text : 'COM_JOOMCCK_SAVED_REVIEW'));
 
         if ($own !== '' && !$isSeen) {
             $this->app->enqueueMessage(Text::_('COM_JOOMCCK_SAVED_WAITS'));
         }
 
-        $component->afterSaving()->mail($form, $app, $stored, $record === null, $user, $link);
+        $component->afterSaving()->mail($form, $app, $stored, $isNew, $user, $link);
         $this->app->getSession()->set('application.queue', $this->app->getMessageQueue());
-        $this->answer(200, ['data' => ['id' => $id, 'url' => $this->next($form, $app, $type, $record === null) ?: ($saved ? RouteHelper::record($saved, $app) : RouteHelper::records($app))]]);
+        $this->answer(200, ['data' => ['id' => $id, 'url' => ($this->go($then, $app, $type, $stored) ?: $this->next($form, $app, $type, $isNew)) ?: ($saved ? RouteHelper::record($saved, $app) : RouteHelper::records($app))]]);
     }
 
     /** Keeps what is filled in now until it is saved, or forgets it. Nothing is checked, and only this person gets it back. */
@@ -207,6 +214,31 @@ class RecordController extends BaseController
         }
     }
 
+    /** Where a button leads, or '' when it does not say, or when this person can't go there. */
+    private function go(string $then, AppDefinition $app, TypeDefinition $type, Record $saved): string
+    {
+        $policy = $this->app->bootComponent('com_joomcck')->policy();
+        $user   = $this->app->getIdentity();
+
+        return match (true) {
+            // A copy is made to be changed.
+            \in_array($then, ['stay', 'copy'], true) && $policy->can($user, Ability::EditRecord, $app, $type, $saved) => RouteHelper::form($app, $type->id, $saved->id, form: $this->formFor($app, $type, false)),
+            $then === 'another' && $policy->can($user, Ability::CreateRecord, $app, $type)                            => $this->nextNew($app, $type),
+            default                                                                                                  => '',
+        };
+    }
+
+    /** The empty form once more */
+    private function nextNew(AppDefinition $app, TypeDefinition $type): string
+    {
+        return RouteHelper::form($app, $type->id, categoryId: $this->input->post->getInt('category_id', 0), form: $this->formFor($app, $type, true));
+    }
+
+    private function formFor(AppDefinition $app, TypeDefinition $type, bool $isNew): string
+    {
+        return $this->app->bootComponent('com_joomcck')->formChoice()->again($app, $type, $isNew, $this->app->getIdentity(), $this->input->getCmd('form', ''));
+    }
+
     /** Where the form sends people who saved it, or '' for the page of the record. */
     private function next(Arrangement $form, AppDefinition $app, TypeDefinition $type, bool $isNew): string
     {
@@ -215,7 +247,7 @@ class RecordController extends BaseController
 
         return match ((string) $form->params->get('after', '')) {
             'list'  => RouteHelper::records($app),
-            'again' => $isNew ? RouteHelper::form($app, $type->id, categoryId: $post->getInt('category_id', 0), form: $this->input->getCmd('form', '')) : '',
+            'again' => $isNew ? $this->nextNew($app, $type) : '',
             // It comes from the browser: only pages of this website count.
             'back'  => $from && Uri::isInternal($from) ? $from : '',
             'url'   => Route::_((string) $form->params->get('after_url', ''), false),

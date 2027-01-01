@@ -88,6 +88,39 @@ final class RecordFiles
         );
     }
 
+    /**
+     * Gives a copy of a record its own files. Uploads that were not saved yet belong to nobody, so they can stay.
+     *
+     * @param array[] $rows The answer of the field, with the files of the record
+     * @param bool    $may  Without the right to upload files here there are none in the copy
+     *
+     * @return array{array[], StoredFile[]} The answer with other files, and those files
+     */
+    public function copied(array $rows, int $fieldId, Record $record, User $user, bool $may): array
+    {
+        $files = array_filter($this->store->ofRecord($record->id), static fn (StoredFile $file) => $file->fieldId === $fieldId);
+        $made  = [];
+
+        foreach ($rows as $i => $row) {
+            $file = \is_array($row) ? $files[(int) ($row['file'] ?? 0)] ?? null : null;
+
+            if ($file !== null && !$may) {
+                unset($rows[$i]);
+            } elseif ($file !== null && ($copy = $this->store->copy($file, $user)) !== null) {
+                $rows[$i]['file'] = $copy->id;
+                $made[]           = $copy;
+            }
+        }
+
+        return [array_values($rows), $made];
+    }
+
+    /** Nobody needs these after all. @param StoredFile[] $files */
+    public function forget(array $files): void
+    {
+        array_walk($files, $this->store->delete(...));
+    }
+
     /** Inside the transaction that saves the record. @param string[] $values What the field holds now */
     public function attach(int $recordId, int $fieldId, array $values): void
     {

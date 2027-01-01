@@ -10,6 +10,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormFrame;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
@@ -29,7 +30,7 @@ final class FormSettings
     {
         // Everybody else gets the main form, so nobody has to say who.
         if ($form->isMain()) {
-            return new Form(...Block::under('params', $this->afterSaving($form->subjectId)));
+            return new Form(...Block::under('params', [$this->frame(), ...$this->afterSaving($form->subjectId)]));
         }
 
         return new Form(
@@ -55,7 +56,35 @@ final class FormSettings
                     Input::choice('apps')->multiple()->look('search')->label(Text::_('COM_JOOMCCK_FORM_APPS'))->help(Text::_('COM_JOOMCCK_FORM_APPS_DESC'))->options($this->apps($form->subjectId)),
                 ])
             ),
-            ...Block::under('params', $this->afterSaving($form->subjectId))
+            ...Block::under('params', [$this->frame(), ...$this->afterSaving($form->subjectId)])
+        );
+    }
+
+    private function frame(): Block
+    {
+        $buttons = array_map(Text::_(...), FormFrame::BUTTONS);
+
+        return Block::box(
+            Text::_('COM_JOOMCCK_FORM_FRAME'),
+            Input::menu('heading')->label(Text::_('COM_JOOMCCK_FORM_HEADING'))->options([
+                ''     => Text::_('COM_JOOMCCK_FORM_HEADING_USUAL'),
+                'own'  => Text::_('COM_JOOMCCK_FORM_HEADING_OWN'),
+                'none' => Text::_('COM_JOOMCCK_FORM_HEADING_NONE'),
+            ])->default(''),
+            Input::text('heading_text')->label(Text::_('COM_JOOMCCK_FORM_HEADING_TEXT'))->required()->max(255)->showWhen('heading', 'own')->inLanguages(),
+            Input::textarea('guests_text', 3)->label(Text::_('COM_JOOMCCK_FORM_GUESTS'))->help(Text::_('COM_JOOMCCK_FORM_GUESTS_DESC'))->max(5000)->filter('html')->inLanguages(),
+            Input::rows(
+                'buttons',
+                Input::menu('does')->label(Text::_('COM_JOOMCCK_FORM_BUTTON'))->required()->options($buttons),
+                Input::text('text')->label(Text::_('COM_JOOMCCK_FORM_BUTTON_TEXT'))->max(60)->inLanguages()
+            )->label(Text::_('COM_JOOMCCK_FORM_BUTTONS'))
+                ->help(Text::sprintf('COM_JOOMCCK_FORM_BUTTONS_DESC', implode(', ', array_intersect_key($buttons, array_flip(FormFrame::USUAL)))))
+                ->max(\count($buttons))->rule(new CanBeSaved()),
+            Input::menu('buttons_place')->label(Text::_('COM_JOOMCCK_FORM_BUTTONS_PLACE'))->required()->options([
+                'below' => Text::_('COM_JOOMCCK_FORM_BUTTONS_BELOW'),
+                'above' => Text::_('COM_JOOMCCK_FORM_BUTTONS_ABOVE'),
+                'both'  => Text::_('COM_JOOMCCK_FORM_BUTTONS_BOTH'),
+            ])->default('below')
         );
     }
 

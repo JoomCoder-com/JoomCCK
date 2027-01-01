@@ -37,6 +37,7 @@ export default async function (w) {
   // ---- The question
   const city = await ask(author, id, 'fields.city');
   check('it asks for this answer only', Object.keys(city.data?.page.form.inputs ?? {}).sort().join() === 'fields.city,version' && city.data.page.form.values.fields.city === 'Rabat', city.text);
+  check('it can be saved and cancelled, whatever buttons the whole form has', city.data.page.buttons.map(({ is }) => is).join() === 'save,cancel', JSON.stringify(city.data.page.buttons));
   check('and says nothing about the others', !/gold|Sea\.png|1250|Line one|nobody/.test(city.text), city.text);
   check('it is a small form without drafts and previews', !city.data.page.draft && !city.data.page.preview && city.data.page.send.url.includes('record.change') && city.data.note === '', city.text);
 

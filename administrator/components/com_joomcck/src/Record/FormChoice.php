@@ -60,6 +60,18 @@ final class FormChoice
         return $form;
     }
 
+    /**
+     * The form somebody has now, for their next new record or for changing the one they just made.
+     *
+     * @return string Its alias when a link can open it there, or '' for the one they get by themselves
+     */
+    public function again(AppDefinition $app, TypeDefinition $type, bool $isNew, User $user, string $alias): string
+    {
+        $form = $alias === '' ? null : $this->structure->form($type->id, $alias);
+
+        return $form !== null && $this->isByLink($form) && $this->fits($form, $app, $isNew, $user) ? $alias : '';
+    }
+
     private function isByLink(Arrangement $form): bool
     {
         return (int) $form->params->get('by_link', 0) === 1;

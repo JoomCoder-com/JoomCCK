@@ -8,7 +8,9 @@
 
 namespace JoomCoder\Component\Joomcck\Site\View\Form;
 
+use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormFrame;
 use JoomCoder\Component\Joomcck\Site\Helper\FormPage;
 use JoomCoder\Component\Joomcck\Site\Helper\Ui;
 use Joomla\CMS\Factory;
@@ -48,11 +50,12 @@ class HtmlView extends BaseHtmlView
         $component  = $cms->bootComponent('com_joomcck');
         $user       = $cms->getIdentity();
         $this->ui   = new Ui($component, $app, $user);
-        $after      = match ($this->getModel()->getDefinition()->params->get('after')) {
-            'back'  => ['return' => base64_encode(self::from())],
-            'again' => ['category_id' => $cms->getInput()->getInt('category_id', 0)],
-            default => [],
-        };
+        $frame      = new FormFrame($this->getModel()->getDefinition());
+        $after      = array_filter([
+            'return'      => $this->getModel()->getDefinition()->params->get('after') === 'back' ? base64_encode(self::from()) : '',
+            // For the next new one
+            'category_id' => $record === null ? $cms->getInput()->getInt('category_id', 0) : 0,
+        ]);
         $form   = $this->getModel()->getForm();
         $drafts = $component->drafts();
         $draft  = $drafts->find($app, $type, $record, $this->getModel()->getDefinition(), $user);
@@ -64,7 +67,8 @@ class HtmlView extends BaseHtmlView
             $form->resume($draft->answers + ($record === null ? [] : ['version' => (string) $draft->version]));
         }
 
-        $page = FormPage::ofRecord($component, $user, $app, $type, $record, $form, $this->ui->url($record), $this->getModel()->getWanted(), $after);
+        $page = FormPage::ofRecord($component, $user, $app, $type, $record, $form, $this->ui->url($record), $this->getModel()->getWanted(), $after)
+            ->withButtons($frame, $component->policy()->can($user, Ability::CreateRecord, $app, $type), $record === null, (bool) $user->guest);
 
         if ((int) $type->params->get('preview', 1) === 1) {
             $page->offerPreview();
@@ -74,16 +78,21 @@ class HtmlView extends BaseHtmlView
             $page->keepDraft($draft, $isOpen, $record);
         }
 
+        $title   = Text::sprintf($record ? 'COM_JOOMCCK_EDIT_X' : 'COM_JOOMCCK_ADD_X', $record?->title ?? $type->title);
+        $heading = $frame->heading($title);
+
         $this->data = [
-            'ui'     => $this->ui,
-            'app'    => $app,
-            'type'   => $type,
-            'record' => $record,
-            'page'   => $page,
+            'ui'      => $this->ui,
+            'app'     => $app,
+            'type'    => $type,
+            'record'  => $record,
+            'page'    => $page,
+            'heading' => $heading,
+            'note'    => $user->guest ? $frame->textForGuests() : '',
         ];
 
         $document = $this->getDocument();
-        $document->setTitle(Text::sprintf($record ? 'COM_JOOMCCK_EDIT_X' : 'COM_JOOMCCK_ADD_X', $record?->title ?? $type->title));
+        $document->setTitle($heading ?: $title);
         $document->setMetaData('robots', 'noindex');
         $component->themes()->apply($document, $app);
         $document->getWebAssetManager()->useScript('keepalive');

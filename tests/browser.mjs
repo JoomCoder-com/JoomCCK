@@ -28,7 +28,8 @@ const settles = async (test) => {
 if (pictures) mkdirSync(pictures, { recursive: true });
 
 // The full Chromium: the small headless one hangs on pictures of Joomla's admin template.
-const browser = await chromium.launch({ channel: 'chromium' });
+// The dev server is another address of this computer, and pages with changed answers may not ask it otherwise.
+const browser = await chromium.launch({ channel: 'chromium', args: ['--disable-features=LocalNetworkAccessChecks'] });
 const noise = [];
 /** The address and the words of a server error: the console only says that there was one. */
 const listen = (page) => page.on('response', async (response) => {
@@ -840,7 +841,7 @@ async function builder() {
   await page.goto(`${admin}#/types/${ids.typeId}`);
   await page.getByRole('link', { name: 'Main form' }).click();
   await field('fields.city').waitFor();
-  check('the builder shows the form as the website does', await order() === '# title categories city about price garden free_from kind contact website secret tags # # state access featured' && await field('fields.price').innerText().then((text) => text.includes('Price')), await order());
+  check('the builder shows the form as the website does', await order() === '# title categories city about price garden free_from kind contact website secret tags # # state access featured # publish_up publish_down' && await field('fields.price').innerText().then((text) => text.includes('Price')), await order());
   check('a box is named by its words', (await page.locator('.jcck-part-name').allInnerTexts()).some((text) => text.includes('Box: Publishing')));
   check('questions about publishing start as on the website', await field('state').getByRole('combobox').inputValue() === '1' && await field('featured').getByRole('radio', { name: 'No' }).isChecked());
   await look(page, 'builder', APP);
@@ -944,7 +945,7 @@ async function builder() {
   await page.getByRole('button', { name: 'Create' }).click();
   await part('title').waitFor();
   check('a new form starts with the title', await order() === '# title' && page.url().endsWith('/forms/quick'));
-  await page.getByText('Name, who gets it, and what happens after saving').click();
+  await page.getByText('Name, who gets it, heading, buttons, and what happens after saving').click();
   await page.getByLabel('Used').selectOption('0');
   await page.getByRole('combobox', { name: 'User groups' }).fill('Author');
   await page.getByRole('option', { name: 'Author' }).click();
@@ -1770,6 +1771,68 @@ async function preview() {
   noise.splice(0, noise.length, ...noise.filter((line) => !line.includes('403')));
 }
 
+/** Heading, text for guests and own buttons: made in the builder, then used. */
+async function frame() {
+  const w = await world(site, results, 'u');
+  const ids = await w.homes('Buttons');
+  const page = await open({ width: 1500, height: 1000 });
+  await login(page);
+  await page.goto(`${admin}#/types/${ids.typeId}/forms/main`);
+  const drawn = page.frameLocator('.jcck-builder-page iframe, .jcck-builder iframe').first();
+  await drawn.getByRole('button', { name: 'Save', exact: true }).waitFor();
+  check('the builder shows the heading and the buttons', (await drawn.locator('h1').innerText()).includes('Home') && await drawn.getByRole('link', { name: 'Cancel' }).isVisible());
+  await page.getByText('Heading, buttons, and what happens after saving').click();
+  await page.getByLabel('Heading', { exact: true }).selectOption({ label: 'My own' });
+  await page.getByLabel('Text of the heading').fill('Tell us about your home');
+  await page.getByLabel('Text for people who are not signed in').fill('<p>You can <b>not</b> change it later.</p>');
+  await drawn.getByRole('heading', { name: 'Tell us about your home' }).waitFor();
+  check('and follows while somebody types', await settles(() => drawn.locator('.jcck-form-note b').isVisible()));
+  const rows = page.locator('[data-jcck-path="params.buttons"]');
+  for (const [i, [does, text]] of [['Save and continue', ''], ['Save and add another', 'One more'], ['Save as copy', ''], ['Cancel', '']].entries()) {
+    await rows.getByRole('button', { name: /^Add/ }).click();
+    await rows.getByRole('combobox', { name: 'Button' }).nth(i).selectOption({ label: does });
+    if (text) await rows.getByRole('textbox', { name: 'Text' }).nth(i).fill(text);
+  }
+  await page.getByLabel('The buttons are').selectOption({ label: 'Above and below' });
+  check('the buttons too', await settles(async () => await drawn.getByRole('button', { name: 'One more' }).count() === 2 && await drawn.getByRole('button', { name: 'Save', exact: true }).count() === 0));
+  await look(page, 'builder-buttons', APP);
+  await drawn.locator('h1').scrollIntoViewIfNeeded();
+  await look(page, 'builder-heading', APP);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.jcck-saved', { hasText: 'Saved' }).waitFor();
+  await page.close();
+
+  const visitor = await open({ width: 1200, height: 900 });
+  await logIn(visitor);
+  await visitor.goto(`${base}/${ids.formUrl}`);
+  const title = visitor.getByRole('textbox', { name: 'Title' });
+  const city = visitor.getByRole('textbox', { name: 'City' });
+  await title.fill('Blue house');
+  const actions = visitor.locator('.jcck-form .jcck-actions');
+  check('the buttons are above and below the questions', await actions.count() === 2 && (await actions.first().boundingBox()).y < (await title.boundingBox()).y && (await actions.last().boundingBox()).y > (await city.boundingBox()).y);
+  check('the first one is the main one', (await actions.last().locator('.jcck-button-primary').allInnerTexts()).join() === 'Save and continue');
+  await look(visitor, 'form-buttons', '.com-joomcck');
+  // Mistakes come between the buttons above and the questions, and are read first.
+  await actions.first().getByRole('button', { name: 'One more' }).click();
+  await visitor.locator('.jcck-form-errors').waitFor();
+  await city.fill('Fes');
+  await city.press('Enter');
+  await visitor.waitForURL(/id=\d+|\/\d+/);
+  await visitor.getByText('Saved.').first().waitFor();
+  check('Enter presses the first button that saves: people go on with the record', await title.inputValue() === 'Blue house' && await visitor.getByRole('button', { name: 'Save as copy' }).first().isVisible());
+  await city.fill('Tetouan');
+  await actions.last().getByRole('button', { name: 'Save as copy' }).click();
+  await visitor.getByText('Now you are changing the copy.').waitFor();
+  check('a copy is made, and people are in it', await title.inputValue() === 'Blue house (2)' && await city.inputValue() === 'Tetouan');
+  await look(visitor, 'form-copied', '.com-joomcck');
+  await actions.last().getByRole('button', { name: 'One more' }).click();
+  check('one more: an empty form', await settles(async () => !/[?&]id=/.test(visitor.url()) && await title.inputValue() === ''), visitor.url());
+  check('two records were saved', await sql(site, `select count(*) from jc7_joomcck_records where app_id=${ids.appId}`) === '2');
+  await visitor.setViewportSize({ width: 390, height: 844 });
+  await look(visitor, 'form-buttons-phone', '.com-joomcck');
+  await visitor.close();
+}
+
 /** One answer, changed on the page of the record and in a list. */
 async function change() {
   const w = await world(site, results, 'c');
@@ -2105,7 +2168,7 @@ async function inTurn(jobs) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, groups, examples, builder, answers, editor, drafts, preview, change, filters, themes, upgrade };
+  const parts = { categories, media, tags, forms, groups, examples, builder, answers, editor, drafts, preview, frame, change, filters, themes, upgrade };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   // Most websites have one language, so everything is looked at like that. The other tests have both all the time.

@@ -4,7 +4,7 @@ import { drawnBy, dress, type PreviewMessage } from '../site/preview-messages';
 import PreviewRoot from './PreviewRoot.vue';
 import { ready, refuse } from './send';
 import { createForm, type FormState } from './state';
-import type { FormSettings, InputSchema } from './types';
+import type { InputSchema, PreviewSettings } from './types';
 
 /** Joomla draws these on the real page. Here something with the same place stands for them. */
 const PLAIN: Record<string, string> = { editor: 'textarea', media: 'text' };
@@ -25,7 +25,7 @@ if (root && element && builder !== window) {
 
   const draw = async (message: PreviewMessage & { type: 'jcck-draw' }): Promise<void> => {
     const mine = ++latest;
-    const page = await (await drawnBy(root.dataset.jcckPreview!, message.sealed, () => mine === latest))?.json() as FormSettings | undefined;
+    const page = await (await drawnBy(root.dataset.jcckPreview!, message.sealed, () => mine === latest))?.json() as PreviewSettings | undefined;
     if (!page || mine !== latest) return;
 
     if (shown.form) {

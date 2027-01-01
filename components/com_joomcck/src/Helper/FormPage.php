@@ -13,6 +13,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormFrame;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Form\MediaPicker;
@@ -45,6 +46,12 @@ final class FormPage
 
     /** Where the preview comes from; empty when there is none */
     private string $preview = '';
+
+    /** The own buttons of the form, and where they are; null for Save and Cancel */
+    private ?FormFrame $frame = null;
+
+    /** @var array<string, bool> Buttons this person can't use here are false */
+    private array $works = [];
 
     /**
      * @param array<string, int|string> $send Sent along, to say what the form is about
@@ -103,6 +110,25 @@ final class FormPage
         return $page;
     }
 
+    /** With the buttons somebody chose for this form. */
+    public function withButtons(FormFrame $frame, bool $canAdd, bool $isNew, bool $isGuest): self
+    {
+        $this->frame = $frame;
+        // Guests can't come back to a record.
+        $this->works = ['copy' => $canAdd && !$isNew, 'another' => $canAdd, 'stay' => !$isGuest];
+
+        return $this;
+    }
+
+    /** @return array<int, array{is: string, text: string}> Those that can do something here */
+    private function buttons(): array
+    {
+        $works = $this->works + ['preview' => $this->preview !== ''];
+        $shown = array_values(array_filter($this->frame?->buttons() ?? FormFrame::usual(), static fn (array $button) => $works[$button['is']] ?? true));
+
+        return FormFrame::canSave($shown) ? $shown : [FormFrame::usual()[0], ...$shown];
+    }
+
     /** People can look at the page of the record before they save it. */
     public function offerPreview(): self
     {
@@ -147,6 +173,8 @@ final class FormPage
             'form'    => $this->form,
             'send'    => ['url' => $this->url($this->task), 'token' => Session::getFormToken(), 'with' => $this->send],
             'cancel'  => $this->cancel,
+            'buttons' => $this->buttons(),
+            'place'   => $this->frame?->place() ?? FormFrame::PLACES[0],
             'parts'   => (object) $this->component->scripts()->parts($this->app),
             'scripts' => (object) $this->component->scripts()->inputs($this->app, $this->form->inputs),
             'texts'   => $texts,

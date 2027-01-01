@@ -11,15 +11,21 @@
 use Joomla\CMS\Language\Text;
 
 /**
- * The page with the form of a record. To give the questions another place, override form/fields.php.
+ * The page with the form of a record. To give the questions another place, override form/fields.php. "heading" is empty
+ * when the form has none, and "note" is HTML for people who are not signed in.
  *
  * @var \Joomla\CMS\Layout\FileLayout $this
  * @var array $displayData
  */
-['ui' => $ui, 'app' => $app, 'type' => $type, 'record' => $record, 'page' => $page] = $displayData;
+['ui' => $ui, 'app' => $app, 'type' => $type, 'page' => $page, 'heading' => $heading, 'note' => $note] = $displayData;
 ?>
 <div class="com-joomcck jcck-page jcck-app-<?php echo $this->escape($app->alias); ?>">
-    <h1 class="jcck-title"><?php echo $this->escape(Text::sprintf($record ? 'COM_JOOMCCK_EDIT_X' : 'COM_JOOMCCK_ADD_X', $record?->title ?? $type->title)); ?></h1>
+    <?php if ($heading !== '') : ?>
+        <h1 class="jcck-title"><?php echo $this->escape($heading); ?></h1>
+    <?php endif; ?>
+    <?php if ($note !== '') : ?>
+        <div class="jcck-form-note"><?php echo $note; ?></div>
+    <?php endif; ?>
     <form class="jcck-form" data-jcck-form novalidate>
         <noscript><p class="jcck-form-errors"><?php echo Text::_('COM_JOOMCCK_FORM_NEEDS_SCRIPT'); ?></p></noscript>
         <?php echo $ui->renderFirst(['form.fields.' . $type->alias, 'form.fields'], $displayData); ?>

@@ -11,12 +11,14 @@ namespace JoomCoder\Component\Joomcck\Site\Controller;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Form\DraftSeal;
+use JoomCoder\Component\Joomcck\Administrator\Form\FormFrame;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormTexts;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Site\Helper\Ui;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\LanguageFactoryInterface;
 use Joomla\CMS\Language\LanguageHelper;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\User\User;
 use Joomla\CMS\User\UserFactoryInterface;
@@ -37,13 +39,18 @@ class PreviewController extends BaseController
         $app       = \in_array($type?->id, $app->typeIds ?? [], true) ? $app : null;
         $drawn     = $component->recordForms()->draft($form, $app, $type, $user);
         $scripts   = $component->scripts();
+        $frame     = new FormFrame($form);
 
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'form'    => $drawn,
             'parts'   => (object) $scripts->parts($app),
             'scripts' => (object) $scripts->inputs($app, $drawn->inputs),
-            'texts'   => FormTexts::all(true),
+            'texts'   => FormTexts::all(true, withPreview: true),
+            'buttons' => array_values(array_filter($frame->buttons(), static fn (array $button) => $button['is'] !== 'copy' && ($button['is'] !== 'preview' || (int) $type->params->get('preview', 1) === 1))),
+            'place'   => $frame->place(),
+            'title'   => $frame->heading(Text::sprintf('COM_JOOMCCK_ADD_X', $type->title)),
+            'note'    => $frame->textForGuests(),
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $this->app->close();
     }

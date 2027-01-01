@@ -13,7 +13,7 @@
  *
  *     <jcck-field name="title"></jcck-field>        one question; a field of the content type is "fields.price"
  *     <jcck-errors></jcck-errors>                   what is wrong, after a try to save
- *     <jcck-buttons></jcck-buttons>                 Save and Cancel
+ *     <jcck-buttons></jcck-buttons>                 The buttons, also more than once
  *     <jcck-fields></jcck-fields>                   all questions that have no other place, in the usual order
  *
  * What you leave out is added at the end, so nothing gets lost. A copy with the name form/fields/<alias>.php is

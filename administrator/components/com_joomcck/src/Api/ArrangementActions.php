@@ -23,6 +23,7 @@ use Joomla\CMS\Language\LanguageHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
 use Joomla\Database\ParameterType;
+use Joomla\Registry\Registry;
 
 \defined('_JEXEC') or die;
 
@@ -113,10 +114,16 @@ abstract class ArrangementActions extends Actions
             'subject'  => $one->subjectId,
             'alias'    => $one->alias,
             'layout'   => $this->read($one->subjectId, (array) ($input['layout'] ?? []), true),
-            'params'   => $one->params,
+            'params'   => $this->tried($one, $input['values'] ?? null),
             'app'      => (int) ($input['appId'] ?? 0),
             'language' => \in_array($input['language'] ?? null, array_column(self::languages(), 'tag'), true) ? $input['language'] : '',
         ], (int) $user->id)];
+    }
+
+    /** The settings as they are typed now. Mistakes do not matter: nothing is stored, and what is shown is cleaned. */
+    private function tried(Arrangement $one, mixed $values): Registry
+    {
+        return \is_array($values) ? new Registry($this->settings($one)->change($values)->get('params', [])) : $one->params;
     }
 
     /** The order in which they are tried or shown; the main one has its own place. */

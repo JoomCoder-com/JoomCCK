@@ -140,6 +140,39 @@ final class FileStore
         return $this->find((int) $row->id);
     }
 
+    /** The same file once more, for another record. It waits for that one like an upload. @return StoredFile|null Null when the disk refuses */
+    public function copy(StoredFile $file, User $user): ?StoredFile
+    {
+        $folder = \dirname($file->path, 2);
+        // What an upgrade brought goes again when the upgrade is taken back.
+        $path   = $this->newPath(\in_array($folder, ['.', self::IMPORTS], true) ? '' : $folder);
+        $target = $this->folder() . '/' . $path;
+
+        // What is on the disk never changes, so both can be the same file.
+        if (!Folders::create(\dirname($target)) || (!@link($this->pathOf($file), $target) && !@copy($this->pathOf($file), $target))) {
+            return null;
+        }
+
+        $row = (object) [
+            'field_id'   => $file->fieldId,
+            'state'      => FileState::Ready->value,
+            'name'       => $file->name,
+            'ext'        => $file->ext,
+            'size'       => $file->size,
+            'width'      => $file->width,
+            'height'     => $file->height,
+            'info'       => json_encode((object) $file->info, JSON_THROW_ON_ERROR),
+            'path'       => $path,
+            'created'    => Factory::getDate()->toSql(),
+            'created_by' => (int) $user->id,
+            'guest'      => $this->guest($user),
+            'address'    => $this->address(),
+        ];
+        $this->db->insertObject(self::TABLE, $row, 'id');
+
+        return $this->find((int) $row->id);
+    }
+
     /** @param array<string, mixed> $columns width, height, size, info */
     public function finish(StoredFile $file, array $columns): StoredFile
     {

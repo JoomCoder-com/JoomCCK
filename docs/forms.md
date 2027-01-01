@@ -151,6 +151,31 @@ saving it; the builder says so.
 
 When you export an App, its forms go along.
 
+### Heading and buttons
+
+Every form, also the main one, has these settings. The preview of the builder follows while you type.
+
+| Setting | |
+|---|---|
+| Heading | "Add" or "Edit" with the name, your own text, or none |
+| Text for people who are not signed in | Above the form, for example that they can't change their record later |
+| Buttons | Which ones, in which order, each with your own text if you like. Without any the form has Save, Preview and Cancel |
+| The buttons are | Below the form, above it, or both |
+
+| Button | What happens |
+|---|---|
+| Save | People go where the form says, see below |
+| Save and continue | They stay in the form of the record. Guests don't get this button, they can't come back to a record |
+| Save and add another | The empty form, in the same category |
+| Save as copy | A new record with these answers and with copies of the files. The record people came from stays as it was. They go on in the copy |
+| Preview, Cancel | As everywhere |
+
+One button of the list has to save. The first one that does is the main button, and the one the Enter key presses. People only
+see buttons that do something for them: "Save as copy" while they change a record and may add one of this type.
+
+A copy is checked like every new record, with the form and the rules for new records. When the title was not changed, it gets a
+number: "Blue house (2)".
+
 ### After saving
 
 Every form, also the main one, says what happens when somebody saved it:
@@ -337,7 +362,7 @@ Copy `components/com_joomcck/layouts/form/fields.php` to your template and write
 |---|---|
 | `<jcck-field name="...">` | One question. A field of the content type is `fields.` and its name |
 | `<jcck-errors>` | What is wrong, after a try to save |
-| `<jcck-buttons>` | Save and Cancel |
+| `<jcck-buttons>` | The buttons of the form. Once or more; then the setting "The buttons are" does nothing |
 | `<jcck-fields>` | All questions that have no other place, as they are arranged in the builder |
 
 What you leave out is added at the end, so nothing gets lost.
@@ -456,7 +481,7 @@ The label, the box and the buttons are components too:
 | `form/parts/text.js` | A text between the questions | `title`, and `text` or `html` |
 | `form/parts/picture.js` | A picture | `src`, `alt` |
 | `form/parts/line.js` | A line | |
-| `form/parts/buttons.js` | Save, Preview and Cancel | `cancel`, the address to go back to; and `preview()`, or `null` where there is none |
+| `form/parts/buttons.js` | Save, Preview and Cancel | `buttons`, those of the form, each with `is` (`save`, `stay`, `another`, `copy`, `preview`, `cancel`) and its own `text` or `''`; `cancel`, the address to go back to; `preview()`, or `null` where there is none; and `send(is)`. A `<button type="submit" value="another">` does the same as `send('another')` |
 | `form/parts/summary.js` | The list of mistakes | `general`, the messages that belong to no question |
 | `form/parts/draft.js` | The note about a draft | `found`, with `text`, `isOpen`, `isNew` and `go`, the address of the form with the draft; and `drop()` |
 

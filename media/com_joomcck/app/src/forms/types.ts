@@ -69,7 +69,15 @@ export interface FormSettings {
   prefix?: string;
   /** Level of the headings in it: 2 when the page says nothing. */
   heading?: number;
+  buttons?: FormButton[];
+  place?: 'below' | 'above' | 'both';
 }
+
+/** "save", "stay" (and go on here), "another", "copy", "preview" or "cancel". Without an own text it has the usual one. */
+export interface FormButton { is: string; text: string }
+
+/** For the builder: with what is around the form on its page. */
+export interface PreviewSettings extends FormSettings { title?: string; note?: string }
 
 /** The same for a form that has a page of its own. */
 export interface PageSettings extends FormSettings {
