@@ -279,6 +279,21 @@ final class MessageStore
         return $found;
     }
 
+    /** @return int[] The Apps in which somebody follows, wrote or heard something, or said what they don't want to hear */
+    public function appsOf(int $userId): array
+    {
+        $name = fn (string $column): string => $this->db->quoteName($column);
+        $from = [
+            $name('app_id') . ' FROM ' . $name('#__joomcck_follows') . ' WHERE ' . $name('user_id'),
+            $name('app_id') . ' FROM ' . $name(self::TABLE) . ' WHERE ' . $name('user_id'),
+            $name('app_id') . ' FROM ' . $name('#__joomcck_records') . ' WHERE ' . $name('created_by'),
+            $name('r.app_id') . ' FROM ' . $this->db->quoteName('#__joomcck_comments', 'c') . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_records', 'r') . ' ON ' . $name('r.id') . ' = ' . $name('c.record_id') . ' WHERE ' . $name('c.user_id'),
+        ];
+        $ids  = $this->db->setQuery(implode(' UNION ', array_map(static fn (string $one) => "SELECT $one = $userId", $from)))->loadColumn() ?: [];
+
+        return array_values(array_unique([...array_map('intval', $ids), ...array_keys($this->choice($userId)->muted)]));
+    }
+
     public function choose(MessageChoice $choice): void
     {
         $this->put($choice->userId, [

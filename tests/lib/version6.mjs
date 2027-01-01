@@ -137,7 +137,7 @@ const stored = (number, realname, more = {}) => ({ id: String(900000 + number), 
 /** @param owner The id of the user "author2" @param many How many more records there are */
 /** @param lost A number version 6 has a vote for, but no record any more */
 /** @param people The ids of "member1", "german1" and "author1" */
-export function version6(owner, many = 450, lost = 900999, people = {}) {
+export function version6(owner, many = 450, lost = 900999, people = { member: 0, german: 0, author: 0 }) {
   const f = FIELD;
   const good = {
     [f.city]: 'Fès & Rabat', [f.notes]: 'First line\nA <strong>bold</strong> <script>alert(1)</script> word', [f.price]: '1250,50', [f.color]: 'Red^#f00', [f.tags]: ['A|B', 'typed in'],

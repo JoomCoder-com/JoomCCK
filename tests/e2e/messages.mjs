@@ -132,6 +132,10 @@ export default async function (w) {
   check('people see what they can hear', chosen.status === 200 && chosen.form.values[key].includes('record.rated') && !chosen.form.values[key].includes('record.tagged') && !chosen.form.inputs[key].options.some(({ value }) => value.endsWith('.waits')), chosen.raw);
   const offered = (await choose(manager, () => ({}))).form.inputs[key].options.map(({ value }) => value);
   check('what waits is only offered to who can approve it', offered.includes('record.waits') && offered.includes('comment.waits'), offered.join());
+  const away = formIn(await messages(await w.person('german1'), '&show=settings')).form;
+  check('nobody is asked about an App they have nothing to do with', !(key in away.inputs) && 'schedule' in away.inputs, Object.keys(away.inputs).length);
+  await choose(author, () => ({ [key]: undefined }));
+  check('what was not asked stays as it was', !(await choose(author, () => ({}))).form.values[key].includes('comment.new'));
   await settings({ comments_by: 'none' });
   const without = (await choose(author, () => ({}))).form.inputs[key].options.map(({ value }) => value);
   check('without comments there is no question about them', without.includes('record.new') && !without.some((value) => value.startsWith('comment.')), without.join());

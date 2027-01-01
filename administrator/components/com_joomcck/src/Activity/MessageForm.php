@@ -52,7 +52,8 @@ final class MessageForm
         $boxes = [Block::box(Text::_('COM_JOOMCCK_MESSAGES_MAILS'), ...$mails)];
         $apps  = [];
 
-        foreach ($this->structure->appIds() as $id) {
+        // Only Apps they have to do with: nobody reads through all the others.
+        foreach (array_intersect($this->structure->appIds(), $this->store->appsOf((int) $user->id)) as $id) {
             $app = $this->structure->app($id);
 
             if ($app !== null && ($offered = $this->offered($app, $user)) !== []) {
@@ -87,8 +88,8 @@ final class MessageForm
         foreach ($this->structure->appIds() as $id) {
             $app = $this->structure->app($id);
 
-            // What is not asked now stays as it was.
-            if ($app !== null && $form->input(self::path($app)) !== null) {
+            // What was not asked stays as it was, also when it would be asked by now.
+            if ($app !== null && \array_key_exists(self::path($app), $input) && $form->input(self::path($app)) !== null) {
                 $offered    = array_map('strval', array_keys($this->offered($app, $user)));
                 $muted[$id] = array_values(array_unique([...array_diff($muted[$id] ?? [], $offered), ...array_diff($offered, (array) $answers->get(self::path($app)))]));
             }

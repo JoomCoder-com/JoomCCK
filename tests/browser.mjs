@@ -2430,6 +2430,114 @@ async function dark(page, eventsId) {
   check('Save is always in reach, also on a phone', await page.locator('.jcck-savebar button').first().evaluate((button) => { const box = button.getBoundingClientRect(); return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === button; }));
 }
 
+/** Following, the messages about it, and what people want to hear. */
+async function messages() {
+  const w = await world(site, results, 'ms');
+  const ids = await w.homes('Loud');
+  const [author, member] = await Promise.all([w.person('author1'), w.person('member1')]);
+  await w.call('types.save', { id: ids.typeId, values: { params: { submit_access: '2', autopublish: '1', default_access: '1', comments_by: 'comments', comments_access: '1', comments_write_access: '2', comments_approve: 'none' } } });
+  const list = `${base}/index.php?option=com_joomcck&view=records&app_id=${ids.appId}`;
+  const mine = `${base}/index.php?option=com_joomcck&view=messages`;
+  const as = async (who, viewport = { width: 1200, height: 900 }, colorScheme = 'light') => {
+    const page = await open(viewport, colorScheme);
+    await page.context().addCookies([...who.jar].map(([name, value]) => ({ name, value, url: base })));
+    return page;
+  };
+  const line = (page, text) => page.locator('.jcck-message').filter({ hasText: text });
+  await sql(site, `DELETE FROM jc7_joomcck_messages WHERE user_id = ${await sql(site, "SELECT id FROM jc7_users WHERE username='member1'")}`);
+
+  // ---- The button
+  const page = await as(member);
+  await page.goto(list);
+  const at = page.url();
+  const button = page.locator('[data-jcck-follow] button');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('[data-jcck-follow] button', { hasText: 'Unfollow' }).waitFor();
+  const said = await page.locator('[role="status"]').allInnerTexts();
+  check('following needs no new page, and is said aloud', page.url() === at && said.join().includes('You are told about new records here.') && await button.evaluate((one) => one === document.activeElement), said.join(' | '));
+  await page.reload();
+  check('it is still so on the next visit', (await button.innerText()).trim() === 'Unfollow');
+
+  // ---- What happened meanwhile
+  for (const title of ['House with a tower', 'Flat above a bakery']) await w.submit(ids, author, w.home(title));
+  await page.reload();
+  const link = page.locator('.jcck-messages-link');
+  check('the App says that there is something new', (await link.innerText()).trim() === '2 new messages');
+  await look(page, 'messages-link', '.jcck-page');
+  await link.click();
+  await line(page, 'House with a tower').waitFor();
+  check('both are in the list, as new ones', await page.locator('.jcck-message-new').count() === 2 && (await page.locator('.jcck-tab[aria-current]').innerText()).trim() === 'New ones (2)', await page.locator('.jcck-message-list').innerText());
+  await look(page, 'messages', '.jcck-page');
+  await line(page, 'House with a tower').getByRole('link', { name: 'House with a tower' }).click();
+  await page.locator('[data-jcck-comments]').waitFor();
+  await page.goBack();
+  await page.reload();
+  check('who opened it has read it', await page.locator('.jcck-message-new').count() === 1 && await line(page, 'House with a tower').count() === 0);
+  await page.getByRole('button', { name: 'Mark all as read' }).click();
+  await page.getByText('There are no new messages any more.').waitFor();
+  check('all at once works too', await page.locator('.jcck-message-new').count() === 0);
+  await page.locator('.jcck-tab', { hasText: 'All' }).click();
+  await line(page, 'Flat above a bakery').getByRole('button', { name: /^Delete: .*Flat above a bakery/ }).click();
+  await page.getByText('Deleted.').waitFor();
+  check('one is deleted, the other one stays', await line(page, 'Flat above a bakery').count() === 0 && await line(page, 'House with a tower').count() === 1);
+
+  // ---- What I follow, and the settings
+  await page.locator('.jcck-tab', { hasText: 'What I follow' }).click();
+  await line(page, 'All new records').first().waitFor();
+  await look(page, 'messages-following', '.jcck-page');
+  await page.locator('.jcck-tab', { hasText: 'Settings' }).click();
+  const form = page.locator('[data-jcck-form]');
+  await form.getByLabel('How often').selectOption({ label: 'Once a week' });
+  await look(page, 'messages-settings', '.jcck-page');
+  const fold = form.locator('.jcck-form-fold', { has: page.locator(`[data-jcck-path="app_${ids.appId}"]`) });
+  const box = fold.getByRole('checkbox', { name: 'New records' });
+  await fold.locator('summary').click();
+  await box.uncheck();
+  await form.locator('button[type="submit"]').first().click();
+  await page.getByText('Your settings are saved.').waitFor();
+  await fold.locator('summary').click();
+  check('choices stay', await form.getByLabel('How often').evaluate((menu) => menu.selectedOptions[0].textContent.trim()) === 'Once a week' && !(await box.isChecked()));
+  await w.submit(ids, author, w.home('House nobody hears of'));
+  await page.goto(mine);
+  check('and nobody is told what they left out', await line(page, 'House nobody hears of').count() === 0);
+  const told = await as(author);
+  await told.goto(mine);
+  check('a page without messages says so', await told.locator('.jcck-empty, .jcck-message-list').count() === 1);
+
+  // ---- Who looks after the App says who is told
+  const office = await open({ width: 1360, height: 1000 });
+  await login(office);
+  await office.goto(`${admin}#/apps/${ids.appId}`);
+  const settings = office.locator(APP);
+  const records = settings.locator('details', { has: office.locator('summary', { hasText: /^\s*Records\s*$/ }) }).last();
+  await records.locator('summary').click();
+  const who = records.getByLabel('New record', { exact: false }).first();
+  const texts = () => records.getByLabel('Your own text').locator('visible=true').count();
+  const before = await texts();
+  await who.selectOption({ label: 'Nobody' });
+  const isGone = await settles(async () => await texts() === before - 1);
+  await who.selectOption({ label: 'Followers' });
+  check('an own text is only asked for when somebody reads it', isGone && await settles(async () => await texts() === before), `${before} ${await texts()}`);
+  await records.getByLabel('Your own text').first().fill('{user} offers {title}');
+  await look(office, 'messages-app', APP);
+  await save(office);
+  await settles(async () => (await sql(site, `SELECT params->>'$.messages.record_new.text' FROM jc7_joomcck_apps WHERE id=${ids.appId}`)) === '{user} offers {title}');
+  await office.reload();
+  check('the text of the App is stored', await sql(site, `SELECT params->>'$.messages.record_new.text' FROM jc7_joomcck_apps WHERE id=${ids.appId}`) === '{user} offers {title}');
+  await office.setViewportSize({ width: 360, height: 740 });
+  await records.locator('summary').click();
+  await look(office, 'messages-app-phone', APP);
+
+  // ---- A phone in the dark
+  await sql(site, `DELETE FROM jc7_joomcck_message_choices WHERE user_id = (SELECT id FROM jc7_users WHERE username='member1')`);
+  await w.submit(ids, author, w.home('House at night with a very long name that needs more than one line on a phone'));
+  const phone = await as(member, { width: 360, height: 740 }, 'dark');
+  await phone.goto(mine);
+  check('the own words of the App are used', (await line(phone, 'House at night').innerText()).includes('author1 offers House at night'), await phone.locator('.jcck-page').innerText());
+  await look(phone, 'messages-phone-dark', '.jcck-page');
+}
+
 /** The second language of the test sites: see tests/german.sh. */
 const speaksGerman = (does) => sql(site, `update jc7_languages set published=${does ? 1 : 0} where lang_code='de-DE'`);
 
@@ -2440,7 +2548,7 @@ async function inTurn(jobs) {
 }
 
 try {
-  const parts = { categories, media, tags, forms, groups, examples, builder, answers, editor, drafts, preview, frame, change, comments, filters, themes, upgrade };
+  const parts = { categories, media, tags, forms, groups, examples, builder, answers, editor, drafts, preview, frame, change, comments, messages, filters, themes, upgrade };
   const only = (process.argv[4] ?? '').split(',').filter(Boolean);
 
   // Most websites have one language, so everything is looked at like that. The other tests have both all the time.
