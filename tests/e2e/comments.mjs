@@ -27,6 +27,15 @@ export default async function (w) {
   check('an address in it is a link without credit', seen.text.includes('<a rel="nofollow ugc" href="https://example.com/a?b=1&amp;c=2">') && seen.text.includes('</a>).'), seen.text);
   check('the record knows how many there are', await count(one) === '1' && (await page(guest, one)).text.includes('<small>1 comment</small>'));
 
+  // ---- Hearing what others write
+  const followed = () => sql(site, `SELECT GROUP_CONCAT(CONCAT(kind, muted)) FROM jc7_joomcck_follows f INNER JOIN jc7_users u ON u.id=f.user_id WHERE u.username='author2' AND f.kind='record' AND f.target_id=${one}`);
+  const untold = await write(author2, one, 'Nobody tells me');
+  const unasked = await followed();
+  const told = await write(author2, one, 'Tell me', { more: { follow: '1' } });
+  const known = formIn(await page(author2, one));
+  check('people can follow the record with their comment', untold.form.form.values.follow === '0' && unasked === 'NULL' && told.status === 200 && await followed() === 'record0' && !('follow' in known.form.inputs) && !('follow' in formIn(await page(author1, one)).form.inputs), `${unasked} ${await followed()} ${JSON.stringify(untold.form.form.values)}`);
+  for (const { id } of [untold, told]) await act(author2, one, 'remove', { comment: id });
+
   // ---- What is refused
   const guestly = await write(guest, one, 'Me too');
   const tokenless = await send(member, 'save', { id: one, data: JSON.stringify({ text: 'No token' }) }, '');

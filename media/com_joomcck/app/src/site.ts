@@ -5,6 +5,7 @@ const PARTS: [selector: string, load: () => Promise<unknown>][] = [
   ['[data-jcck-form]', () => import('./forms/mount')],
   ['[data-jcck-change]', () => import('./forms/change')],
   ['[data-jcck-comments]', () => import('./site/comments')],
+  ['form[data-jcck-follow]', () => import('./site/follow')],
   ['[data-jcck-preview]', () => import('./forms/preview')],
   ['[data-jcck-stars]', () => import('./site/stars')],
   ['[data-jcck-view]', () => import('./site/viewer')],

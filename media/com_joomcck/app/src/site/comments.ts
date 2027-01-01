@@ -1,6 +1,7 @@
 // Comments without loading the page again: writing, answering, voting and so on. Without this script each of them loads a page.
 import type { Running } from '../forms/run';
 import { go, pageAt, say } from './page';
+import { press } from './press';
 
 /** What the server says after something was done: where it can be seen, and a text for people. */
 interface Done { url: string; text: string }
@@ -104,22 +105,6 @@ async function open(link: HTMLAnchorElement, place: HTMLElement): Promise<void> 
   if (found) await focusOn(found.form, 'text');
 }
 
-/** A button that does something at once. */
-async function press(form: HTMLFormElement, button: HTMLElement | null): Promise<void> {
-  if (form.ariaBusy === 'true') return;
-  form.ariaBusy = 'true';
-  const { post } = await import('../forms/send');
-  const body = new URLSearchParams([...new FormData(form)].map(([name, value]) => [name, String(value)]));
-  const url = form.dataset.jcckSend!;
-  const answer = await post<Done>({ url, token: '', with: {} }, url, body);
-  form.ariaBusy = null;
-
-  if (answer.data) await renew(answer.data, { key: button?.dataset.jcckKey });
-  else if (answer.errors) say(Object.values(answer.errors).flat().join(' '));
-  // The browser says best why the website can't be reached.
-  else form.submit();
-}
-
 function start(): void {
   for (const form of document.querySelectorAll<HTMLFormElement>('form[data-jcck-comment]:not([data-jcck-ready])')) void begin(form);
 }
@@ -143,11 +128,12 @@ document.addEventListener('click', (event) => {
   }
 });
 
-document.addEventListener('submit', (event) => {
+document.addEventListener('submit', async (event) => {
   const form = (event.target as Element).closest<HTMLFormElement>(`${COMMENTS} form[data-jcck-send]`);
   if (!form || event.defaultPrevented) return;
   event.preventDefault();
-  void press(form, event.submitter);
+  const done = await press<Done>(form, form.dataset.jcckSend!);
+  if (done) await renew(done, { key: event.submitter?.dataset.jcckKey });
 });
 
 start();

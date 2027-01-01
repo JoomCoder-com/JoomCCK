@@ -55,7 +55,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Settings without a form | not counted | - | - | - | 20 |
 | **Total** | **2600** | **915** | **1480** | **205** | **1021** |
 
-2224 of the settings are in the free edition, 376 only in the paid one. 432 work in 7 today, 225 work in part.
+2224 of the settings are in the free edition, 376 only in the paid one. 445 work in 7 today, 216 work in part.
 
 ### Features
 
@@ -321,8 +321,8 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F118 | Follow a record, a category, an App or an author | Keep | Free | planned | Same as in 6. |
-| F119 | Leave out one category or author while following the App | Keep | Free | planned | Same as in 6. |
+| F118 | Follow a record, a category, an App or an author | Keep | Free | done | The button "Follow" on the page of an App, a category and a record. |
+| F119 | Leave out one category or author while following the App | Keep | Free | done | "Unfollow" on the page of a category or an author, while the App is followed. |
 | F120 | Bookmarks | Keep | Free | planned | Same as in 6. |
 | F121 | Repost a record on your own page, and take it back | Keep | Free | planned | Same as in 6. |
 | F122 | Lists "viewed", "rated", "commented", "followed", "bookmarked" | Keep | Free | planned | Same as in 6. |
@@ -615,7 +615,7 @@ Tab "Events". 9 settings.
 | 86 | `notif`, `activ` (in `event`) | Notify, Activity | Merge | Free | planned | **Notifications**: who gets a message, and who sees it in the activity list. |
 | 87 | `msg`, `msg_pers` (in `event`) | Message, Personal message | Merge | Free | planned | **Notifications**: the texts of the event. |
 | 88 | `karma1`, `karma2` (in `event`) | Points for the actor and for the other person | **Drop** | Free | - | Points are not counted by JoomCCK itself. A points plugin can listen to the public events. |
-| 89 | `subscribe_section`, `subscribe_category`, `subscribe_record`, `subscribe_user` | Allow follow section; Allow follow categories; Allow follow records; Allow follow users | Merge | Free | planned | **Follow**: what can be followed (App, category, record, author) and who can follow. |
+| 89 | `subscribe_section`, `subscribe_category`, `subscribe_record`, `subscribe_user` | Allow follow section; Allow follow categories; Allow follow records; Allow follow users | Merge | Free | done | **Follow**: "What people can follow" and "Who can follow" in the settings of the App. |
 | 90 | `alerts` | Send email alert | **Drop** | Free | - | It had no effect in 6. **Notifications** has a mail switch per event. |
 | 91 | `user_manage` | User can override | Keep | Free | planned | Users can choose which messages they get. |
 | 92 | `event_date_format`, `event_date_custom` | Event date format; Custom date format | Merge | Free | planned | **Date format**. |
@@ -1817,7 +1817,7 @@ What a visitor sees. 15 settings.
 |---|---|---|---|---|---|---|
 | 772 | `id`, `record_id`, `parent_id`, `user_id`, `langs` | Comment ID; Record; Answer to; User; Language | Keep | Free | done | Internal, not shown. |
 | 773 | `ip` | IP address | Keep | Free | done | Kept as a code nobody can read. It tells apart guests who write or vote many times. |
-| 774 | `published`, `access`, `comment`, `private`, `subscribe`, `name`, `email`, `captcha`, `attachment` | State; Who can read this comment; Comment text; Private; Follow; Name; Email; Captcha; Attachment | Keep | Free | part | Same as in 6. Following a record is planned. |
+| 774 | `published`, `access`, `comment`, `private`, `subscribe`, `name`, `email`, `captcha`, `attachment` | State; Who can read this comment; Comment text; Private; Follow; Name; Email; Captcha; Attachment | Keep | Free | done | Same as in 6. "Tell me about new comments" follows the record. |
 
 #### Comment form in the admin
 

@@ -277,6 +277,19 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_comment_votes` (
   KEY `idx_joomcck_comment_votes_person` (`user_id`, `address`, `created`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `#__joomcck_follows` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int unsigned NOT NULL,
+  `app_id` int unsigned NOT NULL,
+  `kind` varchar(10) CHARACTER SET ascii NOT NULL,
+  `target_id` int unsigned NOT NULL,
+  `muted` tinyint NOT NULL DEFAULT 0,
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_joomcck_follows_person` (`user_id`, `kind`, `target_id`, `app_id`),
+  KEY `idx_joomcck_follows_target` (`app_id`, `kind`, `target_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `#__joomcck_tags` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(100) NOT NULL DEFAULT '',

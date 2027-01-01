@@ -13,6 +13,8 @@ use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Access\Visitor;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Announcer;
+use JoomCoder\Component\Joomcck\Administrator\Activity\FollowKind;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Follows;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Happening;
 use JoomCoder\Component\Joomcck\Administrator\Files\CommentFiles;
 use JoomCoder\Component\Joomcck\Administrator\Form\Answers;
@@ -46,6 +48,7 @@ final class CommentSaver
         private readonly CommentFormBuilder $forms,
         private readonly CommentFiles $files,
         private readonly CommentFinder $finder,
+        private readonly Follows $follows,
         private readonly Announcer $announcer
     ) {
     }
@@ -105,6 +108,11 @@ final class CommentSaver
             $this->files->attach($record->id, (int) $row->id, $files ?? []);
             $this->count($record->id);
         });
+
+        if ((int) $data->get('follow', 0) === 1) {
+            $this->follows->set($user, $app, FollowKind::Record, $record, true);
+        }
+
         $this->announcer->tell($row->state === Comment::PUBLISHED ? self::news($row->parent_id) : [Happening::CommentWaits], $record->id, $user, (int) $row->id);
 
         return ['id' => (int) $row->id, 'state' => $row->state];
@@ -386,7 +394,8 @@ final class CommentSaver
     /** @return array{Answers, string, ?int[]} The answers, the text as it is stored, and the files; null leaves those as they are */
     private function checked(Form $form, array $input, CommentRules $rules, Record $record, ?Comment $comment, User $user): array
     {
-        $data  = $form->read($input);
+        // A layout of somebody else may not ask this.
+        $data  = $form->read($input + ['follow' => '0']);
         $text  = '';
         $files = null;
 

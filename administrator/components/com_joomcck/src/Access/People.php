@@ -45,6 +45,20 @@ final class People
         return $row === null ? null : self::named($row)['text'];
     }
 
+    /**
+     * As everybody may read them, without the user names.
+     *
+     * @param int[] $ids
+     *
+     * @return array<int, string> Id => name, of the accounts that are still there
+     */
+    public function names(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+
+        return $ids === [] ? [] : $this->db->setQuery($this->query()->whereIn($this->db->quoteName('id'), $ids))->loadAssocList('id', 'name');
+    }
+
     private function query(): \Joomla\Database\QueryInterface
     {
         return $this->db->createQuery()->select($this->db->quoteName(['id', 'name', 'username']))->from($this->db->quoteName('#__users'));

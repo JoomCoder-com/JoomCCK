@@ -42,6 +42,7 @@ $parent = $category ? $ui->above($category) : null;
                     <?php echo $this->escape(Text::sprintf('COM_JOOMCCK_ADD_X', $title)); ?>
                 </a>
             <?php endforeach; ?>
+            <?php echo $ui->follow($category); ?>
         </div>
     </header>
 

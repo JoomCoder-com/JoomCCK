@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 
+use JoomCoder\Component\Joomcck\Administrator\Activity\FollowKind;
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Condition;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
@@ -68,6 +69,14 @@ final class AppSettings
                 Block::box(
                     Text::_('COM_JOOMCCK_TAGS'),
                     Input::menu('show_tags')->label(Text::_('COM_JOOMCCK_SHOW_TAGS'))->help(Text::_('COM_JOOMCCK_TAGS_APP_DESC'))->required()->options($this->choices->places())->default('both')
+                ),
+                Block::box(
+                    Text::_('COM_JOOMCCK_FOLLOWING'),
+                    Input::choice('follow')->multiple()->label(Text::_('COM_JOOMCCK_FOLLOW_WHAT'))->options(array_combine(
+                        array_column(FollowKind::cases(), 'value'),
+                        array_map(static fn (FollowKind $kind) => Text::_('COM_JOOMCCK_FOLLOW_KIND_' . strtoupper($kind->value)), FollowKind::cases())
+                    ))->default(FollowKind::FIRST),
+                    Input::level('follow_access')->label(Text::_('COM_JOOMCCK_FOLLOW_ACCESS'))->help(Text::_('COM_JOOMCCK_FOLLOW_ACCESS_DESC'))->default(2)->showWhen('follow')
                 ),
             ])
         );

@@ -9,6 +9,8 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Record;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
+use JoomCoder\Component\Joomcck\Administrator\Activity\FollowKind;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Follows;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\UploadRules;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
@@ -24,8 +26,11 @@ use Joomla\CMS\User\User;
 /** Builds the form of a comment, holding only what this person may fill in. */
 final class CommentFormBuilder
 {
-    public function __construct(private readonly Policy $policy, private readonly StructureRepository $structure)
-    {
+    public function __construct(
+        private readonly Policy $policy,
+        private readonly StructureRepository $structure,
+        private readonly Follows $follows
+    ) {
     }
 
     /**
@@ -59,6 +64,10 @@ final class CommentFormBuilder
         if (($isOwn || ($parent !== null && !$parent->isPrivate)) && $this->policy->canWritePrivateComment($user, $app, $record)) {
             $inputs[] = Input::toggle('private')->label(Text::_('COM_JOOMCCK_COMMENT_PRIVATE'))
                 ->help(Text::_($isOwn ? 'COM_JOOMCCK_COMMENT_PRIVATE_DESC' : 'COM_JOOMCCK_COMMENT_PRIVATE_ANSWER_DESC'));
+        }
+
+        if ($comment === null && $this->follows->can($user, $app, FollowKind::Record, $record) && !$this->follows->has($user, $app, FollowKind::Record, $record)) {
+            $inputs[] = Input::toggle('follow')->label(Text::_('COM_JOOMCCK_COMMENT_FOLLOW'));
         }
 
         if ($user->guest && SpamCheck::isOn()) {

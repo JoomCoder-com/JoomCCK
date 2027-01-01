@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Access;
 
+use JoomCoder\Component\Joomcck\Administrator\Activity\FollowKind;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Record\Comment;
 use JoomCoder\Component\Joomcck\Administrator\Record\CommentRules;
@@ -275,6 +276,14 @@ final class Policy
 
         return $comment->state === Comment::PUBLISHED && $record->state === 1 && !$comment->isBy($user)
             && $level > 0 && $this->inLevel($user, $level) && $this->mayReadComments($user, $app, $record);
+    }
+
+    /** Only people with an account: a guest can't be told anything later. */
+    public function canFollow(User $user, FollowKind $kind, AppDefinition $app): bool
+    {
+        return (int) $user->id > 0 && $kind->isOfferedBy($app)
+            && $this->inLevel($user, (int) $app->params->get('follow_access', 2))
+            && $this->canOpen($user, $app);
     }
 
     /** The categories of an App this person can open. One below a closed category is closed too. */

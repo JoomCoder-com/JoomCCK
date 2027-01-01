@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Api;
 
+use JoomCoder\Component\Joomcck\Administrator\Activity\FollowKind;
 use JoomCoder\Component\Joomcck\Administrator\Form\SettingsForm;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Settings\CategorySettings;
@@ -182,6 +183,12 @@ final class CategoryActions extends Actions
             }
 
             $row->delete($id);
+            $this->db->setQuery(
+                $this->db->createQuery()
+                    ->delete($this->db->quoteName('#__joomcck_follows'))
+                    ->where($this->db->quoteName('kind') . ' = ' . $this->db->quote(FollowKind::Category->value))
+                    ->where($this->db->quoteName('target_id') . ' = ' . $id)
+            )->execute();
         });
         $this->structure()->reset();
 

@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Site\Helper;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
+use JoomCoder\Component\Joomcck\Administrator\Activity\FollowKind;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Fields\PlainText;
@@ -291,6 +292,30 @@ final class Ui
     {
         return \in_array($this->app->params->get('show_comments', 'both'), ['both', 'list'], true)
             && $this->component->policy()->can($this->user, Ability::ReadComments, $this->app, null, $record);
+    }
+
+    /** A button to follow the App, one of its categories or records, or the author of a record; '' where this person can't. */
+    public function follow(Record|Category|null $what = null, bool $isAuthor = false): string
+    {
+        $kind = match (true) {
+            $what === null            => FollowKind::App,
+            $what instanceof Category => FollowKind::Category,
+            $isAuthor                 => FollowKind::Author,
+            default                   => FollowKind::Record,
+        };
+        $name = $isAuthor ? $this->component->people()->names([$what->createdBy])[$what->createdBy] ?? '' : '';
+
+        if ($this->isPreview || ($isAuthor && $name === '') || !$this->component->follows()->can($this->user, $this->app, $kind, $what)) {
+            return '';
+        }
+
+        return $this->render('follow.button', [
+            'kind' => $kind->value,
+            'id'   => $what->id ?? $this->app->id,
+            'isOn' => $this->component->follows()->has($this->user, $this->app, $kind, $what),
+            'name' => $name,
+            'url'  => $what instanceof Category ? $this->categoryUrl($what) : $this->url($what),
+        ]);
     }
 
     /** @return bool Is there a person behind this page, not a guest? */

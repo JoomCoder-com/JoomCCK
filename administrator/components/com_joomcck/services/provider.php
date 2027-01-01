@@ -11,6 +11,7 @@
 use JoomCoder\Component\Joomcck\Administrator\Access\People;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Announcer;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Follows;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
@@ -81,6 +82,10 @@ return new class () implements ServiceProviderInterface {
                 $c->get(CommentFinder::class)
             )
         );
+        $container->share(
+            Follows::class,
+            static fn (Container $c) => new Follows($c->get(DatabaseInterface::class), $c->get(Policy::class), $c->get(StructureRepository::class))
+        );
         $container->share(Policy::class, static fn (Container $c) => new Policy($c->get(StructureRepository::class)));
         $container->share(
             FieldRegistry::class,
@@ -137,7 +142,7 @@ return new class () implements ServiceProviderInterface {
         );
         $container->share(
             CommentFormBuilder::class,
-            static fn (Container $c) => new CommentFormBuilder($c->get(Policy::class), $c->get(StructureRepository::class))
+            static fn (Container $c) => new CommentFormBuilder($c->get(Policy::class), $c->get(StructureRepository::class), $c->get(Follows::class))
         );
         $container->share(
             CommentSaver::class,
@@ -148,6 +153,7 @@ return new class () implements ServiceProviderInterface {
                 $c->get(CommentFormBuilder::class),
                 new CommentFiles($c->get(FileStore::class), $c->get(RecordFiles::class)),
                 $c->get(CommentFinder::class),
+                $c->get(Follows::class),
                 $c->get(Announcer::class)
             )
         );
