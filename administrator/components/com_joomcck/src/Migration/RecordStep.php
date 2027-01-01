@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
+use JoomCoder\Component\Joomcck\Administrator\Activity\Milestones;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordDetails;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
@@ -229,7 +230,7 @@ final class RecordStep implements Step
                 . $this->titleOf('types', (int) $old->type_id), '#' . $id);
         }
 
-        return (object) [
+        $row = (object) [
             'id'           => $id,
             'app_id'       => (int) $old->section_id,
             'type_id'      => (int) $old->type_id,
@@ -262,6 +263,15 @@ final class RecordStep implements Step
                 'keywords' => mb_substr(trim((string) ($old->meta_key ?? '')), 0, 255),
             ]), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
         ];
+
+        Milestones::reached($row, null, false, false);
+
+        // Nobody is told that it is new when it comes back from the archive.
+        if ($row->state === 2) {
+            $row->announced = Milestones::KNOWN;
+        }
+
+        return $row;
     }
 
     private function loadFields(): void

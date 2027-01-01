@@ -137,6 +137,8 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   `publish_up` datetime DEFAULT NULL,
   `publish_down` datetime DEFAULT NULL,
   `featured_down` datetime DEFAULT NULL,
+  `next_date` datetime DEFAULT NULL,
+  `announced` tinyint NOT NULL DEFAULT 0,
   `hits` int unsigned NOT NULL DEFAULT 0,
   `rating` decimal(5,2) NOT NULL DEFAULT 0,
   `votes` int unsigned NOT NULL DEFAULT 0,
@@ -152,7 +154,8 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   KEY `idx_joomcck_records_comments` (`app_id`, `state`, `comments`),
   KEY `idx_joomcck_records_type` (`type_id`, `title`(50)),
   KEY `idx_joomcck_records_author` (`created_by`),
-  KEY `idx_joomcck_records_featured_down` (`featured_down`),
+  KEY `idx_joomcck_records_featured_down` (`featured_down`, `featured`),
+  KEY `idx_joomcck_records_next_date` (`next_date`),
   KEY `idx_joomcck_records_alias` (`alias`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -243,6 +246,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_comments` (
   `parent_id` int unsigned NOT NULL DEFAULT 0,
   `root_id` int unsigned NOT NULL DEFAULT 0,
   `state` tinyint NOT NULL DEFAULT 1,
+  `announced` tinyint NOT NULL DEFAULT 0,
   `access` int unsigned NOT NULL DEFAULT 1,
   `private` tinyint NOT NULL DEFAULT 0,
   `user_id` int unsigned NOT NULL DEFAULT 0,

@@ -11,6 +11,9 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Announcer;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Happening;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Milestones;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
@@ -47,7 +50,8 @@ final class RecordSaver
         private readonly RecordFiles $files,
         private readonly Policy $policy,
         private readonly RecordDetails $details,
-        private readonly TitleRules $titles
+        private readonly TitleRules $titles,
+        private readonly Announcer $announcer
     ) {
     }
 
@@ -222,7 +226,7 @@ final class RecordSaver
      */
     private function store(?Record $record, array $row, array $values, ?array $chosen, ?array $tags, int $seen, User $user): int
     {
-        $id = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $tags, $seen, $user): int {
+        [$id, $what] = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $tags, $seen, $user): array {
             // The lock has to be the first query: from the first one on, MySQL shows this transaction the
             // data as it was then, and making a table object already runs a query.
             $type = $this->structure->type($record->typeId ?? $row['type_id']);
@@ -242,15 +246,24 @@ final class RecordSaver
 
             $table = $this->mvc->createTable('Record', 'Administrator');
 
+            $had   = null;
+
             if ($record !== null) {
                 $table->load($record->id);
+                $had = (object) ['state' => $table->state, 'featured' => $table->featured, 'announced' => $table->announced];
             }
 
             if (isset($row['params'])) {
                 $row['params'] = json_encode((object) array_filter($row['params'] + (array) json_decode((string) $table->params, true), static fn (mixed $one) => $one !== ''), JSON_THROW_ON_ERROR);
             }
 
-            if (!$table->bind($row) || !$table->check() || !$table->store()) {
+            if (!$table->bind($row) || !$table->check()) {
+                throw new \RuntimeException('The record could not be saved.');
+            }
+
+            $what = Milestones::reached($table, $had, true, !$this->policy->can($user, Ability::ChangeState, $this->structure->app((int) $table->app_id)));
+
+            if (!$table->store()) {
                 throw new \RuntimeException('The record could not be saved.');
             }
 
@@ -272,10 +285,11 @@ final class RecordSaver
                 $this->tags->put((int) $table->id, $this->tagChoice->ids($tags, $user), (int) $user->id);
             }
 
-            return (int) $table->id;
+            return [(int) $table->id, $what];
         });
 
         $this->files->tidy($id);
+        $this->announcer->tell($what, $id, $user);
 
         return $id;
     }
@@ -454,15 +468,22 @@ final class RecordSaver
 
         $this->policy->demand($user, $state === -2 ? Ability::DeleteRecord : Ability::ChangeState, $app, null, $record);
 
-        $id    = $record->id;
-        $query = $this->db->createQuery()
-            ->update($this->db->quoteName('#__joomcck_records'))
-            ->set($this->db->quoteName('state') . ' = :state')
-            ->where($this->db->quoteName('id') . ' = :id')
-            ->bind(':state', $state, ParameterType::INTEGER)
-            ->bind(':id', $id, ParameterType::INTEGER);
-        $this->db->setQuery($query)->execute();
-        $this->files->tidy($id);
+        $what = Transaction::run($this->db, function () use ($record, $state): array {
+            $query = $this->db->createQuery()
+                ->select($this->db->quoteName(['id', ...Milestones::COLUMNS]))
+                ->from($this->db->quoteName('#__joomcck_records'))
+                ->where($this->db->quoteName('id') . ' = ' . $record->id);
+            $had = $this->db->setQuery($query . ' FOR UPDATE')->loadObject();
+            $row = clone $had;
+
+            $row->state = $state;
+            $what       = Milestones::reached($row, $had, false, false);
+            $this->db->updateObject('#__joomcck_records', $row, 'id', true);
+
+            return $what;
+        });
+        $this->files->tidy($record->id);
+        $this->announcer->tell($what, $record->id, $user);
     }
 
     /**
@@ -486,13 +507,13 @@ final class RecordSaver
 
         $chosen = $this->tagChoice->check($app, $type, $add, $record->tags, $user);
 
-        Transaction::run($this->db, function () use ($type, $record, $chosen, $remove, $user): void {
+        $new = Transaction::run($this->db, function () use ($type, $record, $chosen, $remove, $user): array {
             $version = $this->lockVersion($record->id, 0);
             $had     = array_keys($this->tags->idsOf($record->id));
             $ids     = array_values(array_unique([...array_diff($had, $remove), ...$this->tagChoice->ids($chosen, $user)]));
 
             if ($ids === $had) {
-                return;
+                return [];
             }
 
             $this->tagChoice->demandRoom($type, \count($ids), \count($had));
@@ -500,7 +521,13 @@ final class RecordSaver
             // Whoever has the form open now has to look again: it still holds the old tags.
             $row = (object) ['id' => $record->id, 'version' => $version + 1];
             $this->db->updateObject('#__joomcck_records', $row, 'id');
+
+            return array_values(array_diff($ids, $had));
         });
+
+        if ($new !== []) {
+            $this->announcer->tell([Happening::RecordTagged], $record->id, $user, more: ['tags' => $new]);
+        }
     }
 
     /** @return array<int, array{FieldDefinition, string[]}> Only fields this person may edit and the form asks for; the rest stays as it is. */

@@ -373,14 +373,17 @@ final class RecordFinder
             : $query;
     }
 
-    /** Featured is over for these. They are stored like that, so lists in this order can go on using their index. */
+    /**
+     * Featured is over for these. They are stored like that, so lists in this order can go on using their index. The date
+     * stays until somebody is told.
+     */
     private function endFeatured(): void
     {
-        $over  = $this->db->quoteName('featured_down') . ' <= ' . $this->db->quote(Factory::getDate()->toSql());
+        $over  = $this->db->quoteName('featured_down') . ' <= ' . $this->db->quote(Factory::getDate()->toSql()) . ' AND ' . $this->db->quoteName('featured') . ' = 1';
         $table = $this->db->quoteName('#__joomcck_records');
 
         if ((int) $this->db->setQuery('SELECT 1 FROM ' . $table . ' WHERE ' . $over . ' LIMIT 1')->loadResult() === 1) {
-            $this->db->setQuery('UPDATE ' . $table . ' SET ' . $this->db->quoteName('featured') . ' = 0, ' . $this->db->quoteName('featured_down') . ' = NULL WHERE ' . $over)->execute();
+            $this->db->setQuery('UPDATE ' . $table . ' SET ' . $this->db->quoteName('featured') . ' = 0 WHERE ' . $over)->execute();
         }
     }
 
@@ -543,7 +546,7 @@ final class RecordFinder
             (float) $row->rating / 20,
             (int) $row->votes,
             (string) $row->language,
-            $row->featured_down,
+            (int) $row->featured === 1 ? $row->featured_down : null,
             (string) ($params[(int) $row->id]['robots'] ?? ''),
             (string) ($params[(int) $row->id]['keywords'] ?? ''),
             (int) $row->comments,

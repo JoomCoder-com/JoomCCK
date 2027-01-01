@@ -12,6 +12,8 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Access\Visitor;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Announcer;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Happening;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
@@ -42,7 +44,8 @@ final class Ratings
     public function __construct(
         private readonly DatabaseInterface $db,
         private readonly Policy $policy,
-        private readonly StructureRepository $structure
+        private readonly StructureRepository $structure,
+        private readonly Announcer $announcer
     ) {
     }
 
@@ -130,6 +133,7 @@ final class Ratings
 
             $this->refresh([$record->id], $app->id, $record->typeId, $settings);
         });
+        $this->announcer->tell([Happening::RecordRated], $record->id, $user, more: ['stars' => array_sum($values) / \count($values) / 20]);
     }
 
     /** People with an account can take their rating back. */

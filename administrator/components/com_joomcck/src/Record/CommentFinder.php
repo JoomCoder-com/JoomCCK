@@ -99,6 +99,25 @@ final class CommentFinder
         return $row ? $this->make($this->withFiles([$row])[0], $this->levelOf($row), [], $this->policy->can($user, Ability::Moderate, $app)) : null;
     }
 
+    /** A comment as it is stored. Only for the server: ask who may read it before anything of it is shown. */
+    public function stored(int $id): ?Comment
+    {
+        $db  = $this->db;
+        $row = $db->setQuery(
+            $db->createQuery()
+                ->select($db->quoteName('c') . '.*')
+                ->select($db->quoteName('u.name', 'account'))
+                ->select('1 AS ' . $db->quoteName('shown') . ', 0 AS ' . $db->quoteName('own_vote'))
+                ->from($db->quoteName('#__joomcck_comments', 'c'))
+                ->join('LEFT', $db->quoteName('#__users', 'u'), $db->quoteName('u.id') . ' = ' . $db->quoteName('c.user_id'))
+                ->where($db->quoteName('c.id') . ' = :id')
+                ->where($db->quoteName('c.state') . ' <> ' . Comment::GONE)
+                ->bind(':id', $id, ParameterType::INTEGER)
+        )->loadObject();
+
+        return $row ? $this->make($row, 0, [], true) : null;
+    }
+
     /** @return Comment[] For a feed: comments and answers in one list, the newest first. Private ones stay on the page. */
     public function newest(AppDefinition $app, Record $record, User $user, int $limit = 20): array
     {

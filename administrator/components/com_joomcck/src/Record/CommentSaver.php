@@ -12,6 +12,8 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Access\Visitor;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Announcer;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Happening;
 use JoomCoder\Component\Joomcck\Administrator\Files\CommentFiles;
 use JoomCoder\Component\Joomcck\Administrator\Form\Answers;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
@@ -42,7 +44,9 @@ final class CommentSaver
         private readonly Policy $policy,
         private readonly StructureRepository $structure,
         private readonly CommentFormBuilder $forms,
-        private readonly CommentFiles $files
+        private readonly CommentFiles $files,
+        private readonly CommentFinder $finder,
+        private readonly Announcer $announcer
     ) {
     }
 
@@ -83,6 +87,8 @@ final class CommentSaver
             'created'   => Factory::getDate()->toSql(),
         ] + self::readers($data, $parent));
 
+        $row->announced = $row->state;
+
         Transaction::run($this->db, function () use ($record, $row, $files, $moderates): void {
             $this->lock($record->id);
 
@@ -99,6 +105,7 @@ final class CommentSaver
             $this->files->attach($record->id, (int) $row->id, $files ?? []);
             $this->count($record->id);
         });
+        $this->announcer->tell($row->state === Comment::PUBLISHED ? self::news($row->parent_id) : [Happening::CommentWaits], $record->id, $user, (int) $row->id);
 
         return ['id' => (int) $row->id, 'state' => $row->state];
     }
@@ -152,6 +159,7 @@ final class CommentSaver
             $this->count($record->id);
         });
         $this->files->tidy($record->id);
+        $this->announcer->tell([isset($row['state']) ? Happening::CommentWaits : Happening::CommentChanged], $record->id, $user, $comment->id);
 
         return $row['state'] ?? $comment->state;
     }
@@ -162,7 +170,7 @@ final class CommentSaver
             throw new AccessDenied();
         }
 
-        $this->erase($comment->id, $record->id);
+        $this->erase($comment->id, $record->id, $user);
     }
 
     /** Publishes a comment, or takes it down. */
@@ -174,7 +182,7 @@ final class CommentSaver
             throw new AccessDenied();
         }
 
-        $this->put($comment->id, $record->id, $published);
+        $this->announcer->tell($this->put($comment->id, $record->id, $published), $record->id, $user, $comment->id);
     }
 
     /** Nobody can write any more, or they can again. */
@@ -200,7 +208,7 @@ final class CommentSaver
         $address = (int) $user->id > 0 ? '' : Visitor::address();
         $limit   = $this->rules($record)->int('unpublish_at');
 
-        Transaction::run($this->db, function () use ($record, $comment, $value, $user, $address, $limit): void {
+        [$isNew, $down] = Transaction::run($this->db, function () use ($record, $comment, $value, $user, $address, $limit): array {
             $this->lock($record->id);
 
             $mine  = $this->db->quoteName('comment_id') . ' = ' . $comment->id . ' AND ' . $this->person((int) $user->id, $address);
@@ -231,10 +239,15 @@ final class CommentSaver
             $row                = (object) ['id' => $comment->id, 'likes' => $likes, 'dislikes' => $dislikes];
             $this->db->updateObject(self::TABLE, $row, 'id');
 
-            if ($value === -1 && $limit > 0 && $dislikes - $likes >= $limit) {
-                $this->put($comment->id, $record->id, false);
-            }
+            return [$had !== $value, $value === -1 && $limit > 0 && $dislikes - $likes >= $limit ? $this->put($comment->id, $record->id, false) : []];
         });
+
+        if ($isNew) {
+            $this->announcer->tell([Happening::CommentRated], $record->id, $user, $comment->id, ['vote' => $value]);
+        }
+
+        // All who voted did that, and not the last one of them.
+        $this->announcer->tell($down, $record->id, null, $comment->id);
     }
 
     /**
@@ -244,7 +257,7 @@ final class CommentSaver
      * @param 'publish'|'hide'|'delete' $what
      * @param int[]             $appIds
      */
-    public function moderate(array $ids, string $what, array $appIds): void
+    public function moderate(array $ids, string $what, array $appIds, User $user): void
     {
         if ($ids === [] || $appIds === []) {
             return;
@@ -260,32 +273,53 @@ final class CommentSaver
             ->order($this->db->quoteName(['c.record_id', 'c.id']));
 
         foreach ($this->db->setQuery($query)->loadAssocList('id', 'record_id') ?: [] as $id => $recordId) {
-            match ($what) {
-                'publish' => $this->put((int) $id, (int) $recordId, true),
-                'hide'    => $this->put((int) $id, (int) $recordId, false),
-                'delete'  => $this->erase((int) $id, (int) $recordId),
-            };
+            if ($what === 'delete') {
+                $this->erase((int) $id, (int) $recordId, $user);
+            } else {
+                $this->announcer->tell($this->put((int) $id, (int) $recordId, $what === 'publish'), (int) $recordId, $user, (int) $id);
+            }
         }
     }
 
-    private function put(int $id, int $recordId, bool $published): void
+    /** @return Happening[] What people are told about it */
+    private function put(int $id, int $recordId, bool $published): array
     {
-        Transaction::run($this->db, function () use ($id, $recordId, $published): void {
+        return Transaction::run($this->db, function () use ($id, $recordId, $published): array {
             $this->lock($recordId);
-            $this->db->setQuery(
+            $had = $this->db->setQuery(
                 $this->db->createQuery()
-                    ->update($this->db->quoteName(self::TABLE))
-                    ->set($this->db->quoteName('state') . ' = ' . ($published ? Comment::PUBLISHED : Comment::HIDDEN))
+                    ->select($this->db->quoteName(['parent_id', 'state', 'announced']))
+                    ->from($this->db->quoteName(self::TABLE))
                     ->where($this->db->quoteName('id') . ' = ' . $id)
-                    ->where($this->db->quoteName('state') . ' <> ' . Comment::GONE)
-            )->execute();
+            )->loadObject();
+            $state = $published ? Comment::PUBLISHED : Comment::HIDDEN;
+
+            if ($had === null || (int) $had->state === Comment::GONE || (int) $had->state === $state) {
+                return [];
+            }
+
+            $row = (object) (['id' => $id, 'state' => $state] + ($published ? ['announced' => 1] : []));
+            $this->db->updateObject(self::TABLE, $row, 'id');
             $this->count($recordId);
+
+            return match (true) {
+                !$published                  => [Happening::CommentUnpublished],
+                (int) $had->announced === 1 => [Happening::CommentApproved],
+                default                      => [Happening::CommentApproved, ...self::news((int) $had->parent_id)],
+            };
         });
     }
 
-    /** Deletes a comment for good. With answers its place stays, but nothing of what it said or who wrote it. */
-    private function erase(int $id, int $recordId): void
+    /** @return Happening[] For a comment people can read for the first time */
+    private static function news(int $parentId): array
     {
+        return [Happening::CommentNew, ...($parentId > 0 ? [Happening::CommentAnswered] : [])];
+    }
+
+    /** Deletes a comment for good. With answers its place stays, but nothing of what it said or who wrote it. */
+    private function erase(int $id, int $recordId, User $user): void
+    {
+        $was = $this->finder->stored($id);
         Transaction::run($this->db, function () use ($id, $recordId): void {
             $this->lock($recordId);
             $this->files->drop($id);
@@ -305,6 +339,10 @@ final class CommentSaver
             $this->count($recordId);
         });
         $this->files->tidy($recordId);
+
+        if ($was !== null) {
+            $this->announcer->tell([Happening::CommentDeleted], $recordId, $user, $was);
+        }
     }
 
     /** Takes out a comment, and what is above it when that was only a place for its answers. */

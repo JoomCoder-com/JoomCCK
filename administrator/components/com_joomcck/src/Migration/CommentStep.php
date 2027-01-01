@@ -93,6 +93,7 @@ final class CommentStep implements Step
             'parent_id' => (int) ($parent->id ?? 0),
             'root_id'   => $parent === null ? 0 : ((int) $parent->root_id ?: (int) $parent->id),
             'state'     => (int) $old->published === 1 ? Comment::PUBLISHED : Comment::HIDDEN,
+            'announced' => (int) $old->published,
             'access'    => max(0, (int) $old->access),
             'private'   => (int) ((int) $old->private === 1),
             'user_id'   => $userId,

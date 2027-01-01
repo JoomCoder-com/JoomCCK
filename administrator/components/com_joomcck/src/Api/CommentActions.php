@@ -62,7 +62,7 @@ final class CommentActions extends Actions
     private function moderate(array $input, string $what, User $user): array
     {
         $ids = array_map('intval', array_filter((array) ($input['ids'] ?? []), 'is_scalar'));
-        $this->container->get(CommentSaver::class)->moderate($ids, $what, $this->moderatedApps($user));
+        $this->container->get(CommentSaver::class)->moderate($ids, $what, $this->moderatedApps($user), $user);
 
         return ['ids' => $ids];
     }

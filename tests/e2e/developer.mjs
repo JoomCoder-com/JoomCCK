@@ -1,4 +1,5 @@
 // The commands for developers: make a field and an App package, use them, and check custom code.
+import { dirname } from 'node:path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { categoryApp } from '../lib/categories.mjs';
 import { isDeepStrictEqual as same } from 'node:util';
@@ -8,7 +9,7 @@ import { folderOf, joomla, sql } from '../lib/cli.mjs';
 export default async function (w) {
   const { site, check, clean, guest, call, submit, stamp } = w;
   const root = folderOf(site);
-  const [field, app] = [`f${stamp}`, `a${stamp}`];
+  const [field, app, listener] = [`f${stamp}`, `a${stamp}`, `p${stamp}`];
 
   try {
     const wrong = await Promise.all([['joomcck:make:field', '../x'], ['joomcck:make:app', 'Bad Name'], ['joomcck:make:field', 'stars', '--app=../../x'], ['joomcck:make:app', 'fine', '--vendor=1x']].map((args) => joomla(site, args)));
@@ -78,6 +79,29 @@ export default async function (w) {
     check('and the builder still has the part', opened.layout.blocks[0].is === `${app}_notice` && !opened.kinds.some((kind) => kind.name === `${app}_notice`), JSON.stringify(opened.layout));
     await call('forms.delete', form);
 
+    // ---- A plugin that hears what happens, as the guide has it
+    const events = readFileSync(new URL('../../docs/events.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+    const log = `${root}/administrator/logs/${listener}.php`;
+    for (const [, text] of events.matchAll(/```(?:xml|php)\n([\s\S]*?)```/g)) {
+      const mine = text.replaceAll("'points", `'${listener}`).replaceAll('"points', `"${listener}`).replaceAll('/points', `/${listener}`);
+      const file = `${root}/${mine.match(/plugins\/\S+/)[0]}`;
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, mine.replace(/^<!--.*-->\n/, ''));
+    }
+    await joomla(site, ['extension:discover']);
+    await joomla(site, ['extension:discover:install', `--eid=${await sql(site, `SELECT extension_id FROM jc7_extensions WHERE element='${listener}'`)}`]);
+    await sql(site, `UPDATE jc7_extensions SET enabled=1 WHERE element='${listener}'`);
+    const author = await w.person('author1');
+    const waits = await submit(ids, author, { title: `Waits ${stamp}`, 'fields.about': 'Text', 'fields.mine': '1', 'fields.open': '9' });
+    const heard = await submit(ids, admin, { state: '1', title: `Heard ${stamp}`, 'fields.about': 'Text', 'fields.mine': '1', 'fields.open': '9' });
+    const lines = existsSync(log) ? readFileSync(log, 'utf8') : '';
+    check('a plugin hears what happens', heard.text.includes(`Heard ${stamp}`) && lines.split(`admin +10 Heard ${stamp}`).length === 2 && waits.text.includes(`Waits ${stamp}`) && !lines.includes('Waits'), `${heard.text.slice(0, 200)} ${lines.slice(-300)}`);
+    writeFileSync(`${root}/plugins/joomcck/${listener}/src/Extension/Points.php`, readFileSync(`${root}/plugins/joomcck/${listener}/src/Extension/Points.php`, 'utf8').replace('$points = match', "throw new \\RuntimeException('Broken');\n        $points = match"));
+    await new Promise((next) => { setTimeout(next, 2500); });
+    const broken = await submit(ids, author, { title: `Still ${stamp}`, 'fields.about': 'Text', 'fields.mine': '1', 'fields.open': '9' });
+    check('a mistake in it stops nobody', broken.text.includes(`Still ${stamp}`), broken.text.slice(0, 300));
+    clean('a record with a broken listener', broken);
+
     // ---- A package from an App that exists, with its layouts from the template
     const alias = (await call('apps.list')).data.find((row) => row.id === ids.appId).alias;
     const override = `${root}/templates/cassiopeia/html/com_joomcck/apps/${alias}`;
@@ -121,7 +145,8 @@ export default async function (w) {
     for (const folder of ['com_joomcck/apps', 'com_joomcck']) try { rmdirSync(`${root}/templates/cassiopeia/html/${folder}`); } catch { /* not empty */ }
   } finally {
     // Only what this run made. The names hold its stamp.
-    for (const [group, name] of [['joomcck', field], ['joomcckapps', app], ['joomcckapps', `${app}b`]]) {
+    rmSync(`${root}/administrator/logs/${listener}.php`, { force: true });
+    for (const [group, name] of [['joomcck', field], ['joomcck', listener], ['joomcckapps', app], ['joomcckapps', `${app}b`]]) {
       const id = await sql(site, `select extension_id from jc7_extensions where type='plugin' and folder='${group}' and element='${name}'`);
       if (id) await joomla(site, ['extension:remove', id], 'yes\n');
       rmSync(`${root}/plugins/${group}/${name}`, { recursive: true, force: true });

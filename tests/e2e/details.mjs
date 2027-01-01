@@ -72,7 +72,8 @@ export default async function (w) {
   await sql(site, `update jc7_joomcck_records set featured_down='2026-01-01 00:00:00' where id=${star.id}`);
   const page = await guest.go(pageOf(star.id));
   check('when that is over it is a record like all others', page.status === 200 && await order() === 'Ordinary,Star' && !(await guest.go(listUrl)).text.includes('jcck-card-featured'), await order());
-  check('and is stored like that', (await row(star.id, 'featured,featured_down')).join() === '0,-', (await row(star.id, 'featured,featured_down')).join());
+  // The date stays until the scheduled task told its author.
+  check('and is stored like that', (await row(star.id, 'featured,featured_down')).join() === '0,2026-01-01 00:00:00', (await row(star.id, 'featured,featured_down')).join());
   const comet = await add(admin, 'Comet', { featured: '1' });
   check('control: without an end it stays', await order() === 'Comet,Ordinary,Star' && (await row(comet.id, 'featured,featured_down')).join() === '1,-', await order());
 

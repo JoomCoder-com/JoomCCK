@@ -10,6 +10,7 @@
 
 use JoomCoder\Component\Joomcck\Administrator\Access\People;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Announcer;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
@@ -71,6 +72,15 @@ return new class () implements ServiceProviderInterface {
         $container->registerServiceProvider(new ComponentDispatcherFactory('\\JoomCoder\\Component\\Joomcck'));
         $container->registerServiceProvider(new RouterFactory('\\JoomCoder\\Component\\Joomcck'));
 
+        $container->share(
+            Announcer::class,
+            static fn (Container $c) => new Announcer(
+                $c->get(DispatcherInterface::class),
+                $c->get(StructureRepository::class),
+                $c->get(RecordFinder::class),
+                $c->get(CommentFinder::class)
+            )
+        );
         $container->share(Policy::class, static fn (Container $c) => new Policy($c->get(StructureRepository::class)));
         $container->share(
             FieldRegistry::class,
@@ -114,7 +124,7 @@ return new class () implements ServiceProviderInterface {
 
         $container->share(
             Ratings::class,
-            static fn (Container $c) => new Ratings($c->get(DatabaseInterface::class), $c->get(Policy::class), $c->get(StructureRepository::class))
+            static fn (Container $c) => new Ratings($c->get(DatabaseInterface::class), $c->get(Policy::class), $c->get(StructureRepository::class), $c->get(Announcer::class))
         );
         $container->share(
             CommentFinder::class,
@@ -136,7 +146,9 @@ return new class () implements ServiceProviderInterface {
                 $c->get(Policy::class),
                 $c->get(StructureRepository::class),
                 $c->get(CommentFormBuilder::class),
-                new CommentFiles($c->get(FileStore::class), $c->get(RecordFiles::class))
+                new CommentFiles($c->get(FileStore::class), $c->get(RecordFiles::class)),
+                $c->get(CommentFinder::class),
+                $c->get(Announcer::class)
             )
         );
         $container->share(TagStore::class, static fn (Container $c) => new TagStore($c->get(DatabaseInterface::class)));
@@ -219,7 +231,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(RecordFiles::class),
                 $c->get(Policy::class),
                 $c->get(RecordDetails::class),
-                new TitleRules($c->get(DatabaseInterface::class))
+                new TitleRules($c->get(DatabaseInterface::class)),
+                $c->get(Announcer::class)
             )
         );
         $container->share(
