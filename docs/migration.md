@@ -38,13 +38,14 @@ Taking it back also removes what was added in version 7 to the Apps and content 
 | Moderators by name | A note: put them into a user group |
 | Tags | Tags of JoomCCK with the same titles. Two that only differ in capital letters or spaces become one. A record gets the tags that version 6 showed on it |
 | Ratings | Every rating, with the date. A record keeps the result it had until somebody rates it again. The address of a guest is only kept as a code nobody can read |
+| Comments | Comments, with the same number, date, author, answers, state, view level, language and votes. See [Comments](#comments) |
 | Menu items | The same menu items with new links |
 | Old addresses (`items/34-blog`, `category-items/34-blog/news/72-tips`, `item/72-news/253-title`) | Lead to the new address (301). That of a category visitors can't see leads to the App |
 
 When two old settings do not fit into one new setting, **the stricter one wins**. Nobody can see or do more than
 before. A record that version 6 hid together with its category becomes unpublished when that category is gone. Groups that Joomla would allow more than version 6 did are denied in that App, with a note.
 
-Not copied yet: comments and their files, bookmarks, followers, versions of records, sales, custom
+Not copied yet: bookmarks, followers, versions of records, sales, custom
 templates. Their old tables are not touched, and the steps are added together with each feature.
 
 ## Forms
@@ -71,6 +72,25 @@ and pages are there too. Without them forms only get their groups.
 
 Own templates, CSS and JavaScript of a form are not copied. Neither are the codes `[USER]`, `[TIME]`, `[RND]` and `[DATE]`
 in titles, nor fields that are no text, such as pictures. The Upgrade page names every content type with one of them.
+
+## Comments
+
+- An answer stays below the comment it answers. When that one is gone, or belongs to another record, it stands on its own.
+- The text keeps paragraphs, line breaks, lists, quotes, code, links and bold, italic or struck text. Other tags go and
+  their text stays. Of a picture in the text only the name is left, and the Upgrade page lists these records.
+- Name and e-mail address of a guest stay. The IP address is only kept as a code nobody can read.
+- Files come along when the comment was the one that got them. See [Files](#files).
+- Comments of a record that no longer exists are left out.
+- A record whose comments were closed has them closed.
+
+| Settings in version 6 | Version 7 |
+|---|---|
+| Comments of JoomCCK, with all settings of the content type and the look of the list | The same settings in the content type |
+| "Approval" and "Approval for guests" | New comments of everybody wait for approval: that is what both of them did |
+| "Who can moderate comments" | The permission "Moderate comments and ratings" of the App |
+| Most levels of answers | One less: version 6 counted the comment itself as the first level |
+| Number of comments in lists, search in comments | The same settings in the App |
+| Disqus, RSComments, VK, own JavaScript | "Another service". It shows nothing until its code is in the layout `comments/outside.php` of your template |
 
 ## Files
 

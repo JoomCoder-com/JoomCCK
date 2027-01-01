@@ -65,6 +65,17 @@ final class Version6
         )->loadResult() : 0;
     }
 
+    /** How many comments there are, without the root that their tree needed. */
+    public function comments(): int
+    {
+        return $this->has('comments') ? (int) $this->db->setQuery(
+            $this->db->createQuery()
+                ->select('COUNT(*)')
+                ->from($this->db->quoteName('#__js_res_comments'))
+                ->where($this->db->quoteName('record_id') . ' > 0')
+        )->loadResult() : 0;
+    }
+
     /** @return object[] The categories in the order of their tree, without the root that version 6 needed */
     public function categories(): array
     {

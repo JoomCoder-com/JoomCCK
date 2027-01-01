@@ -100,12 +100,13 @@ final class UpgradeCommand extends AbstractCommand
 
         $preview = $migrator->preview();
         $io->writeln(sprintf(
-            '%d Apps, %d categories, %d content types, %d fields, %d records, %d files',
+            '%d Apps, %d categories, %d content types, %d fields, %d records, %d comments, %d files',
             $preview['apps'],
             $preview['categories'],
             $preview['types'],
             $preview['fields'],
             $preview['records'],
+            $preview['comments'],
             $preview['files']
         ));
         $io->table(['Version 6', 'Fields', 'Version 7'], array_map(

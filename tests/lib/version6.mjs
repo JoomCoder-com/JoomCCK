@@ -32,17 +32,23 @@ const FORMS = {
   // "mine.5" has no settings of its own.
   mine: { tmpl_params: { form_grouping_type: '2', css: 'form { color: red }' }, tmpl_core: { form_heading: '0', form_button_position: '2', ...shown({ ctime: 987654, extime: 3, published: 3, savenew_button: 0, apply_button: 0, savecopy_button: 0 }) } },
 };
+// The look of comments and of one list. "my_own.456" shows no numbers of comments.
+const LOOKS = {
+  'comments_default.7': { tmpl_params: {}, tmpl_core: { comments_sort: 'ctime DESC', comments_nested: '3', comments_pagination: '15', comemnts_limit_box: '0', comments_author_avatar: '0', comments_title_lbl: 'What <i>others</i> &amp; I say', comments_editor: 'none', textarea_height: '200' } },
+  'list_my_own.456': { tmpl_params: {}, tmpl_core: { item_comments_num: '0' } },
+};
+const SETTINGS = Object.fromEntries([...Object.entries(FORMS).map(([name, settings]) => [`form_${name}`, settings]), ...Object.entries(LOOKS)]);
 export const forms6 = {
   write(site) {
     const folder = `${folderOf(site)}/${CONFIGS}`;
     forms6.remove(site);
     if (existsSync(folder)) throw new Error(`${folder} is not from this test`);
     mkdirSync(`${folder}/configs`, { recursive: true });
-    for (const [name, settings] of Object.entries(FORMS)) writeFileSync(`${folder}/configs/default_form_${name}.json`, json(settings));
+    for (const [name, settings] of Object.entries(SETTINGS)) writeFileSync(`${folder}/configs/default_${name}.json`, json(settings));
   },
   /** Only the files of this test, and the folders when nothing else is in them. */
   remove(site) {
-    for (const name of Object.keys(FORMS)) rmSync(`${folderOf(site)}/${CONFIGS}/configs/default_form_${name}.json`, { force: true });
+    for (const name of Object.keys(SETTINGS)) rmSync(`${folderOf(site)}/${CONFIGS}/configs/default_${name}.json`, { force: true });
     for (const folder of [`${CONFIGS}/configs`, CONFIGS].map((path) => `${folderOf(site)}/${path}`)) if (existsSync(folder) && readdirSync(folder).length === 0) rmdirSync(folder);
   },
 };
@@ -53,15 +59,26 @@ const category = (id, title, lft, more = {}, params = {}) => ({
   params: json({ submission: '1', access_level: '0', orderby: '', records_mode: '', featured_first: '', posttype: [''], tmpl_list: [''], tmpl_category: '', ...params }),
 });
 
-const type = (id, name, submission = {}, properties = {}, limit = {}) => ({
+const type = (id, name, submission = {}, properties = {}, limit = {}, comments = {}) => ({
   id, name, published: 1, params: json({
     submission: { submission: '2', can_edit: '-1', access: '1', autopublish: '0', edit_autopublish: '1', ...submission },
     properties: { item_can_moderate: '3', item_edit: '1', item_delete: '0', ...properties },
-    category_limit: limit,
+    category_limit: limit, comments,
   }),
 });
 
-const section = (id, name, alias, general, more = {}) => ({ id, name, title: name, alias, description: '', published: 1, access: 1, params: json({ general: { status: '1', ...general } }), ...more });
+const section = (id, name, alias, general, more = {}, settings = {}) => ({ id, name, title: name, alias, description: '', published: 1, access: 1, params: json({ general: { status: '1', ...general }, more: settings }), ...more });
+
+/** The number a comment answers is 1 when it answers nothing: version 6 had one tree for all of them. */
+const comment = (number, recordId, text, more = {}) => ({
+  id: 900000 + number, record_id: recordId, comment: text, user_id: 0, name: 'A guest', email: '', ip: '10.0.0.9', ctime: '2021-02-03 04:05:06', published: 1, access: 1, langs: 'en-GB', parent_id: 1, private: 0, rate: 0, rate_num: 0, attachment: '',
+  section_id: 900001, type_id: 900001, ...more,
+});
+const COMMENTS = {
+  comments: 'core', comments_approve: '0', comments_approve_public: '1', comments_access_post: '2', comments_access_access: '3', comments_access_view: '1', comments_access_moderate: '6', comments_lang_mode: '0', comments_approve_author: '1', comments_author_block: '1',
+  comments_comment_author_edit: '1', comments_comment_author_delete: '0', comments_private: '2', comments_hide_access: '987654', comments_hide_access_author: '1', comments_rate_rate: '2', comments_rate_view: '1', comments_rate_delete: '5', comments_rss: '1',
+  comment_attach: '2', comments_attachment_hit: '0', comments_attachment_size: '1', comments_allowed_formats: 'pdf, zip, php, tar', comments_attachment_max: '3145728', comments_max_count: '4',
+};
 
 const record = (id, title, fields, more = {}) => ({
   id, title, alias: title.toLowerCase().replace(/\W+/g, '-'), section_id: 900001, type_id: 900001, user_id: 0, published: 1, access: 1, langs: '*', hidden: 0, archive: 0,
@@ -71,8 +88,8 @@ const record = (id, title, fields, more = {}) => ({
 
 // ---- Uploads: where version 6 put them, and their rows
 const UPLOADS = 'media/com_joomcck/uploads';
-const PLACES = { 1: 'gallery/2021-05/1_beach.png', 2: 'gallery/2021-05/2_lost.png', 3: 'docs/2021-05/3_plan.pdf', 4: 'audio/2021-05/4_song.mp3', 5: 'video/2021-05/5_own.mp4', 6: 'image/2021-05/6_house.jpg', 7: 'gallery/2021-05/7_orphan.png', 8: 'gallery/2021-05/8_deleted.png', 9: 'docs/../../../../configuration.php', 10: 'gallery/2021-05/10_moving.gif' };
-const BYTES = { 1: png(900, 600), 3: pdf('Plan of the house'), 4: sound('Rain', 'The Band'), 5: film(), 6: photo(false), 7: png(20, 20), 8: png(30, 30), 10: animation() };
+const PLACES = { 1: 'gallery/2021-05/1_beach.png', 2: 'gallery/2021-05/2_lost.png', 3: 'docs/2021-05/3_plan.pdf', 4: 'audio/2021-05/4_song.mp3', 5: 'video/2021-05/5_own.mp4', 6: 'image/2021-05/6_house.jpg', 7: 'gallery/2021-05/7_orphan.png', 8: 'gallery/2021-05/8_deleted.png', 9: 'docs/../../../../configuration.php', 10: 'gallery/2021-05/10_moving.gif', 12: 'comment/2021-05/12_note.pdf', 13: 'comment/2021-05/13_lost.pdf' };
+const BYTES = { 1: png(900, 600), 3: pdf('Plan of the house'), 4: sound('Rain', 'The Band'), 5: film(), 6: photo(false), 7: png(20, 20), 8: png(30, 30), 10: animation(), 12: pdf('A note') };
 /** A picture that is in no table: only the record knows its path. */
 export const LOOSE = `${UPLOADS}/image/2021-05/11_loose.png`;
 
@@ -120,12 +137,12 @@ export function version6(owner, many = 450, lost = 900999) {
 
   return readFileSync(new URL('../fixtures/version6.sql', import.meta.url), 'utf8') + [
     insert('sections', [
-      section(900001, 'Old Homes', 'old-homes', { type: ['900001'], orderby: 'r.ctime ASC', tmpl_list: ['blog.123'], tmpl_list_default: 'blog', featured_first: '1', section_home_items: '2', records_mode: '1', filter_mode: '1', tmpl_category: 'default.9' }, { description: '<h2>Hello</h2><script>alert(3)</script>' }),
+      section(900001, 'Old Homes', 'old-homes', { type: ['900001'], orderby: 'r.ctime ASC', tmpl_list: ['blog.123'], tmpl_list_default: 'blog', featured_first: '1', section_home_items: '2', records_mode: '1', filter_mode: '1', tmpl_category: 'default.9' }, { description: '<h2>Hello</h2><script>alert(3)</script>' }, { search_comments: '1' }),
       section(900002, 'Old Shop', 'old-homes', { type: ['900001', '900002'], orderby: 'r.hits DESC', tmpl_list: ['my_own.456'], tmpl_list_default: 'my_own', status: '0', section_home_items: '0', tmpl_category: 'mine.5' }),
-      section(900003, 'Old Staff', 'old-staff', { type: ['900001'] }, { access: 987654 }),
-      section(899004, 'Old Trips', 'old-trips', { type: ['899003', '900002'], lang_mode: '1' }),
+      section(900003, 'Old Staff', 'old-staff', { type: ['899003'] }, { access: 987654 }),
+      section(899004, 'Old Trips', 'old-trips', { type: ['899003', '900002'], lang_mode: '1', orderby: 'r.comments DESC' }),
     ]),
-    insert('types', [type(900001, 'Old Home', { public_alert: '1', public_edit: '0', allow_category: '2', first_category: '1', multi_category: '1', multi_max_num: '4' }, { tmpl_articleform: 'default.home', item_title: '1', item_title_unique: '1', item_title_limit: '40', item_can_view_tag: '1', item_can_add_tag: '3', item_can_attach_tag: '2', item_tags_max: '7', item_tag_relevance: '2', item_tag_num: '1', rate_access: '2', rate_access_author: '1', rate_mode: '2', rate_multirating: '1', rate_multirating_options: 'Price::star\nService\n' }, { category: ['900003'], allow: '0', category_limit_mode: '1', show_restricted: '1' }), type(900002, 'Old Thing', { submission: '3' }, { item_can_moderate: '6', tmpl_articleform: 'mine.5', item_title: '0', item_title_unique: '1' }),
+    insert('types', [type(900001, 'Old Home', { public_alert: '1', public_edit: '0', allow_category: '2', first_category: '1', multi_category: '1', multi_max_num: '4' }, { tmpl_articleform: 'default.home', tmpl_comment: 'default.7', item_title: '1', item_title_unique: '1', item_title_limit: '40', item_can_view_tag: '1', item_can_add_tag: '3', item_can_attach_tag: '2', item_tags_max: '7', item_tag_relevance: '2', item_tag_num: '1', rate_access: '2', rate_access_author: '1', rate_mode: '2', rate_multirating: '1', rate_multirating_options: 'Price::star\nService\n' }, { category: ['900003'], allow: '0', category_limit_mode: '1', show_restricted: '1' }, COMMENTS), type(900002, 'Old Thing', { submission: '3' }, { item_can_moderate: '6', tmpl_articleform: 'mine.5', item_title: '0', item_title_unique: '1' }, {}, { comments: 'disqus' }),
       type(899003, 'Old Trip', { submission: '2', autopublish: '1' }, { item_title: '2', item_title_composite: 'From [899130]  by [899131] [899132][899130::0] [USER]', item_title_limit: '999' })]),
     insert('fields_group', [[1, 'Inside', 2, 'home--arrow.png', '<p>What is <i>in</i> it</p><script>alert(8)</script>'], [2, 'Contact', 1, 'mail-open.png', ''], [3, 'Empty', 3, '', ''], [4, 'Of a trip', 1, 'yin-yang.png', null, 899003]]
       .map(([id, title, ordering, icon, description, type_id = 900001]) => ({ id: 900000 + id, title, ordering, icon, description, type_id }))),
@@ -169,7 +186,7 @@ export function version6(owner, many = 450, lost = 900999) {
       record(900012, 'Waiting home', { [f.city]: 'X', [f.pics]: [stored(1, 'beach.png')], [f.photo]: { image: LOOSE, realname: 'loose.png' } }, { published: 0, user_id: owner }),
       record(900013, 'Shut home', { [f.city]: 'X' }, { categories: '{"900003":"Shut"}' }),
       record(900014, 'Buried home', { [f.city]: 'X' }, { categories: '{"900007":"Lost"}' }),
-      record(900015, 'Rescued home', { [f.city]: 'X' }, { categories: '{"900007":"Lost"}' }),
+      record(900015, 'Rescued home', { [f.city]: 'X' }, { categories: '{"900007":"Lost"}', params: '{"comments":{"comments_access_post":0}}' }),
       ...Array.from({ length: many }, (_, i) => record(900100 + i, `Number ${i}`, { [f.city]: `Town ${i}`, [f.price]: String(i) }, { ctime: '2022-01-01 00:00:00' })),
     ]),
     // Version 6 had one tree for the whole site, below a root of its own.
@@ -187,6 +204,8 @@ export function version6(owner, many = 450, lost = 900999) {
     insert('files', [
       file(1, f.pics, 'beach.png', { user_id: owner }), file(2, f.pics, 'lost.png'), file(3, f.papers, 'The plan'), file(4, f.song, 'song.mp3'), file(5, f.film, 'own.mp4'), file(6, f.photo, 'My house.jpg'),
       file(7, f.pics, 'orphan.png', { saved: 0, record_id: 0 }), file(8, f.pics, 'deleted.png', { saved: 2 }), file(9, f.papers, 'configuration.pdf', { record_id: 900008, ext: 'pdf' }), file(10, f.pics, 'moving.gif'),
+      // Those of comments had no field, or the number of the record in its place.
+      file(12, 0, 'A note.pdf', { hits: 3 }), file(13, 900001, 'lost.pdf'),
     ]),
     insert('tags', [[1, 'Old House'], [2, '<b>Sea & sand</b>'], [3, ' old  HOUSE'], [4, 'Unused'], [5, '<>'], [6, 'Taken off']].map(([id, tag]) => ({ id: 900000 + id, tag, ctime: '2020-02-03 04:05:06' }))),
     // Its history keeps rows of tags that were taken off, some twice. What the record itself holds counts.
@@ -194,7 +213,25 @@ export function version6(owner, many = 450, lost = 900999) {
     // Two lines, a vote twice, one for a line that is gone, two for a record that is gone, and one for a comment.
     insert('vote', [[1, 0, 100, owner, ''], [1, 1, 60, owner, ''], [1, 0, 80, 0, '127.0.0.1'], [1, 0, 80, 0, '127.0.0.1'], [1, 7, 20, 0, '10.0.0.2'], [lost - 900000, 0, 20, owner, ''], [lost - 900000, 500, 20, owner, ''], [10, 500, 28, 0, '10.0.0.3']]
       .map(([id, idx, vote, user_id, ip], i) => ({ id: 900001 + i, ref_id: 900000 + id, idx, vote, user_id, ip, ref_type: 'record', ctime: '2020-07-08 09:10:11', section_id: 900001 }))
-      .concat({ id: 900020, ref_id: 900001, idx: 0, vote: 1, user_id: owner, ip: '', ref_type: 'comment', ctime: '2020-07-08 09:10:11', section_id: 900001 })),
+      // Good is 1 and bad is 0. The last one is for a comment that is gone.
+      .concat([[1, 1, owner, ''], [1, 0, 0, '10.0.0.4'], [1, 1, 0, '10.0.0.5'], [777, 1, owner, '']].map(([id, vote, user_id, ip], i) => ({ id: 900020 + i, ref_id: 900000 + id, idx: 0, vote, user_id, ip, ref_type: 'comment', ctime: '2020-07-08 09:10:11', section_id: 900001 })))),
+    insert('comments', [
+      { ...comment(1, 0, ' ', { ip: ' ', name: '', parent_id: 0 }), id: 1 },
+      comment(1, 900001, '<h3>Nice</h3><div>A <strong onclick="x()">big</strong> house</div><script>alert(9)</script>', { user_id: owner, name: 'Somebody', rate: 1, rate_num: 3 }),
+      // Its tree said nothing in old versions: the number of the comment it answers is what counts.
+      comment(2, 900001, 'First line\nTom &amp; Ann, see https://example.com/rooms', { name: 'Ann <b>Guest</b>', email: 'ann@example.com', parent_id: 900001, root_id: 0 }),
+      comment(3, 900001, '<p>Deep down</p>', { parent_id: 900002, langs: '' }),
+      comment(4, 900001, '<p>For your eyes only</p>', { private: 1 }),
+      comment(5, 900001, '<p>Waits for approval</p>', { published: 0 }),
+      comment(6, 900001, '<p>Look <img src="images/x/house.jpg?a=1" alt=""> and <a href="javascript:alert(10)">here</a></p>', { parent_id: 900999 }),
+      comment(7, lost, '<p>Of a record that is gone</p>'),
+      comment(8, 900008, '<p>Answers another record</p>', { parent_id: 900001 }),
+      comment(9, 900001, '<p>Staff only</p>', { access: 6 }),
+      // One file is missing, and one is a picture of the record.
+      comment(10, 900001, '<p>With a note</p>', { attachment: json([12, 13, 6].map((number) => ({ id: String(900000 + number), filename: basename(PLACES[number]), realname: 'x' }))) }),
+      comment(11, 900015, '<p>Before it was closed</p>'),
+      ...Array.from({ length: 230 }, (_, i) => comment(100 + i, 900102, `<p>Talk ${i}</p>`, { parent_id: i ? 900100 : 1 })),
+    ]),
     insert('moderators', [{ user_id: owner, section_id: 900001 }]),
   ].join('\n');
 }

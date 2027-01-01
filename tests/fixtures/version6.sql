@@ -270,3 +270,39 @@ CREATE TABLE `#__js_res_vote` (
   `idx` smallint NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `#__js_res_comments`;
+CREATE TABLE `#__js_res_comments` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `record_id` int NOT NULL DEFAULT '0',
+  `user_id` int NOT NULL DEFAULT '0',
+  `comment` text COLLATE utf8mb4_unicode_ci,
+  `ctime` datetime DEFAULT NULL,
+  `published` tinyint(1) NOT NULL DEFAULT '0',
+  `email` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `langs` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'en-GB',
+  `access` tinyint(1) NOT NULL DEFAULT '0',
+  `rate` int NOT NULL DEFAULT '0',
+  `parent_id` int NOT NULL DEFAULT '0',
+  `root_id` int NOT NULL DEFAULT '0',
+  `level` tinyint NOT NULL DEFAULT '0',
+  `hide` tinyint(1) NOT NULL DEFAULT '0',
+  `params` text COLLATE utf8mb4_unicode_ci,
+  `attachment` text COLLATE utf8mb4_unicode_ci,
+  `attach_hit` int NOT NULL DEFAULT '0',
+  `ip` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `lft` int NOT NULL DEFAULT '0',
+  `rgt` int NOT NULL DEFAULT '0',
+  `section_id` int NOT NULL DEFAULT '0',
+  `private` tinyint(1) NOT NULL DEFAULT '0',
+  `rate_num` int NOT NULL DEFAULT '0',
+  `type_id` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_publish` (`published`),
+  KEY `idx_record` (`record_id`),
+  KEY `idx_user` (`user_id`),
+  KEY `idx_section` (`section_id`),
+  KEY `idx_lr` (`lft`,`rgt`),
+  KEY `idx_access` (`access`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

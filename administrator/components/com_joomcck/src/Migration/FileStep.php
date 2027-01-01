@@ -18,7 +18,7 @@ final class FileStep implements Step
     private const SECONDS = 2.0;
 
     /** Version 6 kept the rows of files that people had deleted. */
-    private const DELETED = 2;
+    public const DELETED = 2;
 
     public function __construct(private readonly Version6 $source, private readonly OldFiles $files)
     {

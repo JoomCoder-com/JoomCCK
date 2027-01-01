@@ -58,9 +58,10 @@ final class OldFiles
 
     /**
      * Gives files to records, and writes what is known about them into the values. A value says which file it
-     * means with its old number ("file") or its old path ("path"); any other value stays as it is.
+     * means with its old number ("file") or its old path ("path"); any other value stays as it is. The files of a
+     * comment have no field, but the number of the comment.
      *
-     * @param array<int, array{record: int, field: int, values: string[]}> $places
+     * @param array<int, array{record: int, field: int, values: string[], comment?: int}> $places
      *
      * @return array<int, array{string[], int}> By the same keys: the values, and how many files are gone
      */
@@ -75,7 +76,7 @@ final class OldFiles
         foreach ($places as $key => $place) {
             $values = $mine = $seen = [];
             $gone   = 0;
-            $for    = $place['record'] . '/' . $place['field'];
+            $for    = $place['record'] . '/' . $place['field'] . (isset($place['comment']) ? '/' . $place['comment'] : '');
 
             foreach ($rows[$key] as $row) {
                 if (!isset($row['file']) && !isset($row['path'])) {
@@ -107,7 +108,7 @@ final class OldFiles
                 $values[] = $file->facts() + array_diff_key($row, ['path' => 0]);
             }
 
-            if (!$this->store->attach($place['record'], $place['field'], $mine, [])) {
+            if (!$this->store->attach($place['record'], $place['field'], $mine, [], $place['comment'] ?? 0)) {
                 throw new \RuntimeException('Files of record ' . $place['record'] . ' were taken by somebody else.');
             }
 
@@ -170,7 +171,8 @@ final class OldFiles
             }
         }
 
-        foreach ([$folder . '/' . ($this->folders[$fieldId] ?? 'uploads') . '/' . $path, JPATH_ROOT . '/' . $path, $folder . '/' . $path] as $try) {
+        // Those of comments were in a folder of their own, and had the number of the record in place of a field.
+        foreach ([$folder . '/' . ($this->folders[$fieldId] ?? 'uploads') . '/' . $path, $folder . '/comment/' . $path, JPATH_ROOT . '/' . $path, $folder . '/' . $path] as $try) {
             $found = realpath($try);
 
             if ($found && is_file($found) && str_starts_with($found, $folder . DIRECTORY_SEPARATOR)) {

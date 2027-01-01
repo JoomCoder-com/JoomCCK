@@ -8,6 +8,8 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
+use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentRules;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
 use Joomla\CMS\Component\ComponentHelper;
@@ -32,7 +34,7 @@ final class StructureStep implements Step
         'title_only'  => 'rows',
     ];
 
-    public const SORTS = ['r.ctime DESC' => 'newest', 'r.ctime ASC' => 'oldest', 'r.title ASC' => 'title', 'r.votes_result DESC' => 'rating'];
+    public const SORTS = ['r.ctime DESC' => 'newest', 'r.ctime ASC' => 'oldest', 'r.title ASC' => 'title', 'r.votes_result DESC' => 'rating', 'r.comments DESC' => 'comments'];
 
     private Levels $levels;
 
@@ -117,7 +119,7 @@ final class StructureStep implements Step
                 'delete_own'     => $yes('properties.item_delete'),
                 'default_access' => $this->level($params->get('submission.access', 1), $title),
             ] + $this->categoryRules($params, $title) + $this->tagRules($params, $title) + $this->ratingRules($params, $title)
-                + $this->forms->rules($params, $title),
+                + $this->commentRules($params, $title) + $this->forms->rules($params, $title),
         ], (int) ($old->user_id ?? 0));
     }
 
@@ -136,6 +138,64 @@ final class StructureStep implements Step
             'rating_mode'    => [2 => 'bayesian', 3 => 'smart'][(int) $type->get('properties.rate_mode', 1)] ?? 'plain',
             'rating_minimum' => min(1000, max(1, (int) $type->get('properties.rate_smart_minimum', 5))),
             'rating_days'    => min(3650, max(1, (int) $type->get('properties.rate_smart_before', 60))),
+        ];
+    }
+
+    private function commentRules(Registry $type, string $title): array
+    {
+        $by = (string) $type->get('comments.comments', '');
+
+        if ($by !== 'core') {
+            $isNone = \in_array($by, ['', '0', '1'], true);
+            $isNone || $this->notes->add('comments_outside', $title, $by);
+
+            return ['comments_by' => $isNone ? 'none' : 'outside'];
+        }
+
+        $look  = $this->source->template('comments', (string) $type->get('properties.tmpl_comment', 'default'));
+        $level = fn (string $name, int $usual = 0) => $this->level($type->get('comments.' . $name, $usual), $title);
+        $yes   = static fn (string $name, int $usual = 1) => (int) ((int) $type->get('comments.' . $name, $usual) === 1);
+        $shows = static fn (string $name) => (int) $look->get('tmpl_core.' . $name, 1) === 1;
+        $label = trim(html_entity_decode(strip_tags((string) $look->get('tmpl_core.comments_title_lbl', '')), ENT_QUOTES | ENT_HTML5));
+        $size  = (float) $type->get('comments.comments_attachment_max', 0);
+
+        return [
+            'comments_by'                   => 'comments',
+            'comments_access'               => $level('comments_access_view', 1),
+            'comments_write_access'         => $level('comments_access_post'),
+            // The second one was meant for guests, but it stopped the comments of everybody.
+            'comments_approve'              => $yes('comments_approve', 0) || $yes('comments_approve_public', 0) ? 'all' : 'none',
+            'comments_edit_own'             => $yes('comments_comment_author_edit'),
+            'comments_delete_own'           => $yes('comments_comment_author_delete'),
+            'comments_author_moderates'     => $yes('comments_approve_author', 0),
+            'comments_author_closes'        => $yes('comments_author_block'),
+            'comments_level_access'         => $level('comments_access_access'),
+            'comments_private_write_access' => $level('comments_private'),
+            'comments_private_access'       => $level('comments_hide_access'),
+            'comments_private_author'       => $yes('comments_hide_access_author'),
+            'comments_vote_access'          => $level('comments_rate_rate', 1),
+            'comments_votes_access'         => $level('comments_rate_view', 1),
+            'comments_unpublish_at'         => min(1000, abs((int) $type->get('comments.comments_rate_delete', 0))),
+            'comments_title'                => preg_match('/^[A-Z0-9_]*$/', $label) ? '' : mb_substr($label, 0, 100),
+            'comments_show'                 => array_values(array_filter(
+                ['title', 'name', 'date', 'avatar'],
+                static fn (string $part) => $shows(['title' => 'comments_title', 'name' => 'comments_username', 'date' => 'comments_date', 'avatar' => 'comments_author_avatar'][$part])
+            )),
+            'comments_sort'                 => str_contains(strtoupper((string) $look->get('tmpl_core.comments_sort', '')), 'DESC') ? 'newest' : 'oldest',
+            'comments_limit'                => min(100, (int) $look->get('tmpl_core.comments_pagination', 20) ?: 100),
+            'comments_limit_choice'         => (int) $shows('comemnts_limit_box'),
+            // It counted the comment itself as the first level.
+            'comments_depth'                => min(20, max(0, (int) $look->get('tmpl_core.comments_nested', 0) - 1)),
+            'comments_editor'               => (int) !\in_array($look->get('tmpl_core.comments_editor', 'tinymce'), ['none', 'codemirror'], true),
+            'comments_height'               => min(1000, max(60, (int) $look->get('tmpl_core.textarea_height', 300))),
+            'comments_language'             => $yes('comments_lang_mode', 0) ? 'current' : 'all',
+            'comments_feed'                 => $yes('comments_rss'),
+            'comments_files_access'         => $level('comment_attach'),
+            'comments_files_formats'        => implode(', ', FileTypes::endings((string) $type->get('comments.comments_allowed_formats', ''))) ?: CommentRules::DEFAULTS['files_formats'],
+            // Bytes in the form of version 6, but some wrote megabytes.
+            'comments_files_size'           => $size > 0 ? min(20000, max(0.01, round($size > 20000 ? $size / 1048576 : $size, 2))) : CommentRules::DEFAULTS['files_size'],
+            'comments_files_most'           => min(50, max(1, (int) $type->get('comments.comments_max_count', 3))),
+            'comments_files_show'           => array_keys(array_filter(['size' => $yes('comments_attachment_size'), 'downloads' => $yes('comments_attachment_hit')])),
         ];
     }
 
@@ -275,6 +335,9 @@ final class StructureStep implements Step
                 'sort'             => self::SORTS[$order] ?? 'newest',
                 'featured_first'   => (int) $params->get('general.featured_first', 0),
                 'show_rating'      => $this->showsRating($params, $style),
+                // A record with comments always had them on its page.
+                'show_comments'    => (int) $this->source->template('list', $style)->get('tmpl_core.item_comments_num', 1) === 1 ? 'both' : 'record',
+                'search_comments'  => (int) ((int) $params->get('more.search_comments', 0) === 1),
                 // Its lists never showed them.
                 'show_tags'        => 'record',
                 'record_languages' => (int) $params->get('general.lang_mode', 0) === 1 ? 'own' : 'all',

@@ -81,7 +81,7 @@ final class PermissionStep implements Step
 
         $rules = new Rules($asset->rules);
 
-        foreach (['core.manage', 'joomcck.structure', 'joomcck.tags'] as $action) {
+        foreach (['core.manage', 'joomcck.structure', 'joomcck.tags', 'joomcck.comments'] as $action) {
             $rules->mergeAction($action, array_fill_keys($groups, 1));
         }
 
@@ -92,7 +92,7 @@ final class PermissionStep implements Step
     private function app(object $section): void
     {
         $title     = trim((string) $section->name) ?: '#' . $section->id;
-        $moderate  = $edit = [];
+        $moderate  = $edit = $comments = [];
         $all       = array_column($this->source->all('types'), 'params', 'id');
 
         foreach (array_filter((array) Version6::params($section->params)->get('general.type', []), 'is_scalar') as $typeId) {
@@ -101,11 +101,15 @@ final class PermissionStep implements Step
                 $moderators = $this->levels->groups((int) $type->get('properties.item_can_moderate', 3));
                 $moderate[] = $moderators;
                 $edit[]     = array_unique([...$moderators, ...$this->levels->groups((int) $type->get('submission.can_edit', -1))]);
+                // Comments had a level of their own, where there were any.
+                $comments[] = $type->get('comments.comments') === 'core' ? $this->levels->groups((int) $type->get('comments.comments_access_moderate', 0)) : $moderators;
             }
         }
 
         $moderate = $this->common($moderate, $title);
         $edit     = $this->common($edit, $title);
+        // The people of the management pages had all comments there.
+        $comments = [...$this->common($comments, $title), ...$this->levels->groups((int) ComponentHelper::getParams('com_joomcck')->get('moderator_group', 0))];
 
         foreach ($this->source->all('moderators') as $moderator) {
             if ((int) $moderator->section_id === (int) $section->id) {
@@ -116,7 +120,7 @@ final class PermissionStep implements Step
         $table = $this->mvc->createTable('App', 'Administrator');
 
         if ($table->load((int) $section->id)) {
-            $table->setRules($this->rules(['core.edit' => $edit, 'core.edit.state' => $moderate, 'core.delete' => $moderate, 'joomcck.comments' => $moderate], $title));
+            $table->setRules($this->rules(['core.edit' => $edit, 'core.edit.state' => $moderate, 'core.delete' => $moderate, 'joomcck.comments' => $comments], $title));
             $table->saveAsset();
         }
     }

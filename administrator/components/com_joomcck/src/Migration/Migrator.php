@@ -29,7 +29,10 @@ use Joomla\Registry\Registry;
 final class Migrator
 {
     /** Old table => new table. In the new tables an id that exists in both would be somebody else's data. */
-    private const COPIES = ['record' => 'records', 'fields' => 'fields', 'types' => 'types', 'sections' => 'apps', 'categories' => 'categories', 'files' => 'files', 'tags' => 'tags'];
+    private const COPIES = ['record' => 'records', 'fields' => 'fields', 'types' => 'types', 'sections' => 'apps', 'categories' => 'categories', 'files' => 'files', 'tags' => 'tags', 'comments' => 'comments'];
+
+    /** Old table => the column that is 0 in the root of its tree, which is not copied. */
+    private const TREES = ['categories' => 'section_id', 'comments' => 'record_id'];
 
     private readonly Version6 $source;
 
@@ -61,6 +64,7 @@ final class Migrator
             'tags'        => new TagStep($db, $this->source),
             'files'       => new FileStep($this->source, $this->files),
             'records'     => new RecordStep($db, $this->source, $this->converter, $this->files, $this->notes),
+            'comments'    => new CommentStep($db, $this->source, $this->files, $this->notes),
             'votes'       => new VoteStep($db, $this->source),
             'menu'        => new MenuStep($db, $this->source, $this->notes),
         ];
@@ -99,9 +103,8 @@ final class Migrator
                 ->from($this->db->quoteName('#__joomcck_' . $new, 'n'))
                 ->join('INNER', $this->db->quoteName('#__js_res_' . $old, 'o'), $this->db->quoteName('o.id') . ' = ' . $this->db->quoteName('n.id'));
 
-            // The root of the old tree is not copied.
-            if ($old === 'categories') {
-                $query->where($this->db->quoteName('o.section_id') . ' > 0');
+            if (isset(self::TREES[$old])) {
+                $query->where($this->db->quoteName('o.' . self::TREES[$old]) . ' > 0');
             }
 
             $found[$new] = (int) $this->db->setQuery($query)->loadResult();
@@ -133,6 +136,7 @@ final class Migrator
             'records'    => $this->source->count('record'),
             'files'      => $this->source->count('files'),
             'tags'       => $this->source->count('tags'),
+            'comments'   => $this->source->comments(),
             'fieldTypes' => array_values($kinds),
         ];
     }
@@ -211,10 +215,12 @@ final class Migrator
                 . ' OR id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_record') . ')'
             );
 
-            foreach (['values', 'record_categories', 'record_tags', 'votes', 'files'] as $table) {
+            // The votes of comments only know their comment, so they go before it.
+            foreach (['values', 'record_categories', 'record_tags', 'votes', 'files', 'comment_votes', 'comments'] as $table) {
                 $this->db->setQuery(
                     'DELETE v FROM ' . $this->db->quoteName('#__joomcck_' . $table, 'v')
-                    . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_records', 'r') . ' ON r.id = v.record_id'
+                    . ($table === 'comment_votes' ? ' INNER JOIN ' . $this->db->quoteName('#__joomcck_comments', 'c') . ' ON c.id = v.comment_id' : '')
+                    . ' INNER JOIN ' . $this->db->quoteName('#__joomcck_records', 'r') . ' ON r.id = ' . ($table === 'comment_votes' ? 'c' : 'v') . '.record_id'
                     . ' WHERE r.app_id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_sections') . ')'
                     . ' OR r.id IN (SELECT id FROM ' . $this->db->quoteName('#__js_res_record') . ')'
                 )->execute();
@@ -228,8 +234,8 @@ final class Migrator
             $this->remove('arrangements', 'subject_id', 'types', " AND kind = 'form'");
             $this->remove('arrangements', 'subject_id', 'sections', " AND kind = 'filters'");
 
-            // Categories are gone with their App: by number, one that was made here could be the old root.
-            foreach (array_diff($this->copies(), ['categories']) as $old => $new) {
+            // Trees are gone with their App or record: by number, something that was made here could be the old root.
+            foreach (array_diff_key($this->copies(), self::TREES) as $old => $new) {
                 $this->remove($new, 'id', $old);
             }
 

@@ -22,9 +22,6 @@ final class RecordStep implements Step
 {
     private const BATCH = 200;
 
-    /** Rows are saved together up to this many bytes, far below what every MySQL accepts. */
-    private const BYTES = 400000;
-
     /** @var array<int, array<int, array{name: string, type: mixed, old: Registry, settings: Registry}>>|null By type id, field id */
     private ?array $fields = null;
 
@@ -58,8 +55,6 @@ final class RecordStep implements Step
         $records = $this->source->after('record', $lastId, self::BATCH);
 
         if ($records === []) {
-            $this->files->dropUnused();
-
             return null;
         }
 
@@ -123,10 +118,10 @@ final class RecordStep implements Step
             array_push($values, ...$this->converter->rows($field['type'], $recordId, $id, $good));
         }
 
-        $this->insert('#__joomcck_records', $rows);
-        $this->insert('#__joomcck_values', $values);
-        $this->insert('#__joomcck_record_categories', $links);
-        $this->insert('#__joomcck_record_tags', $tags);
+        BulkInsert::run($this->db, '#__joomcck_records', $rows);
+        BulkInsert::run($this->db, '#__joomcck_values', $values);
+        BulkInsert::run($this->db, '#__joomcck_record_categories', $links);
+        BulkInsert::run($this->db, '#__joomcck_record_tags', $tags);
         $this->widenSettings($perField);
 
         return ['lastId' => (int) end($records)->id, 'done' => \count($records)];
@@ -220,6 +215,8 @@ final class RecordStep implements Step
         $hidden  = (int) ($old->hidden ?? 0) === 1;
         $title   = trim((string) $old->title);
         $ends    = Version6::date($old->ftime ?? null);
+        // Its author could close the comments: then the record had a level of its own for them, nobody.
+        $writers = Version6::params($old->params ?? null)->get('comments.comments_access_post');
 
         if ($hidden) {
             $this->notes->add('hidden', '', '#' . $id);
@@ -257,6 +254,7 @@ final class RecordStep implements Step
             'hits'         => max(0, (int) $old->hits),
             'rating'       => min(100, max(0, (int) ($old->votes_result ?? 0))),
             'votes'        => max(0, (int) ($old->votes ?? 0)),
+            'comments_closed' => (int) ($writers !== null && (int) $writers === 0),
             'version'      => max(1, (int) $old->version),
             'metadesc'     => mb_substr((string) $old->meta_descr, 0, 320),
             'params'       => json_encode((object) array_filter([
@@ -315,32 +313,6 @@ final class RecordStep implements Step
                     $row = (object) ['id' => $id, 'params' => (string) $field['settings']];
                     $this->db->updateObject('#__joomcck_fields', $row, 'id');
                 }
-            }
-        }
-    }
-
-    /** @param object[] $rows */
-    private function insert(string $table, array $rows): void
-    {
-        $lines = [];
-        $bytes = 0;
-
-        foreach ($rows as $position => $row) {
-            $lines[] = $line = implode(',', array_map(
-                fn (mixed $value) => $value === null ? 'NULL' : (\is_int($value) ? (string) $value : $this->db->quote((string) $value)),
-                (array) $row
-            ));
-            $bytes += \strlen($line);
-
-            if ($bytes > self::BYTES || $position === array_key_last($rows)) {
-                $this->db->setQuery(
-                    $this->db->createQuery()
-                        ->insert($this->db->quoteName($table))
-                        ->columns($this->db->quoteName(array_keys((array) $row)))
-                        ->values($lines)
-                )->execute();
-                $lines = [];
-                $bytes = 0;
             }
         }
     }

@@ -79,7 +79,8 @@ final class CommentText
         }, $text);
     }
 
-    private static function clean(string $html): string
+    /** Leaves only the tags a comment can have. */
+    public static function clean(string $html): string
     {
         $html = InputFilter::getInstance(self::TAGS, ['href'], InputFilter::ONLY_ALLOW_DEFINED_TAGS, InputFilter::ONLY_ALLOW_DEFINED_ATTRIBUTES)->clean($html, 'html');
 

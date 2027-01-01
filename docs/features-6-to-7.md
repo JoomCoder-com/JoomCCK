@@ -55,7 +55,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Settings without a form | not counted | - | - | - | 20 |
 | **Total** | **2600** | **915** | **1480** | **205** | **1021** |
 
-2224 of the settings are in the free edition, 376 only in the paid one. 375 work in 7 today, 216 work in part.
+2224 of the settings are in the free edition, 376 only in the paid one. 432 work in 7 today, 225 work in part.
 
 ### Features
 
@@ -265,7 +265,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
 | F87 | Text search in titles and fields | Keep | Free | done | Same as in 6. |
-| F88 | Text search in author, comments and categories | Keep | Free | planned | Same as in 6. |
+| F88 | Text search in author, comments and categories | Keep | Free | part | Comments work today: a switch in each App. Author and categories are planned. |
 | F89 | Filters for fields, with several looks | Keep | Free | done | Text, choices and "from, to", with six looks and room for own ones, see `filters.md`. |
 | F90 | Filters for type, category, author and tags | Keep | Free | part | Category, tags and rating work today. |
 | F91 | Number of records beside each choice | Keep | Free | planned | Same as in 6. |
@@ -287,9 +287,9 @@ In these cases the proposal is debatable, or somebody loses something.
 
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
-| F99 | Comments with answers, approval, private comments, files and rating | Keep | Free | planned | Same as in 6. |
+| F99 | Comments with answers, approval, private comments, files and rating | Keep | Free | done | Same as in 6, with answers that can be closed and a page for all comments. |
 | F100 | Records as comments or reviews, with average rating | Keep | Free | planned | Same as in 6. |
-| F101 | Own code of an outside comment service | Merge | Free | planned | An override of the comment layout. |
+| F101 | Own code of an outside comment service | Merge | Free | done | A layout in the template of the website: `comments/outside.php`. |
 | F102 | Disqus | Keep | Paid | planned | Same as in 6. |
 | F103 | RSComments | Keep | Paid | planned | The code in 6 shows no comments. It is written again. |
 | F104 | VK | **Drop** | Paid | - | The company behind VK is on the sanctions list of the EU. See `integrations.md`. |
@@ -303,7 +303,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F107 | Normal, Bayesian and "smart" result | Keep | Free | done | Same as in 6. |
 | F108 | Rating with several lines | Keep | Free | done | Same as in 6. |
 | F109 | 11 looks (blog, colourful, star, heart, flag, key, trophy and others) | Merge | Free | done | One layout with SVG icons and CSS variables. Other looks are an override. |
-| F110 | Rating of comments | Keep | Free | planned | Same as in 6. |
+| F110 | Rating of comments | Keep | Free | done | Good or bad, and both are counted. |
 | F111 | List of all ratings in the admin | Keep | Free | done | Same as in 6. |
 | F112 | Old picture viewer with comments and ratings for single pictures | **Drop** | Free | - | No form offers it any more. The record itself has comments and ratings. |
 
@@ -562,7 +562,7 @@ Tab "General". 30 settings.
 | 47 | `status_msg` | Offline Message | Keep | Free | planned | Text shown while the App is offline. |
 | 48 | `category_itemid` | menu ID (Itemid) target | Merge | Free | planned | **Menu item for links**. |
 | 49 | `noaccess_redirect` | No access redirect link | Keep | Free | planned | Page to open when a visitor has no access. |
-| 50 | `orderby` | Primary Order | Keep | Free | part | Default sort. Newest, oldest, title and sortable fields work today, the other orders are planned. |
+| 50 | `orderby` | Primary Order | Keep | Free | part | Default sort. Newest, oldest, title, rating, number of comments and sortable fields work today, the other orders are planned. |
 | 51 | `lang_mode` | Language mode | Keep | Free | done | "Records in other languages" of the App: all records, or only those in the language of the page. |
 | 52 | `records_mode` | Records mode | Keep | Free | done | Category pages show records of the category, or also of its subcategories. |
 | 53 | `filter_mode` | Filtering mode | Keep | Free | done | Filters search in the whole App, or only in the current category. |
@@ -596,7 +596,7 @@ Tab "More". 15 settings.
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
 | 76 | `search_mode` | Search Mode | **Drop** | Free | - | JoomCCK picks the right way to search by itself. |
-| 77 | `search_title`, `search_name`, `search_email`, `search_comments` | Search title; Search author name; Search author email; Search comments | Merge | Free | part | One list "Search in": title, author name, author email, comments. Title and fields work today. |
+| 77 | `search_title`, `search_name`, `search_email`, `search_comments` | Search title; Search author name; Search author email; Search comments | Merge | Free | part | One list "Search in": title, author name, author email, comments. Title, fields and comments work today. |
 | 78 | `feed_link`, `feed_link2` | Enable RSS syndication; Enable Atom syndication | Merge | Free | planned | One setting "Feed": off, RSS, Atom or both. |
 | 79 | `records_mode` | Records mode | **Drop** | Free | - | It had no effect in 6. The feed follows the page it belongs to. |
 | 80 | `feed_limit` | Records limit | **Drop** | Free | - | It had no effect in 6. Joomla's own feed limit is used. |
@@ -688,7 +688,7 @@ Tab "Properties". 41 settings.
 | 136 | `item_tag_num` | Show tag numbers | Keep | Free | done | Number beside a tag. |
 | 137 | `item_tags_max` | Maximum tags | Keep | Free | done | Most tags per record. |
 | 138 | `item_tag_nofollow` | Add nofollow to tag filter links | Merge | Free | done | "nofollow on filter links" in the global configuration. |
-| 139 | `tmpl_article`, `tmpl_articleform`, `tmpl_rating`, `tmpl_comment` | Full article; Submission form; Rating; Comments | Merge | Free | part | **Layout choice**. Overrides of the record and form work today, choosing a layout is planned. |
+| 139 | `tmpl_article`, `tmpl_articleform`, `tmpl_rating`, `tmpl_comment` | Full article; Submission form; Rating; Comments | Merge | Free | part | **Layout choice**. Overrides of the record, the form and the comments work today, choosing a layout is planned. |
 | 140 | `show_navigation`, `navigation_position` | Show Page Navigation; Page Navigation Position | Merge | Free | planned | One setting "Previous and next links": off, top, bottom or both. |
 | 141 | `navigation_same_category`, `navigation_same_type` | Navigate within same category only; Navigate within same type only | Keep | Free | planned | Which records the links go through. |
 | 142 | `navigation_prev_text`, `navigation_next_text` | Custom Previous Text; Custom Next Text | Merge | Free | planned | **Texts**. |
@@ -737,7 +737,7 @@ Tab "Submission". 20 settings.
 | 171 | `multi_category` | Allow multiple category select | Merge | Free | done | "Most categories per record" switches it: 1 means one category. |
 | 172 | `multi_max_num` | Maximum number of multi categories | Keep | Free | done | Most categories per record. |
 | 173 | `robots` | Robots | Merge | Free | planned | **Meta data** of the type. |
-| 174 | `comments` | Comments provider | Keep | Free | planned | Which comment system the type uses. |
+| 174 | `comments` | Comments provider | Keep | Free | part | "Comments on records": none, those of JoomCCK, or another service from a layout. Disqus and RSComments are planned as plugins. |
 
 #### Type settings: categories of the type
 
@@ -1815,9 +1815,9 @@ What a visitor sees. 15 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 772 | `id`, `record_id`, `parent_id`, `user_id`, `langs` | Comment ID; Record; Answer to; User; Language | Keep | Free | planned | Internal, not shown. |
-| 773 | `ip` | IP address | Keep | Free | planned | Address of the sender. A setting can turn it off. |
-| 774 | `published`, `access`, `comment`, `private`, `subscribe`, `name`, `email`, `captcha`, `attachment` | State; Who can read this comment; Comment text; Private; Follow; Name; Email; Captcha; Attachment | Keep | Free | planned | Same as in 6. |
+| 772 | `id`, `record_id`, `parent_id`, `user_id`, `langs` | Comment ID; Record; Answer to; User; Language | Keep | Free | done | Internal, not shown. |
+| 773 | `ip` | IP address | Keep | Free | done | Kept as a code nobody can read. It tells apart guests who write or vote many times. |
+| 774 | `published`, `access`, `comment`, `private`, `subscribe`, `name`, `email`, `captcha`, `attachment` | State; Who can read this comment; Comment text; Private; Follow; Name; Email; Captcha; Attachment | Keep | Free | part | Same as in 6. Following a record is planned. |
 
 #### Comment form in the admin
 
@@ -1825,8 +1825,8 @@ What a visitor sees. 15 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 775 | `id`, `langs` | Comment ID; Language | Keep | Free | planned | Internal, not shown. |
-| 776 | `published`, `access`, `comment`, `name`, `email`, `record_id` | Status; Access; Comment text; Name; Email; Record ID | Keep | Free | planned | Same as in 6. |
+| 775 | `id`, `langs` | Comment ID; Language | Keep | Free | done | Internal, not shown. |
+| 776 | `published`, `access`, `comment`, `name`, `email`, `record_id` | Status; Access; Comment text; Name; Email; Record ID | Keep | Free | done | The page of all comments publishes and deletes them. The text is changed on the page of the record. |
 
 #### Comment list
 
@@ -1834,20 +1834,20 @@ What a visitor sees. 15 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 777 | `comments_indent` | Default multiple level indent | Merge | Free | planned | CSS variable. |
-| 778 | `comments_sort` | Primary Order | Keep | Free | planned | Oldest or newest first. |
-| 779 | `comments_author_avatar`, `comments_author_avatar_width`, `comments_author_avatar_height` | Author avatar; Author avatar width (px); Author avatar height (px) | Merge | Free | planned | **Avatar**. |
-| 780 | `comments_editor` | Editor | Keep | Free | planned | Which Joomla editor to use. |
+| 777 | `comments_indent` | Default multiple level indent | Merge | Free | done | CSS variable `--jcck-comment-step`. |
+| 778 | `comments_sort` | Primary Order | Keep | Free | done | Oldest or newest first. |
+| 779 | `comments_author_avatar`, `comments_author_avatar_width`, `comments_author_avatar_height` | Author avatar; Author avatar width (px); Author avatar height (px) | Merge | Free | done | "Avatar" in the list "What is shown". Its size is CSS. |
+| 780 | `comments_editor` | Editor | Keep | Free | done | A switch: the editor of the website, or plain text. |
 | 781 | `comments_time_format` | Date Format | Merge | Free | planned | **Date format**. |
-| 782 | `comments_nested` | Nesting max level | Keep | Free | planned | Most levels of answers. |
+| 782 | `comments_nested` | Nesting max level | Keep | Free | done | Most levels of answers. 0 means none. |
 | 783 | `comments_subscribe` | Allow Subscription | Keep | Free | planned | People can choose to get news about the record. |
-| 784 | `textarea_height` | Textarea height of editor | Keep | Free | planned | Height of the editor. |
-| 785 | `comments_title`, `comments_title_lbl` | Show Title; Title | Merge | Free | planned | One text "Title of the comments". Empty means no title. |
-| 786 | `comments_username`, `comments_date` | Show user name; Show created date | Merge | Free | planned | One list "Show with a comment": name, date. |
-| 787 | `comments_rss_button` | Show RSS button | Merge | Free | planned | "Feed of the comments" in the comment settings. |
-| 788 | `comemnts_fold` | Fold Comments | Keep | Free | planned | Answers are closed at the start. It had no effect in 6 and will work in 7. |
-| 789 | `comemnts_limit_box` | Pagination Limit Box | Keep | Free | planned | Visitors can choose the number of comments. |
-| 790 | `comments_pagination` | Default Pagination Limit | Keep | Free | planned | Comments per page. |
+| 784 | `textarea_height` | Textarea height of editor | Keep | Free | done | Height of the text box. |
+| 785 | `comments_title`, `comments_title_lbl` | Show Title; Title | Merge | Free | done | A text, and "Title" in the list "What is shown". |
+| 786 | `comments_username`, `comments_date` | Show user name; Show created date | Merge | Free | done | One list "What is shown": title, name, date, avatar. |
+| 787 | `comments_rss_button` | Show RSS button | Merge | Free | done | "Offer the comments as a feed" in the comment settings. |
+| 788 | `comemnts_fold` | Fold Comments | Keep | Free | done | Answers are closed at the start. It had no effect in 6, so the upgrade leaves it off. |
+| 789 | `comemnts_limit_box` | Pagination Limit Box | Keep | Free | done | Visitors can choose the number of comments. |
+| 790 | `comments_pagination` | Default Pagination Limit | Keep | Free | done | Comments per page. Answers are not counted. |
 | 791 | `comments_add_title_lbl`, `comments_button_title_lbl` | Form 'Add New' Title; Button Title | Merge | Free | planned | **Texts**. |
 
 #### Comment system "Core"
@@ -1856,25 +1856,25 @@ The comments of JoomCCK. `comments_approve` is there two times in 6. 31 settings
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 792 | `comment_captcha` | Captcha for public users | Merge | Free | part | Guests always get the captcha that is set in Joomla. |
-| 793 | `comments_approve`, `comments_approve_public` | Approval for all, Approval for guests | Merge | Free | planned | One setting "New comments wait for approval": nobody, guests, all. |
+| 792 | `comment_captcha` | Captcha for public users | Merge | Free | done | Guests always get the captcha that is set in Joomla. |
+| 793 | `comments_approve`, `comments_approve_public` | Approval for all, Approval for guests | Merge | Free | done | One setting "What waits for approval": nothing, those of guests, all. |
 | 794 | `comments_nocomment` | Show Be first to post message | Merge | Free | planned | **Texts**. It had no effect in 6. |
-| 795 | `comments_rss` | Feed of the comments (6 shows a wrong label) | Keep | Free | planned | Feed of the comments. |
-| 796 | `comments_access_post` | Who can post comments | Keep | Free | planned | Who can write. |
-| 797 | `comments_access_view` | Who can view comments | Keep | Free | planned | Who can read. |
-| 798 | `comments_access_access` | Who can set comments access | Keep | Free | planned | Who can choose who reads the comment. |
-| 799 | `comments_access_moderate` | Who can moderate comments | Merge | Free | planned | **App permissions**: "Moderate comments". |
-| 800 | `comments_lang_mode` | Language mode | Keep | Free | planned | Comments of all languages, or only of the current one. |
-| 801 | `comments_approve_author`, `comments_author_block` | Article author can moderate; Article author can disable | Keep | Free | planned | What the author of the record can do: moderate, close the comments. |
-| 802 | `comments_comment_author_edit`, `comments_comment_author_delete` | Comment author can edit; Comment author can delete | Keep | Free | planned | People can change or delete their own comments. |
-| 803 | `comments_private` | Who can post private comments | Keep | Free | planned | Who can write private comments. |
-| 804 | `comments_hide_access`, `comments_hide_access_author` | Who can view private comments; Article author can view private comments | Merge | Free | planned | One access setting "Who can read private comments". It has the choice "author of the record". |
-| 805 | `comments_rate_rate`, `comments_rate_view` | Who can rate comments; Who can view rating | Keep | Free | planned | Who can rate comments and see the result. |
-| 806 | `comments_rate_delete` | Auto unpublish | Keep | Free | planned | Unpublish a comment with a bad rating. |
-| 807 | `comment_attach` | Who can attach | Keep | Free | planned | Who can add files. |
+| 795 | `comments_rss` | Feed of the comments (6 shows a wrong label) | Keep | Free | done | Feed of the comments. |
+| 796 | `comments_access_post` | Who can post comments | Keep | Free | done | Who can write. |
+| 797 | `comments_access_view` | Who can view comments | Keep | Free | done | Who can read. |
+| 798 | `comments_access_access` | Who can set comments access | Keep | Free | done | Who can choose who reads the comment. |
+| 799 | `comments_access_moderate` | Who can moderate comments | Merge | Free | done | **App permissions**: "Moderate comments and ratings". |
+| 800 | `comments_lang_mode` | Language mode | Keep | Free | done | Comments of all languages, or only of the current one. |
+| 801 | `comments_approve_author`, `comments_author_block` | Article author can moderate; Article author can disable | Keep | Free | done | What the author of the record can do: moderate, close the comments. |
+| 802 | `comments_comment_author_edit`, `comments_comment_author_delete` | Comment author can edit; Comment author can delete | Keep | Free | done | People can change or delete their own comments. |
+| 803 | `comments_private` | Who can post private comments | Keep | Free | done | Who can write private comments. |
+| 804 | `comments_hide_access`, `comments_hide_access_author` | Who can view private comments; Article author can view private comments | Merge | Free | done | Who can read private comments, and a switch for the author of the record. |
+| 805 | `comments_rate_rate`, `comments_rate_view` | Who can rate comments; Who can view rating | Keep | Free | done | Who can rate comments and see the result. |
+| 806 | `comments_rate_delete` | Auto unpublish | Keep | Free | done | Unpublish a comment with a bad rating. |
+| 807 | `comment_attach` | Who can attach | Keep | Free | done | Who can add files. |
 | 808 | `comments_attachment_overwrite` | Overwrite if exists | **Drop** | Free | - | It had no effect in 6. Files never replace each other. |
-| 809 | `comments_attachment_hit`, `comments_attachment_size` | Show downloads num; Show size | Merge | Free | planned | One list "Show with a file": downloads, size. |
-| 810 | `comments_allowed_formats`, `comments_attachment_max`, `comments_max_count` | Allowed formats; File max size (Byte); Maximum files to attach | Keep | Free | planned | Allowed types, largest file and most files. |
+| 809 | `comments_attachment_hit`, `comments_attachment_size` | Show downloads num; Show size | Merge | Free | done | One list "Show with the files": downloads, size. |
+| 810 | `comments_allowed_formats`, `comments_attachment_max`, `comments_max_count` | Allowed formats; File max size (Byte); Maximum files to attach | Keep | Free | done | Allowed types, largest file and most files. |
 | 811 | `type_comment_subscription`, `type_comment_subscription_count`, `type_comment_msg` | Plans, Uses up the limit, Message | Merge | Free | planned | **Plan limits**. `type_comment_msg` had no effect in 6. |
 
 #### Comment system "Records as comments"
@@ -1908,7 +1908,7 @@ Comments, reviews or answers that are records with own fields. 25 settings.
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 830 | `comment_custom_js_comm`, `comment_custom_js_numm` | Custom JavaScript comments; Custom JavaScript comments number | Merge | Free | planned | An override of the comment layout. It is made for code of an outside service. |
+| 830 | `comment_custom_js_comm`, `comment_custom_js_numm` | Custom JavaScript comments; Custom JavaScript comments number | Merge | Free | done | A layout in the template of the website: `comments/outside.php`. It is made for code of an outside service. |
 
 #### Comment system "Disqus"
 

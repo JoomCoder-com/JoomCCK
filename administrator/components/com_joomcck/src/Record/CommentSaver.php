@@ -418,14 +418,24 @@ final class CommentSaver
     /** Lists show this number, so private comments are not in it. */
     private function count(int $recordId): void
     {
-        $number = '(SELECT COUNT(*) FROM ' . $this->db->quoteName(self::TABLE, 'c')
-            . ' WHERE ' . $this->db->quoteName('c.record_id') . ' = ' . $recordId
-            . ' AND ' . $this->db->quoteName('c.state') . ' = ' . Comment::PUBLISHED . ' AND ' . $this->db->quoteName('c.private') . ' = 0)';
-        $this->db->setQuery(
-            $this->db->createQuery()
-                ->update($this->db->quoteName('#__joomcck_records'))
-                ->set($this->db->quoteName('comments') . ' = ' . $number)
-                ->where($this->db->quoteName('id') . ' = ' . $recordId)
+        self::recount($this->db, [$recordId]);
+    }
+
+    /** @param int[] $recordIds Their numbers of comments are counted again */
+    public static function recount(DatabaseInterface $db, array $recordIds): void
+    {
+        if ($recordIds === []) {
+            return;
+        }
+
+        $number = '(SELECT COUNT(*) FROM ' . $db->quoteName(self::TABLE, 'c')
+            . ' WHERE ' . $db->quoteName('c.record_id') . ' = ' . $db->quoteName('r.id')
+            . ' AND ' . $db->quoteName('c.state') . ' = ' . Comment::PUBLISHED . ' AND ' . $db->quoteName('c.private') . ' = 0)';
+        $db->setQuery(
+            $db->createQuery()
+                ->update($db->quoteName('#__joomcck_records', 'r'))
+                ->set($db->quoteName('r.comments') . ' = ' . $number)
+                ->where($db->quoteName('r.id') . ' IN (' . implode(',', array_unique(array_map('intval', $recordIds))) . ')')
         )->execute();
     }
 

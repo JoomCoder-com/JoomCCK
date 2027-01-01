@@ -16,7 +16,7 @@ export default async function (w) {
   if ((await call('upgrade.status')).data.state !== 'none') await call('upgrade.undo');
 
   const owner = Number(await sql(site, "SELECT id FROM jc7_users WHERE username='author2'"));
-  const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_votes), (SELECT COUNT(*) FROM jc7_joomcck_tags), (SELECT COUNT(*) FROM jc7_joomcck_record_tags), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
+  const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_votes), (SELECT COUNT(*) FROM jc7_joomcck_comments), (SELECT COUNT(*) FROM jc7_joomcck_comment_votes), (SELECT COUNT(*) FROM jc7_joomcck_tags), (SELECT COUNT(*) FROM jc7_joomcck_record_tags), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
   uploads6.write(site);
   forms6.write(site);
   // What version 6 deleted long ago can have the number of something new: a vote and links that are left lead nowhere.
@@ -37,7 +37,7 @@ export default async function (w) {
   try {
     // ---- Before the start
     const ready = await call('upgrade.status');
-    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 15 && ready.data.preview.categories === 7 && ready.data.preview.files === 10 && ready.data.preview.tags === 6, loaded.text || ready.raw);
+    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 15 && ready.data.preview.categories === 7 && ready.data.preview.files === 12 && ready.data.preview.comments === 241 && ready.data.preview.tags === 6, loaded.text || ready.raw);
     const kind = (type) => ready.data.preview.fieldTypes.filter((item) => item.type === type).map((item) => item.becomes);
     check('it says what becomes of each field', kind('digits')[0] === 'Number' && kind('mystars')[0] === null && kind('select').length === 2 && kind('select').includes(null), JSON.stringify(ready.data.preview.fieldTypes));
     const refused = await Promise.all(['status', 'run', 'undo', 'convert'].flatMap((action) => [builder.api(`upgrade.${action}`, { id: FIELD.stars }, { lane: 'administrator/' }), member.api(`upgrade.${action}`), guest.api(`upgrade.${action}`)]));
@@ -137,6 +137,38 @@ export default async function (w) {
     const ratedPage = await guest.go(link('view=record&id=900001'));
     check('visitors see both lines', /value="3.75"/.test(ratedPage.text) && /Price<\/dt>/.test(ratedPage.text) && /Service<\/dt>/.test(ratedPage.text), ratedPage.text.match(/<div class="jcck-rating">[\s\S]{0,600}/)?.[0]);
 
+    // ---- Comments
+    const comments = await sql(site, "SELECT GROUP_CONCAT(CONCAT_WS(':', id - 900000, parent_id, root_id, state, private, access, user_id, likes, dislikes) ORDER BY id SEPARATOR '|') FROM jc7_joomcck_comments WHERE id BETWEEN 900001 AND 900020");
+    check('comments keep their numbers, threads and rights', comments === `1:0:0:1:0:1:${owner}:2:1|2:900001:900001:1:0:1:0:0:0|3:900002:900001:1:0:1:0:0:0|4:0:0:1:1:1:0:0:0|5:0:0:0:0:1:0:0:0|6:0:0:1:0:1:0:0:0|8:0:0:1:0:1:0:0:0|9:0:0:1:0:6:0:0:0|10:0:0:1:0:1:0:0:0|11:0:0:1:0:1:0:0:0`, comments);
+    const told = JSON.parse((await sql(site, 'SELECT JSON_OBJECTAGG(id - 900000, JSON_OBJECT("text", text, "name", name, "email", email, "address", LENGTH(address), "language", language, "created", created)) FROM jc7_joomcck_comments WHERE id BETWEEN 900001 AND 900020')).replaceAll('\\\\', '\\'));
+    check('their texts are clean, and lines stay lines', told[1].text === 'Nice<br />A <strong>big</strong> house' && told[2].text === '<p>First line<br>Tom &amp; Ann, see <a href="https://example.com/rooms">https://example.com/rooms</a></p>' && told[6].text === '<p>Look [house.jpg] and <a>here</a></p>', JSON.stringify([told[1].text, told[2].text, told[6].text]));
+    check('who wrote them stays, without the address', told[1].name === '' && told[1].address === 0 && told[2].name === 'Ann Guest' && told[2].email === 'ann@example.com' && told[2].address === 64 && told[2].language === 'en-GB' && told[3].language === '*' && told[2].created.startsWith('2021-02-03 04:05:06'), JSON.stringify(told));
+    check('long talks come over several pieces', await sql(site, 'SELECT CONCAT(COUNT(*), " ", SUM(root_id=900100), " ", SUM(parent_id=900100)) FROM jc7_joomcck_comments WHERE record_id=900102') === '230 229 229');
+    check('a record says how many everybody can count', await sql(site, 'SELECT GROUP_CONCAT(comments ORDER BY id) FROM jc7_joomcck_records WHERE id IN (900001,900002,900008,900015,900102)') === '6,0,1,1,230', await sql(site, 'SELECT GROUP_CONCAT(comments ORDER BY id) FROM jc7_joomcck_records WHERE id IN (900001,900002,900008,900015,900102)'));
+    check('not those of a record that is gone', await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_comments WHERE id IN (900007) OR (record_id=${lostRecord} AND created='2021-02-03 04:05:06')`) === '0');
+    const liked = await sql(site, "SELECT GROUP_CONCAT(CONCAT_WS(':', comment_id - 900000, value, user_id, LENGTH(address), DATE(created)) ORDER BY user_id, value SEPARATOR '|') FROM jc7_joomcck_comment_votes WHERE comment_id BETWEEN 900001 AND 900999");
+    check('votes for them are good or bad', liked === `1:-1:0:64:2020-07-08|1:1:0:64:2020-07-08|1:1:${owner}:0:2020-07-08`, liked);
+    const talk = (row) => Object.fromEntries(Object.entries(row).filter(([name]) => name.startsWith('comments_')).map(([name, value]) => [name.slice(9), value]));
+    check('a type keeps its rules about them', JSON.stringify(talk(oldType)) === JSON.stringify({ by: 'comments', access: 1, write_access: 2, approve: 'all', edit_own: 1, delete_own: 0, author_moderates: 1, author_closes: 1, level_access: 3, private_write_access: 2, private_access: 0, private_author: 1, vote_access: 2, votes_access: 1, unpublish_at: 5, title: 'What others & I say', show: ['title', 'name', 'date'], sort: 'newest', limit: 15, limit_choice: 0, depth: 2, editor: 0, height: 200, language: 'all', feed: 1, files_access: 2, files_formats: 'pdf, zip, tar', files_size: 3, files_most: 4, files_show: ['size'] }), JSON.stringify(talk(oldType)));
+    check('another service stays outside, and none is none', JSON.stringify(talk(thing)) === '{"by":"outside"}' && JSON.stringify(talk(params(await one('types', 899003)))) === '{"by":"none"}', JSON.stringify([thing, tripType].map(talk)));
+    check('the settings can be saved as they are', await call('types.get', { id: 900001 }).then(({ data }) => call('types.save', { id: 900001, values: data.form?.values ?? data.values })).then((answer) => answer.status === 200 || answer.raw.slice(0, 300)) === true);
+    check('Apps show and search them as before', params(homes).show_comments === 'both' && params(homes).search_comments === 1 && params(shop).show_comments === 'record' && params(shop).search_comments === 0 && params(await one('apps', 899004)).sort === 'comments', JSON.stringify([homes, shop].map(params)));
+    const [talkRules, otherRules] = (await Promise.all([900001, 900003].map((id) => sql(site, `SELECT rules FROM jc7_assets WHERE name='com_joomcck.app.${id}'`)))).map((text) => JSON.parse(text));
+    check('their own level says who looks after them', !Object.values(talkRules['joomcck.comments'] ?? {}).includes(1) && talkRules['core.edit.state']?.['3'] === 1, JSON.stringify(talkRules));
+    check('without comments it is who looks after the records', otherRules['joomcck.comments']?.['3'] === 1, JSON.stringify(otherRules));
+    const [talked, mine, staffed] = await Promise.all([guest, author2, await person('admin')].map((who) => who.go(link('view=record&id=900001'))));
+    const says = (answer) => ['A <strong>big</strong> house', 'Ann Guest', 'Deep down', 'For your eyes only', 'Waits for approval', 'Staff only', 'With a note'].map((text) => Number(answer.text.includes(text))).join('');
+    // Who wrote the record looks after its comments here.
+    check('everybody reads what was for them', says(talked) === '1110001' && says(mine) === '1111111' && says(staffed) === '1111111', [talked, mine, staffed].map(says).join());
+    check('under the old title', talked.text.includes('What others &amp; I say') && !/alert\(9\)|alert\(10\)|onclick="x/.test(talked.text));
+    const closed = await member.go(link('view=record&id=900015'));
+    check('comments that were closed stay closed', closed.text.includes('Before it was closed') && closed.text.includes('The comments are closed.') && !closed.text.includes('jcck-comment-form') && /jcck-comment-form/.test((await member.go(link('view=record&id=900102'))).text), closed.url);
+    check('the search finds them', (await guest.go(link('view=records&app_id=900001&q=Deep+down'))).text.includes('Good home') && !(await guest.go(link('view=records&app_id=900001&q=Staff+only'))).text.includes('Good home'));
+    // Somebody goes on talking in version 7.
+    await sql(site, `INSERT INTO jc7_joomcck_comments (record_id, parent_id, root_id, user_id, text, created) VALUES (900001, 900001, 900001, ${owner}, '<p>And now</p>', NOW())`);
+    await sql(site, `INSERT INTO jc7_joomcck_comment_votes (comment_id, user_id, value, created) SELECT MAX(id), ${owner}, 1, NOW() FROM jc7_joomcck_comments WHERE record_id=900001`);
+    check('new ones get higher numbers', Number(await sql(site, 'SELECT MAX(id) FROM jc7_joomcck_comments WHERE record_id=900001')) > 900329);
+
     // ---- What people see
     const list = await guest.go(link('view=records&app_id=900001'));
     check('visitors see the published ones, oldest first', list.text.includes('Good home') && !/Archived home|Hidden home|Future home|Expired home|Secret home|Waiting home|Other type/.test(list.text), list.text.match(/(Archived|Hidden|Future|Expired|Secret|Waiting) home|Other type/)?.[0] ?? list.url);
@@ -165,10 +197,12 @@ export default async function (w) {
     check('a picture is found by its path', photo[0]?.file === up(6) && photo[0].name === 'My house.jpg' && photo[0].title === 'The "house"' && loose[0]?.name === 'loose.png' && loose[0].width === 200 && loose[0].file > up(10), JSON.stringify([photo, loose]));
     check('one of the media manager stays there', logo[0]?.media === 'images/joomla_black.png' && logo[0].width > 0, JSON.stringify(logo));
     check('two records never share a file', others.length === 1 && others[0].file !== up(1) && await sql(site, `SELECT COUNT(DISTINCT path) FROM jc7_joomcck_files WHERE id IN (${up(1)},${others[0].file})`) === '2', JSON.stringify(others));
+    const note = (await sql(site, `SELECT CONCAT_WS(':', record_id, field_id, comment_id, name, hits) FROM jc7_joomcck_files WHERE id IN (${up(12)},${up(13)})`));
+    check('a comment has its file, and only its own', note === '900001:0:900010:A note.pdf:3' && await sql(site, `SELECT comment_id FROM jc7_joomcck_files WHERE id=${up(6)}`) === '0', note);
     check('settings let the old ones stay', params(await one('fields', FIELD.pics)).max === 2);
     const get = (who, id, more = '') => who.go(link(`task=file.${more.includes('size') ? 'picture' : 'open'}&format=raw&id=${id}${more}`));
-    const [plan, own, large] = await Promise.all([get(guest, up(3)), get(guest, up(5)), get(guest, up(1), '&size=large')]);
-    check('visitors get them', plan.bytes.equals(bytes[3]) && own.bytes.equals(bytes[5]) && large.status === 200 && large.headers.get('content-type').startsWith('image/'), [plan.status, own.status, large.status].join());
+    const [plan, own, large, noted] = await Promise.all([get(guest, up(3)), get(guest, up(5)), get(guest, up(1), '&size=large'), get(guest, up(12))]);
+    check('visitors get them', noted.bytes.equals(bytes[12]) && plan.bytes.equals(bytes[3]) && own.bytes.equals(bytes[5]) && large.status === 200 && large.headers.get('content-type').startsWith('image/'), [plan.status, own.status, large.status].join());
     const shut = await Promise.all([guest, author1].flatMap((who) => [get(who, others[0].file, '&size=large'), get(who, loose[0].file, '&size=large')]));
     check('but not those of a record they can not see', shut.map((answer) => answer.status).join() === '404,404,200,200', shut.map((answer) => answer.status).join());
     check('nothing outside the uploads comes along', (await stored(900008, 'papers')).length === 0 && (await stored(900008, 'photo')).length === 0 && await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_files WHERE id IN (${up(2)},${up(8)},${up(9)})`) === '0');
@@ -201,7 +235,9 @@ export default async function (w) {
 
     // ---- Notes
     const codes = done.data.notes.map((note) => note.code);
-    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app', 'tags_add', 'form_template', 'form_code', 'title_mask', 'title_none'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
+    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app', 'tags_add', 'form_template', 'form_code', 'title_mask', 'title_none', 'comments_outside', 'comment_file', 'comment_picture'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
+    const noteOf = (code) => done.data.notes.find((note) => note.code === code)?.text ?? '';
+    check('a comment is counted once in them', /\(1\).*#900001$/.test(noteOf('comment_file')) && /\(1\).*#900001$/.test(noteOf('comment_picture')) && noteOf('comments_outside').includes('"disqus"'), ['comment_file', 'comment_picture', 'comments_outside'].map(noteOf).join(' | '));
     check('secrets of old fields are not shown', !JSON.stringify([done.data, (await call('types.get', { id: 900001 })).data, await call('fields.get', { id: FIELD.stars }), (await call('apps.export', { id: 900001 })).data]).includes(SECRET));
     check('control: the other fields are in the file', JSON.stringify((await call('apps.export', { id: 900001 })).data).includes('typed in'));
     check('fields wait for their type', done.data.waiting.length === 4 && done.data.waiting.every((item) => !item.ready) && (await call('upgrade.convert', { id: FIELD.stars })).status === 400);
@@ -226,12 +262,12 @@ export default async function (w) {
     const gone = await sql(site, "SELECT path FROM jc7_joomcck_files WHERE record_id=900001 AND path NOT LIKE 'v6/%' LIMIT 1");
     const undone = await call('upgrade.undo');
     check('it can be taken back', undone.data?.state === 'ready' && await counts() === before, `${undone.raw?.slice(0, 120)} ${before} / ${await counts()}`);
-    check('files too, without a trace', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_files WHERE id BETWEEN 900001 AND 900010 OR record_id BETWEEN 900001 AND 900020 OR path LIKE 'v6/%'") === '0' && !existsSync(`${folderOf(site)}/media/com_joomcck/files/v6`) && (gone === '' || !existsSync(`${folderOf(site)}/media/com_joomcck/files/${gone}`)));
+    check('files too, without a trace', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_files WHERE id BETWEEN 900001 AND 900013 OR record_id BETWEEN 900001 AND 900020 OR path LIKE 'v6/%'") === '0' && !existsSync(`${folderOf(site)}/media/com_joomcck/files/v6`) && (gone === '' || !existsSync(`${folderOf(site)}/media/com_joomcck/files/${gone}`)));
     check('those of version 6 are as they were', uploads6.same(site) && existsSync(`${folderOf(site)}/${LOOSE}`));
     uploads6.remove(site);
     forms6.remove(site);
     check('the forms are gone with them', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_arrangements WHERE kind='form' AND subject_id IN (900001,900002,899003)") === '0');
     check('menu items have their old links', (await menuLink(items.list)).includes('section_id=900001:old-homes') && (await menuLink(items.panel)).endsWith('view=cpanel'));
-    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_fields_group, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote`);
+    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_fields_group, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote, jc7_js_res_comments`);
   }
 }
