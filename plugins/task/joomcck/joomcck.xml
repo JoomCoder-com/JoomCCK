@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="task" method="upgrade">
+	<name>plg_task_joomcck</name>
+	<author>JoomCoder</author>
+	<creationDate>2027-01</creationDate>
+	<copyright>(C) 2012 JoomCoder</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorEmail>support@joomcoder.com</authorEmail>
+	<authorUrl>https://www.joomcoder.com</authorUrl>
+	<version>##VERSION##</version>
+	<description>PLG_TASK_JOOMCCK_XML_DESCRIPTION</description>
+	<namespace path="src">JoomCoder\Plugin\Task\Joomcck</namespace>
+	<scriptfile>script.php</scriptfile>
+	<files>
+		<folder>language</folder>
+		<folder plugin="joomcck">services</folder>
+		<folder>src</folder>
+	</files>
+</extension>

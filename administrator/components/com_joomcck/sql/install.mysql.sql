@@ -316,6 +316,8 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_message_choices` (
   `language` varchar(10) NOT NULL DEFAULT '',
   `muted` text NOT NULL,
   `mailed` datetime DEFAULT NULL,
+  `failures` tinyint NOT NULL DEFAULT 0,
+  `retry_at` datetime DEFAULT NULL,
   PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

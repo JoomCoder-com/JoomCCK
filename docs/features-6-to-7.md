@@ -55,7 +55,7 @@ JoomCCK 6.4 has **2600 settings** in 135 form files (XML). All 2600 are in part 
 | Settings without a form | not counted | - | - | - | 20 |
 | **Total** | **2600** | **915** | **1480** | **205** | **1021** |
 
-2224 of the settings are in the free edition, 376 only in the paid one. 450 work in 7 today, 221 work in part.
+2224 of the settings are in the free edition, 376 only in the paid one. 452 work in 7 today, 221 work in part.
 
 ### Features
 
@@ -332,8 +332,8 @@ In these cases the proposal is debatable, or somebody loses something.
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
 | F123 | Messages on the site for 31 events | Keep | Free | part | The page "My messages", with a menu item type and its own layouts. Told is what happens to records and comments; what statuses, relations and orders tell comes with them. |
-| F124 | Mails at once, or as a summary per day, week, month or three months | Keep | Free | planned | They run with Joomla's Scheduled Tasks and use **Mail templates**. |
-| F125 | Users choose what they get, and the language | Keep | Free | part | On the page "My messages", part "Settings". Mails come next. |
+| F124 | Mails at once, or as a summary per day, week, month or three months | Keep | Free | done | The scheduled task "JoomCCK: messages and dates" sends them: all that is new in one mail, with **Mail templates**, and a link to stop them that works without logging in. |
+| F125 | Users choose what they get, and the language | Keep | Free | done | On the page "My messages", part "Settings": what to hear of each App, how often mails come, and in which language. |
 | F126 | Activity list | Keep | Free | planned | Same as in 6. |
 | F127 | Points for actions | **Drop** | Free | - | A points plugin can listen to the public events. |
 | F128 | Module that shows new messages | Keep | Paid | planned | Same as in 6. |
@@ -1959,8 +1959,8 @@ A moderator looks after one App, or some of its categories. 32 settings.
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
 | 848 | `subscribe` | Subscribe this section | Keep | Free | done | The button "Follow" on the page of the App, and the part "What I follow" of "My messages". |
-| 849 | `schedule` | Email alerts schedule | Keep | Free | planned | How often mails come: never, at once, daily, weekly, monthly or every three months. |
-| 850 | `language` | Alerts default language | Keep | Free | planned | Language of the mails. |
+| 849 | `schedule` | Email alerts schedule | Keep | Free | done | How often mails come: at once, daily, weekly, monthly, every three months or never. |
+| 850 | `language` | Alerts default language | Keep | Free | done | Language of the mails. Without a choice it is the one of the account. |
 
 ### Sales and payment
 

@@ -9,4 +9,4 @@
 \defined('_JEXEC') or die;
 
 // Only the entry point: the page itself is the overridable layout messages/page.php.
-echo $this->page->render('messages.page');
+echo $this->page?->render('messages.page') ?? $this->stopped;

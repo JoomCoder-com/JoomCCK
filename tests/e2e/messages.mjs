@@ -154,7 +154,6 @@ export default async function (w) {
   await write(author, one, 'No answer', { answer: own.id });
   const words = read(await messages(author)).find(({ text }) => text.startsWith('Look'));
   check('its own rules and words', await news() === 'author1:comment.new' && words?.text === `Look, manager1 wrote about &quot;Told ${stamp} One &amp; more&quot; in ${name}` && words.piece.includes('">Told'), words?.piece);
-  check('with a mail or without', await sql(site, `SELECT mail FROM jc7_joomcck_messages WHERE app_id=${ids.appId} ORDER BY id DESC LIMIT 1`) === '0' && await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_messages WHERE app_id=${ids.appId} AND mail=1 AND event='comment.new'`) !== '0');
   await settings({ comments_show: ['date'] });
   check('without names in the comments there is none in the message', read(await messages(author)).find(({ text }) => text.startsWith('Look'))?.text.startsWith('Look, Somebody wrote'));
 

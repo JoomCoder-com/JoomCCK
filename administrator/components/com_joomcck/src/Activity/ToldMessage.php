@@ -22,7 +22,9 @@ final class ToldMessage
         /** Where it can be seen; empty when it is not there any more, or not for this person */
         public readonly string $url,
         /** The start of the comment it is about, or '' */
-        public readonly string $quote
+        public readonly string $quote,
+        /** Is it about something this person can't see any more? Then the text only says that. */
+        public readonly bool $isGone = false
     ) {
     }
 }

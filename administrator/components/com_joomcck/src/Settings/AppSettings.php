@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 use JoomCoder\Component\Joomcck\Administrator\Activity\FollowKind;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Happening;
 use JoomCoder\Component\Joomcck\Administrator\Activity\MessageRules;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Rounds;
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Condition;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
@@ -29,7 +30,8 @@ final class AppSettings
     public function __construct(
         private readonly Choices $choices,
         private readonly LayoutRenderer $layouts,
-        private readonly ThemeRegistry $themes
+        private readonly ThemeRegistry $themes,
+        private readonly Rounds $rounds
     ) {
     }
 
@@ -105,10 +107,13 @@ final class AppSettings
 
         return Block::box(
             Text::_('COM_JOOMCCK_MESSAGES'),
-            Block::text(Text::_('COM_JOOMCCK_MESSAGES_DESC')),
-            Input::toggle('messages.choice', true)->label(Text::_('COM_JOOMCCK_MESSAGES_CHOICE'))->help(Text::_('COM_JOOMCCK_MESSAGES_CHOICE_DESC')),
-            Block::fold(Text::_('COM_JOOMCCK_MESSAGES_RECORDS'), ...$about[0]),
-            Block::fold(Text::_('COM_JOOMCCK_COMMENTS'), ...$about[1])
+            ...array_filter([
+                Block::text(Text::_('COM_JOOMCCK_MESSAGES_DESC')),
+                $this->rounds->areOn() ? null : Block::text(Text::_('COM_JOOMCCK_MESSAGES_NO_TASK')),
+                Input::toggle('messages.choice', true)->label(Text::_('COM_JOOMCCK_MESSAGES_CHOICE'))->help(Text::_('COM_JOOMCCK_MESSAGES_CHOICE_DESC')),
+                Block::fold(Text::_('COM_JOOMCCK_MESSAGES_RECORDS'), ...$about[0]),
+                Block::fold(Text::_('COM_JOOMCCK_COMMENTS'), ...$about[1]),
+            ])
         );
     }
 

@@ -14,6 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Activity\Follows;
 use JoomCoder\Component\Joomcck\Administrator\Activity\MessageForm;
 use JoomCoder\Component\Joomcck\Administrator\Activity\MessageReader;
 use JoomCoder\Component\Joomcck\Administrator\Activity\MessageStore;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Rounds;
 use JoomCoder\Component\Joomcck\Administrator\Api\BlueprintActions;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
@@ -91,6 +92,12 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
     public function messages(): MessageStore
     {
         return $this->services->get(MessageStore::class);
+    }
+
+    /** What Joomla's Scheduled Tasks do for JoomCCK. */
+    public function rounds(): Rounds
+    {
+        return $this->services->get(Rounds::class);
     }
 
     public function messageReader(): MessageReader

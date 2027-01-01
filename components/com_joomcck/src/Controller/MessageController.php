@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Site\Controller;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
+use JoomCoder\Component\Joomcck\Administrator\Activity\StopLink;
 use JoomCoder\Component\Joomcck\Administrator\Record\InvalidRecord;
 use JoomCoder\Component\Joomcck\Site\Helper\RouteHelper;
 use Joomla\CMS\Language\Text;
@@ -16,7 +17,7 @@ use Joomla\CMS\MVC\Controller\BaseController;
 
 \defined('_JEXEC') or die;
 
-/** What people do with their own messages. Every task is about who is logged in, and nobody else can be named. */
+/** What people do with their own messages. Except for the link in a mail, every task is about who is logged in. */
 class MessageController extends BaseController
 {
     use AnswersJson;
@@ -63,6 +64,34 @@ class MessageController extends BaseController
             $this->keepMessages();
             $this->answer(200, ['data' => ['url' => RouteHelper::messages(['show' => 'settings'])]]);
         });
+    }
+
+    /**
+     * The link "No more mails". It only asks, because mail programs open links to check them. The button on that page does
+     * it, and so does the button "Unsubscribe" of a mail program, which wants no page for an answer.
+     */
+    public function stop(): void
+    {
+        $userId = $this->input->getUint('person', 0);
+        $key    = $this->input->getAlnum('key', '');
+
+        if (!StopLink::fits($userId, $key)) {
+            throw new AccessDenied();
+        }
+
+        $isDone = $this->input->getMethod() === 'POST';
+
+        if ($isDone) {
+            $this->app->bootComponent('com_joomcck')->messages()->stopMails($userId);
+        }
+
+        if ($isDone && $this->input->post->get('List-Unsubscribe', null, 'raw') !== null) {
+            header('Content-Type: text/plain; charset=utf-8');
+            echo Text::_('COM_JOOMCCK_MESSAGES_STOPPED');
+            $this->app->close();
+        }
+
+        $this->setRedirect(RouteHelper::messages(['show' => 'stop', 'person' => $userId, 'key' => $key] + ($isDone ? ['done' => 1] : [])));
     }
 
     private function person(): int

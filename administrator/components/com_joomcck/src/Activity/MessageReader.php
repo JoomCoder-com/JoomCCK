@@ -61,11 +61,11 @@ final class MessageReader
 
             if ($app === null || ($record === null && !$isOwn)) {
                 $text   = Text::_('COM_JOOMCCK_MESSAGE_GONE');
-                $told[] = new ToldMessage($message, $text, htmlspecialchars($text, ENT_QUOTES, 'UTF-8'), '', '');
+                $told[] = new ToldMessage($message, $text, htmlspecialchars($text, ENT_QUOTES, 'UTF-8'), '', '', true);
                 continue;
             }
 
-            $comment = $record === null ? null : $this->comments->find($app, $record, $message->commentId, $user);
+            $comment = $record === null ? null : $this->comments->find($app, $record, $message->commentId, $user, true);
             $url     = match (true) {
                 $record === null  => '',
                 $comment !== null => RouteHelper::comments($record, $app, ['comment' => $comment->id], 'comment-' . $comment->id),

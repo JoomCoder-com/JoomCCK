@@ -27,6 +27,8 @@ final class MessageStore
     public const WAITS  = 1;
     public const SENT   = 2;
 
+    private const MOST_TRIES = 12;
+
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
@@ -68,6 +70,135 @@ final class MessageStore
 
         BulkInsert::run($this->db, self::TABLE, $rows);
     }
+
+    // ---- Mails
+
+    /** @return int[] People who have to get a mail now. Who just had one that did not get out is not among them. */
+    public function due(int $most): array
+    {
+        $now   = Factory::getDate()->toSql();
+        $often = [$this->db->quoteName('c.user_id') . ' IS NULL', $this->db->quoteName('c.schedule') . ' = ' . $this->db->quote('now')];
+
+        foreach (array_filter(MessageChoice::SCHEDULES) as $name => $interval) {
+            $often[] = '(' . $this->db->quoteName('c.schedule') . ' = ' . $this->db->quote($name) . ' AND (' . $this->db->quoteName('c.mailed') . ' IS NULL OR '
+                . $this->db->quoteName('c.mailed') . ' <= ' . $this->db->quote(Factory::getDate($interval)->toSql()) . '))';
+        }
+
+        $query = $this->db->createQuery()
+            ->select('DISTINCT ' . $this->db->quoteName('m.user_id'))
+            ->from($this->db->quoteName(self::TABLE, 'm'))
+            ->join('INNER', $this->db->quoteName('#__users', 'u'), $this->db->quoteName('u.id') . ' = ' . $this->db->quoteName('m.user_id') . ' AND ' . $this->db->quoteName('u.block') . ' = 0')
+            ->join('LEFT', $this->db->quoteName(self::CHOICES, 'c'), $this->db->quoteName('c.user_id') . ' = ' . $this->db->quoteName('m.user_id'))
+            ->where($this->db->quoteName('m.mail') . ' = ' . self::WAITS)
+            ->where('(' . implode(' OR ', $often) . ')')
+            ->where('(' . $this->db->quoteName('c.retry_at') . ' IS NULL OR ' . $this->db->quoteName('c.retry_at') . ' <= ' . $this->db->quote($now) . ')');
+
+        return array_map('intval', $this->db->setQuery($query, 0, $most)->loadColumn() ?: []);
+    }
+
+    /** @return array{ids: int[], items: Message[]} All that wait for a mail to this person, and the newest of them, the oldest first */
+    public function waiting(int $userId, int $most): array
+    {
+        $query = $this->of($userId)->where($this->db->quoteName('mail') . ' = ' . self::WAITS)->order($this->db->quoteName(['created', 'id']));
+        $ids   = array_map('intval', $this->db->setQuery((clone $query)->select($this->db->quoteName('id')))->loadColumn() ?: []);
+        $items = $ids === [] ? [] : $this->db->setQuery($query->select('*')->where($this->db->quoteName('id') . ' IN (' . implode(',', \array_slice($ids, -$most)) . ')'))->loadObjectList();
+
+        return ['ids' => $ids, 'items' => self::messages($items)];
+    }
+
+    /** @param int[] $ids @return bool Were they still waiting? */
+    public function take(array $ids): bool
+    {
+        if ($ids === []) {
+            return false;
+        }
+
+        $this->db->setQuery($this->mark(self::SENT)->where($this->db->quoteName('id') . ' IN (' . implode(',', $ids) . ')')->where($this->db->quoteName('mail') . ' = ' . self::WAITS))->execute();
+
+        return $this->db->getAffectedRows() > 0;
+    }
+
+    /** @param int[] $ids */
+    public function giveBack(array $ids): void
+    {
+        $this->db->setQuery($this->mark(self::WAITS)->where($this->db->quoteName('id') . ' IN (' . implode(',', $ids) . ')'))->execute();
+    }
+
+    public function sent(int $userId): void
+    {
+        $now = $this->db->quote(Factory::getDate()->toSql());
+        $this->put($userId, ['mailed' => $now, 'failures' => '0', 'retry_at' => 'NULL']);
+    }
+
+    /** The next try comes later each time. After some days nobody tries any more, until there is something new. */
+    public function failed(int $userId): void
+    {
+        $failures = $this->db->quoteName('failures');
+        $later    = fn (string $count): string => 'DATE_ADD(' . $this->db->quote(Factory::getDate()->toSql()) . ', INTERVAL 10 * ' . $count . ' * ' . $count . ' MINUTE)';
+        $this->put($userId, ['failures' => '1', 'retry_at' => $later('1')], ['failures' => $failures . ' + 1', 'retry_at' => $later($failures)]);
+
+        $tries = (int) $this->db->setQuery(
+            $this->db->createQuery()->select($failures)->from($this->db->quoteName(self::CHOICES))->where($this->db->quoteName('user_id') . ' = ' . $userId)
+        )->loadResult();
+
+        if ($tries >= self::MOST_TRIES) {
+            $this->stopWaiting($userId);
+            $this->put($userId, ['failures' => '0']);
+        }
+    }
+
+    /** No mails any more, as the link in each of them says. What people want to hear on the website stays as it is. */
+    public function stopMails(int $userId): void
+    {
+        $this->put($userId, ['schedule' => $this->db->quote(MessageChoice::NEVER)]);
+        $this->stopWaiting($userId);
+    }
+
+    /** Old messages, and all about people who are gone. */
+    public function tidy(): void
+    {
+        $name = fn (string $column): string => $this->db->quoteName($column);
+        $ago  = fn (string $time): string => $this->db->quote(Factory::getDate($time)->toSql());
+
+        $this->db->setQuery(
+            $this->db->createQuery()->delete($name(self::TABLE))->where($name('read_at') . ' <= ' . $ago('-90 days') . ' OR ' . $name('created') . ' <= ' . $ago('-1 year'))
+        )->execute();
+        // The longest time between two mails is three months.
+        $this->db->setQuery($this->mark(self::SILENT)->where($name('mail') . ' = ' . self::WAITS)->where($name('created') . ' <= ' . $ago('-100 days')))->execute();
+
+        foreach ([self::TABLE, self::CHOICES, '#__joomcck_follows'] as $table) {
+            $this->db->setQuery('DELETE FROM ' . $name($table) . ' WHERE ' . $name('user_id') . ' NOT IN (SELECT ' . $name('id') . ' FROM ' . $name('#__users') . ')')->execute();
+        }
+    }
+
+    private function mark(int $mail): QueryInterface
+    {
+        return $this->db->createQuery()->update($this->db->quoteName(self::TABLE))->set($this->db->quoteName('mail') . ' = ' . $mail);
+    }
+
+    private function stopWaiting(int $userId): void
+    {
+        $this->db->setQuery($this->mark(self::SILENT)->where($this->db->quoteName('user_id') . ' = ' . $userId)->where($this->db->quoteName('mail') . ' = ' . self::WAITS))->execute();
+    }
+
+    /**
+     * Writes into the row of a person, which may not be there yet.
+     *
+     * @param array<string, string>      $values  As SQL
+     * @param array<string, string>|null $changes When a row that is there gets something else
+     */
+    private function put(int $userId, array $values, ?array $changes = null): void
+    {
+        $row = ['user_id' => (string) $userId] + $values + ['muted' => "''"];
+        $set = array_map(fn (string $name, string $value) => $this->db->quoteName($name) . ' = ' . $value, array_keys($changes ?? $values), $changes ?? $values);
+
+        $this->db->setQuery(
+            'INSERT INTO ' . $this->db->quoteName(self::CHOICES) . ' (' . implode(', ', $this->db->quoteName(array_keys($row))) . ')'
+            . ' VALUES (' . implode(', ', $row) . ') ON DUPLICATE KEY UPDATE ' . implode(', ', $set)
+        )->execute();
+    }
+
+    // ---- The page "My messages"
 
     public function unread(int $userId): int
     {
@@ -150,18 +281,15 @@ final class MessageStore
 
     public function choose(MessageChoice $choice): void
     {
-        $values = [
-            'user_id'  => (string) $choice->userId,
+        $this->put($choice->userId, [
             'schedule' => $this->db->quote($choice->schedule),
             'language' => $this->db->quote($choice->language),
             'muted'    => $this->db->quote(json_encode((object) array_filter($choice->muted), JSON_THROW_ON_ERROR)),
-        ];
-        $changes = array_map(fn (string $name) => $this->db->quoteName($name) . ' = ' . $values[$name], ['schedule', 'language', 'muted']);
+        ]);
 
-        $this->db->setQuery(
-            'INSERT INTO ' . $this->db->quoteName(self::CHOICES) . ' (' . implode(', ', $this->db->quoteName(array_keys($values))) . ')'
-            . ' VALUES (' . implode(', ', $values) . ') ON DUPLICATE KEY UPDATE ' . implode(', ', $changes)
-        )->execute();
+        if (!$choice->getsMails()) {
+            $this->stopWaiting($choice->userId);
+        }
     }
 
     private function of(int $userId): QueryInterface
@@ -188,6 +316,8 @@ final class MessageStore
         $query = $this->db->createQuery()
             ->update($this->db->quoteName(self::TABLE))
             ->set($this->db->quoteName('read_at') . ' = ' . $this->db->quote(Factory::getDate()->toSql()))
+            // What was read needs no mail.
+            ->set($this->db->quoteName('mail') . ' = IF(' . $this->db->quoteName('mail') . ' = ' . self::WAITS . ', ' . self::SILENT . ', ' . $this->db->quoteName('mail') . ')')
             ->where($this->db->quoteName('user_id') . ' = ' . $userId)
             ->where($this->db->quoteName('read_at') . ' IS NULL');
 

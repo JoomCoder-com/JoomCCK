@@ -166,8 +166,8 @@ final class Messenger
         return $seen !== null && match ($what) {
             Happening::RecordWaits  => $this->policy->can($person, Ability::ChangeState, $app, null, $seen),
             Happening::CommentWaits => $this->policy->can($person, Ability::ModerateComment, $app, null, $seen),
-            Happening::CommentNew   => ($isAuthor || $this->policy->mayFollow($person, $app)) && $this->comments->find($app, $seen, $comment->id, $person) !== null,
-            Happening::CommentAnswered => $this->comments->find($app, $seen, $comment->id, $person) !== null,
+            Happening::CommentNew   => ($isAuthor || $this->policy->mayFollow($person, $app)) && $this->comments->find($app, $seen, $comment->id, $person, true) !== null,
+            Happening::CommentAnswered => $this->comments->find($app, $seen, $comment->id, $person, true) !== null,
             // It is their own comment.
             Happening::CommentApproved, Happening::CommentChanged, Happening::CommentUnpublished, Happening::CommentDeleted, Happening::CommentRated => true,
             default => $this->policy->mayFollow($person, $app),

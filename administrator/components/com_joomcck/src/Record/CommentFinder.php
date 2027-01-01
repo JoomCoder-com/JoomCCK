@@ -81,8 +81,12 @@ final class CommentFinder
         return new CommentPage($this->tree($below, 0, 0, $this->policy->can($user, Ability::Moderate, $app)), $total, $page, $pages);
     }
 
-    /** One comment of this record, without its answers; null when it is not there or not for this person. */
-    public function find(AppDefinition $app, Record $record, int $id, User $user): ?Comment
+    /**
+     * One comment of this record, without its answers; null when it is not there or not for this person.
+     *
+     * @param bool $inAnyLanguage Also one that a page in this language leaves out
+     */
+    public function find(AppDefinition $app, Record $record, int $id, User $user, bool $inAnyLanguage = false): ?Comment
     {
         if ($id < 1 || !$this->policy->can($user, Ability::ReadComments, $app, null, $record)) {
             return null;
@@ -92,7 +96,7 @@ final class CommentFinder
             $this->rows($app, $record, $user)
                 ->select('EXISTS (SELECT 1 FROM ' . $this->db->quoteName('#__joomcck_comments', 'b') . ' WHERE ' . $this->db->quoteName('b.parent_id') . ' = ' . $this->db->quoteName('c.id') . ') AS ' . $this->db->quoteName('answered'))
                 ->where($this->db->quoteName('c.id') . ' = :id')
-                ->where($this->shown($app, $record, $user, 'c'))
+                ->where($this->shown($app, $record, $user, 'c', $inAnyLanguage))
                 ->bind(':id', $id, ParameterType::INTEGER)
         )->loadObject();
 
@@ -218,7 +222,7 @@ final class CommentFinder
     }
 
     /** What this person can read of a record, for the rows of $alias. */
-    private function shown(AppDefinition $app, Record $record, User $user, string $alias): string
+    private function shown(AppDefinition $app, Record $record, User $user, string $alias, bool $inAnyLanguage = false): string
     {
         $db    = $this->db;
         $name  = static fn (string $column) => $db->quoteName($alias . '.' . $column);
@@ -242,7 +246,7 @@ final class CommentFinder
             $where .= ' AND (' . ($user->guest ? $open : '(' . $open . ') OR ' . $name('user_id') . ' = ' . (int) $user->id) . ')';
         }
 
-        if ($rules->get('language') === 'current') {
+        if (!$inAnyLanguage && $rules->get('language') === 'current') {
             $where .= $this->inLanguage($alias);
         }
 

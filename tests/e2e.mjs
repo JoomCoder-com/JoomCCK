@@ -19,8 +19,8 @@ const jobs = (sites.length ? sites : ['jcck-j60', 'jcck-j62'])
   .flatMap((site) => (chosen.length ? chosen : parts).map((part) => ({ site, part, results: [] })));
 
 // One installs plugins, and Joomla empties its caches meanwhile: other requests would see half a site.
-// The other upgrades a whole site.
-const alone = ['developer', 'upgrade'];
+// Another upgrades a whole site, and the scheduled task sends the mails of all Apps.
+const alone = ['developer', 'upgrade', 'mails'];
 
 const work = (batch) => Promise.all(batch.map(async (job, index) => {
   const started = Date.now();

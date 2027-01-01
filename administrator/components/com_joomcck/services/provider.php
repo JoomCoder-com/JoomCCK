@@ -11,13 +11,17 @@
 use JoomCoder\Component\Joomcck\Administrator\Access\People;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Announcer;
+use JoomCoder\Component\Joomcck\Administrator\Activity\DueRecords;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Follows;
 use JoomCoder\Component\Joomcck\Administrator\Activity\MessageForm;
+use JoomCoder\Component\Joomcck\Administrator\Activity\MessageMailer;
 use JoomCoder\Component\Joomcck\Administrator\Activity\MessageReader;
 use JoomCoder\Component\Joomcck\Administrator\Activity\MessageStore;
 use JoomCoder\Component\Joomcck\Administrator\Activity\Messenger;
+use JoomCoder\Component\Joomcck\Administrator\Activity\Rounds;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
+use JoomCoder\Component\Joomcck\Administrator\Extension\OtherLanguage;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
 use JoomCoder\Component\Joomcck\Administrator\Files\CommentFiles;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
@@ -64,6 +68,7 @@ use Joomla\CMS\Extension\ComponentInterface;
 use Joomla\CMS\Extension\Service\Provider\ComponentDispatcherFactory;
 use Joomla\CMS\Extension\Service\Provider\MVCFactory;
 use Joomla\CMS\Extension\Service\Provider\RouterFactory;
+use Joomla\CMS\Language\LanguageFactoryInterface;
 use Joomla\CMS\Mail\MailerFactoryInterface;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\User\UserFactoryInterface;
@@ -115,6 +120,24 @@ return new class () implements ServiceProviderInterface {
         $container->share(
             MessageForm::class,
             static fn (Container $c) => new MessageForm($c->get(StructureRepository::class), $c->get(Policy::class), $c->get(MessageStore::class))
+        );
+        $container->share(OtherLanguage::class, static fn (Container $c) => new OtherLanguage($c->get(LanguageFactoryInterface::class)));
+        $container->share(
+            Rounds::class,
+            static fn (Container $c) => new Rounds(
+                $c->get(DatabaseInterface::class),
+                new DueRecords($c->get(DatabaseInterface::class), $c->get(Announcer::class)),
+                new MessageMailer(
+                    $c->get(DatabaseInterface::class),
+                    $c->get(MessageStore::class),
+                    $c->get(MessageReader::class),
+                    $c->get(UserFactoryInterface::class),
+                    $c->get(MailerFactoryInterface::class),
+                    $c->get(LanguageFactoryInterface::class),
+                    $c->get(OtherLanguage::class)
+                ),
+                $c->get(MessageStore::class)
+            )
         );
         $container->share(AnswerTexts::class, static fn (Container $c) => new AnswerTexts($c->get(FieldRegistry::class), $c->get(Policy::class)));
         $container->share(
@@ -233,7 +256,7 @@ return new class () implements ServiceProviderInterface {
         );
         $container->share(
             AppSettings::class,
-            static fn (Container $c) => new AppSettings($c->get(Choices::class), $c->get(LayoutRenderer::class), $c->get(ThemeRegistry::class))
+            static fn (Container $c) => new AppSettings($c->get(Choices::class), $c->get(LayoutRenderer::class), $c->get(ThemeRegistry::class), $c->get(Rounds::class))
         );
         $container->share(
             TypeSettings::class,

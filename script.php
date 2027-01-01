@@ -128,7 +128,7 @@ return new class () implements InstallerScriptInterface {
             ->from($db->quoteName('#__extensions'))
             ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
             ->where('(' . $db->quoteName('folder') . ' IN (' . $db->quote('joomcck') . ', ' . $db->quote('joomcckapps') . ')'
-                . ' OR (' . $db->quoteName('folder') . ' = ' . $db->quote('console') . ' AND ' . $db->quoteName('element') . ' = ' . $db->quote('joomcck') . '))');
+                . ' OR (' . $db->quoteName('folder') . ' IN (' . $db->quote('console') . ', ' . $db->quote('task') . ') AND ' . $db->quoteName('element') . ' = ' . $db->quote('joomcck') . '))');
 
         return $db->setQuery($query)->loadAssocList('extension_id', 'element') ?: [];
     }
