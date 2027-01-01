@@ -39,14 +39,14 @@ Taking it back also removes what was added in version 7 to the Apps and content 
 | Tags | Tags of JoomCCK with the same titles. Two that only differ in capital letters or spaces become one. A record gets the tags that version 6 showed on it |
 | Ratings | Every rating, with the date. A record keeps the result it had until somebody rates it again. The address of a guest is only kept as a code nobody can read |
 | Comments | Comments, with the same number, date, author, answers, state, view level, language and votes. See [Comments](#comments) |
+| What people follow or left out, and how they want their mails | The same. See [Following and messages](#following-and-messages) |
 | Menu items | The same menu items with new links |
 | Old addresses (`items/34-blog`, `category-items/34-blog/news/72-tips`, `item/72-news/253-title`) | Lead to the new address (301). That of a category visitors can't see leads to the App |
 
 When two old settings do not fit into one new setting, **the stricter one wins**. Nobody can see or do more than
 before. A record that version 6 hid together with its category becomes unpublished when that category is gone. Groups that Joomla would allow more than version 6 did are denied in that App, with a note.
 
-Not copied yet: bookmarks, followers, versions of records, sales, custom
-templates. Their old tables are not touched, and the steps are added together with each feature.
+Not copied yet: bookmarks, versions of records, sales, custom templates. Their old tables are not touched, and the steps are added together with each feature.
 
 ## Forms
 
@@ -91,6 +91,25 @@ in titles, nor fields that are no text, such as pictures. The Upgrade page names
 | Most levels of answers | One less: version 6 counted the comment itself as the first level |
 | Number of comments in lists, search in comments | The same settings in the App |
 | Disqus, RSComments, VK, own JavaScript | "Another service". It shows nothing until its code is in the layout `comments/outside.php` of your template |
+
+## Following and messages
+
+| Version 6 | Version 7 |
+|---|---|
+| Followed sections, categories, records and authors, and what somebody left out | The same, with its date. Authors hear of their own records without following them |
+| Who can follow: a view level for each of the four | One level for all: the strictest. What had "nobody" can't be followed |
+| Events: who is notified | Nobody, or the same people. A view level that let only some followers hear of it is gone: the Upgrade page names these Apps |
+| Events: personal message | Your own text, with `{user}`, `{title}`, `{app}`, `{author}`, `{stars}` and `{fields.city}` for `[USER]`, `[RECORD]`, `[SECTION]`, `[AUTHOR]`, `[RATE]` and `[12]` |
+| "User can override" | "People can choose" |
+| How often alerts come, their language, and what somebody switched off | The same |
+| Following each new record of a section without a click | Does not exist. What these people follow already stays |
+| The list of notifications | Not copied. It is about the past |
+| Cron job for the alerts | Not needed. A [scheduled task](messages.md#the-scheduled-task) of Joomla sends the mails |
+
+When version 6 never sent mails on your website, because nobody had set up its cron job, the Upgrade page reminds you that
+version 7 does.
+
+Taking the upgrade back leaves how people want their mails: who wants none still gets none.
 
 ## Files
 

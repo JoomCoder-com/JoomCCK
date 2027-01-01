@@ -21,7 +21,11 @@ export default async function (w) {
   forms6.write(site);
   // What version 6 deleted long ago can have the number of something new: a vote and links that are left lead nowhere.
   const [lostRecord, lostApp] = (await sql(site, 'SELECT CONCAT_WS(" ", (SELECT COALESCE(MAX(id), 900999) FROM jc7_joomcck_records), (SELECT COALESCE(MAX(id), 900999) FROM jc7_joomcck_apps))')).split(' ').map(Number);
-  const loaded = await sqlFile(site, version6(owner, MANY, lostRecord));
+  const people = JSON.parse(await sql(site, "SELECT JSON_OBJECTAGG(CASE username WHEN 'member1' THEN 'member' WHEN 'german1' THEN 'german' ELSE 'author' END, id) FROM jc7_users WHERE username IN ('member1','german1','author1')"));
+  // What they chose in version 7 would stay.
+  const forgetChoices = () => sql(site, `DELETE FROM jc7_joomcck_message_choices WHERE user_id IN (${Object.values(people).join(',')})`);
+  await forgetChoices();
+  const loaded = await sqlFile(site, version6(owner, MANY, lostRecord, people));
   // These two come back later, like field types that are installed after the upgrade.
   const email = (enabled) => sql(site, `UPDATE jc7_extensions SET enabled=${enabled} WHERE folder='joomcck' AND element IN ('email','audio')`);
   await email(0);
@@ -31,13 +35,13 @@ export default async function (w) {
     return Number(await sql(site, `SELECT id FROM jc7_menu WHERE alias='${alias}-${stamp}'`));
   };
   const menuLink = (id) => sql(site, `SELECT link FROM jc7_menu WHERE id=${id}`);
-  const items = { list: await menu('uplist', 'view=records&section_id=900001:old-homes'), form: await menu('upform', 'view=form&section_id=900001&type_id=900001'), panel: await menu('uppanel', 'view=cpanel'), cat: await menu('upcat', 'view=records&section_id=900001&cat_id=5'), flats: await menu('upflats', 'view=records&section_id=900001&cat_id=900002:attics'), gone: await menu('upgone', 'view=records&section_id=999999'), lost: await menu('uplost', `view=record&id=${lostRecord}`), lostApp: await menu('uplostapp', `view=records&section_id=${lostApp}`) };
+  const items = { list: await menu('uplist', 'view=records&section_id=900001:old-homes'), form: await menu('upform', 'view=form&section_id=900001&type_id=900001'), panel: await menu('uppanel', 'view=cpanel'), cat: await menu('upcat', 'view=records&section_id=900001&cat_id=5'), flats: await menu('upflats', 'view=records&section_id=900001&cat_id=900002:attics'), gone: await menu('upgone', 'view=records&section_id=999999'), news: await menu('upnews', 'view=notifications'), wishes: await menu('upwishes', 'view=options'), lost: await menu('uplost', `view=record&id=${lostRecord}`), lostApp: await menu('uplostapp', `view=records&section_id=${lostApp}`) };
   const before = await counts();
 
   try {
     // ---- Before the start
     const ready = await call('upgrade.status');
-    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 15 && ready.data.preview.categories === 7 && ready.data.preview.files === 12 && ready.data.preview.comments === 241 && ready.data.preview.tags === 6, loaded.text || ready.raw);
+    check('the old data is found', loaded.code === 0 && ready.data?.state === 'ready' && ready.data.preview.records === MANY + 15 && ready.data.preview.categories === 7 && ready.data.preview.files === 12 && ready.data.preview.comments === 241 && ready.data.preview.tags === 6 && ready.data.preview.follows === 13, loaded.text || ready.raw);
     const kind = (type) => ready.data.preview.fieldTypes.filter((item) => item.type === type).map((item) => item.becomes);
     check('it says what becomes of each field', kind('digits')[0] === 'Number' && kind('mystars')[0] === null && kind('select').length === 2 && kind('select').includes(null), JSON.stringify(ready.data.preview.fieldTypes));
     const refused = await Promise.all(['status', 'run', 'undo', 'convert'].flatMap((action) => [builder.api(`upgrade.${action}`, { id: FIELD.stars }, { lane: 'administrator/' }), member.api(`upgrade.${action}`), guest.api(`upgrade.${action}`)]));
@@ -169,6 +173,17 @@ export default async function (w) {
     await sql(site, `INSERT INTO jc7_joomcck_comment_votes (comment_id, user_id, value, created) SELECT MAX(id), ${owner}, 1, NOW() FROM jc7_joomcck_comments WHERE record_id=900001`);
     check('new ones get higher numbers', Number(await sql(site, 'SELECT MAX(id) FROM jc7_joomcck_comments WHERE record_id=900001')) > 900329);
 
+    // ---- Following and messages
+    const follows = await sql(site, "SELECT GROUP_CONCAT(CONCAT_WS(':', username, app_id - 900000, kind, IF(kind='author', (SELECT username FROM jc7_users w WHERE w.id=target_id), target_id - 900000), muted, IF(f.created > NOW() - INTERVAL 1 DAY, 'now', DATE(f.created))) ORDER BY username, app_id, kind SEPARATOR '|') FROM jc7_joomcck_follows f JOIN jc7_users u ON u.id=f.user_id WHERE app_id BETWEEN 899000 AND 900100");
+    check('people follow what they followed, each thing once', follows === 'author1:2:app:2:0:2020-08-09|german1:1:author:author2:0:2020-08-09|german1:1:category:2:0:2020-08-09|member1:1:app:1:0:2020-08-09|member1:1:author:author1:1:2020-08-09|member1:1:category:1:1:2020-08-09|member1:1:record:1:0:now', follows);
+    const chosen = await sql(site, `SELECT GROUP_CONCAT(CONCAT_WS(' ', username, schedule, language, muted, mailed) ORDER BY username SEPARATOR '|') FROM jc7_joomcck_message_choices c JOIN jc7_users u ON u.id=c.user_id WHERE user_id IN (${Object.values(people).join(',')})`);
+    check('mails come as often as before, and about the same', chosen === 'author1 never  {}|german1 week de-DE {} 2021-02-03 04:05:06|member1 day en-GB {"900001":["record.new","record.rated"]}', chosen);
+    const [tellsHomes, toldShop, toldStaff, toldTrips] = await Promise.all([homes, shop, staff, await one('apps', 899004)].map((app) => (({ follow, follow_access: access, messages }) => ({ follow, access, messages }))(params(app))));
+    check('an App tells what the section told', JSON.stringify(tellsHomes) === JSON.stringify({ follow: ['app', 'category', 'record', 'author'], access: 2, messages: { choice: 1, record_new: { text: '{user} offers {title} in {fields.city} (now)' }, record_changed: { to: 'nobody' }, record_featured: { to: 'followers' }, record_tagged: { to: 'followers', mail: 1 }, record_rated: { to: 'followers', mail: 1 }, comment_rated: { mail: 1 } } }), JSON.stringify(tellsHomes));
+    check('the strictest level says who follows', JSON.stringify([toldShop.follow, toldShop.access, toldShop.messages.choice]) === '[["app","record"],3,0]', JSON.stringify(toldShop));
+    check('without following nobody is told', toldStaff.follow.length === 0 && JSON.stringify(toldTrips.follow) === '["app"]' && ['record_approved', 'comment_new', 'comment_answered'].every((name) => toldTrips.messages[name].to === 'nobody') && toldTrips.messages.record_new === undefined, JSON.stringify([toldStaff, toldTrips]));
+    check('these settings can be saved as they are', await call('apps.get', { id: 900001 }).then(({ data }) => call('apps.save', { id: 900001, values: data.form?.values ?? data.values })).then((answer) => answer.status === 200 || answer.raw.slice(0, 300)) === true);
+
     // ---- What people see
     const list = await guest.go(link('view=records&app_id=900001'));
     check('visitors see the published ones, oldest first', list.text.includes('Good home') && !/Archived home|Hidden home|Future home|Expired home|Secret home|Waiting home|Other type/.test(list.text), list.text.match(/(Archived|Hidden|Future|Expired|Secret|Waiting) home|Other type/)?.[0] ?? list.url);
@@ -233,17 +248,28 @@ export default async function (w) {
     check('it saves', saved.text.includes('Better home') && saved.text.includes('Oujda'), saved.text.match(/alert-message[^<]*<?[^<]*/)?.[0] ?? saved.url);
     check('and keeps the values without a field type', saved.text.includes('4 of 5') && await sql(site, `SELECT COUNT(*) FROM jc7_joomcck_values WHERE record_id=900001 AND field_id IN (${FIELD.stars},${FIELD.sql})`) === '2');
 
+    // ---- Somebody offers something new
+    const german = await person('german1');
+    await submit({ appId: 900001, typeId: 900001 }, author2, { title: 'Fresh home', 'fields.city': 'Tetouan' });
+    const fresh = await sql(site, "SELECT CONCAT(id, ' ', state) FROM jc7_joomcck_records WHERE title='Fresh home' AND app_id=900001");
+    if (fresh.endsWith(' 0')) await call('records.state', { id: parseInt(fresh, 10), state: 1 });
+    const [heard, quiet, kept] = [await german.go(link('view=messages')), await member.go(link('view=messages')), await member.go(link('view=messages&show=following'))];
+    check('who followed hears of it in the words of the section', heard.text.replace(/<[^>]+>/g, '').includes('author2 offers Fresh home in Tetouan (now)'), `${fresh} ${await sql(site, 'SELECT GROUP_CONCAT(CONCAT_WS(" ", user_id, event, title)) FROM jc7_joomcck_messages WHERE app_id=900001')}`);
+    check('but not who did not want to hear it', !quiet.text.includes('Fresh home') && kept.text.includes('Old Homes') && kept.text.includes('Better home'));
+
     // ---- Notes
     const codes = done.data.notes.map((note) => note.code);
-    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app', 'tags_add', 'form_template', 'form_code', 'title_mask', 'title_none', 'comments_outside', 'comment_file', 'comment_picture'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
+    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app', 'tags_add', 'form_template', 'form_code', 'title_mask', 'title_none', 'comments_outside', 'comment_file', 'comment_picture', 'follow_levels', 'follow_automatic', 'message_levels', 'message_text', 'mails_new'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
     const noteOf = (code) => done.data.notes.find((note) => note.code === code)?.text ?? '';
     check('a comment is counted once in them', /\(1\).*#900001$/.test(noteOf('comment_file')) && /\(1\).*#900001$/.test(noteOf('comment_picture')) && noteOf('comments_outside').includes('"disqus"'), ['comment_file', 'comment_picture', 'comments_outside'].map(noteOf).join(' | '));
+    check('they say what is different about messages', noteOf('message_text').includes('[CAT], MY_OWN_TEXT') && noteOf('message_levels').startsWith('Old Homes') && noteOf('follow_automatic').includes('(2)') && noteOf('follow_levels').startsWith('Old Shop'), ['message_text', 'message_levels', 'follow_automatic', 'follow_levels'].map(noteOf).join(' | '));
     check('secrets of old fields are not shown', !JSON.stringify([done.data, (await call('types.get', { id: 900001 })).data, await call('fields.get', { id: FIELD.stars }), (await call('apps.export', { id: 900001 })).data]).includes(SECRET));
     check('control: the other fields are in the file', JSON.stringify((await call('apps.export', { id: 900001 })).data).includes('typed in'));
     check('fields wait for their type', done.data.waiting.length === 4 && done.data.waiting.every((item) => !item.ready) && (await call('upgrade.convert', { id: FIELD.stars })).status === 400);
 
     // ---- Menu and addresses
     check('menu items lead to the new pages', (await menuLink(items.list)).endsWith('view=records&app_id=900001') && (await menuLink(items.form)).endsWith('view=form&app_id=900001&type_id=900001') && (await menuLink(items.panel)).endsWith('view=manage') && (await menuLink(items.cat)).endsWith('app_id=900001') && (await menuLink(items.flats)).endsWith('view=category&id=900002') && (await menuLink(items.gone)).includes('section_id=999999'));
+    check('also those about messages', (await menuLink(items.news)).endsWith('view=messages') && (await menuLink(items.wishes)).endsWith('view=messages&show=settings'));
     check('but not to something new with the number of an old one', (await menuLink(items.lost)).endsWith(`view=record&id=${lostRecord}`) && (await menuLink(items.lostApp)).endsWith(`section_id=${lostApp}`) && codes.filter((code) => code === 'menu_left').length === 3, `${lostRecord} ${lostApp} ${await menuLink(items.lost)} ${await menuLink(items.lostApp)} ${codes.filter((code) => code === 'menu_left')}`);
     const moved = async (path) => { const answer = await fetch(`${w.base}/${path}`, { redirect: 'manual' }); return `${answer.status} ${answer.headers.get('location') ?? ''}`; };
     const old = await Promise.all([link('view=records&section_id=900001:old-homes'), 'index.php/component/joomcck/items/900001-old-homes', 'index.php/component/joomcck/category-items/900001-old-homes/12-flats', 'index.php/component/joomcck/list/featured/900001-old-homes', 'index.php/component/joomcck/item/12-flats/900001-good-home', `index.php/uplist-${stamp}/item/900001-good-home`].map(moved));
@@ -255,7 +281,7 @@ export default async function (w) {
     const followed = await guest.go('index.php/component/joomcck/item/12-flats/900001-good-home');
     check('the new address opens the record', followed.status === 200 && followed.text.includes('Better home'), followed.url);
     const again = await joomla(site, ['joomcck:upgrade']);
-    check('a second run changes nothing', again.code === 0 && await sql(site, 'SELECT COUNT(*) FROM jc7_joomcck_records WHERE app_id=900001') === String(MANY + 14), again.text);
+    check('a second run changes nothing', again.code === 0 && await sql(site, 'SELECT COUNT(*) FROM jc7_joomcck_records WHERE app_id=900001') === String(MANY + 15), again.text);
   } finally {
     await email(1);
     // ---- And back
@@ -264,10 +290,12 @@ export default async function (w) {
     check('it can be taken back', undone.data?.state === 'ready' && await counts() === before, `${undone.raw?.slice(0, 120)} ${before} / ${await counts()}`);
     check('files too, without a trace', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_files WHERE id BETWEEN 900001 AND 900013 OR record_id BETWEEN 900001 AND 900020 OR path LIKE 'v6/%'") === '0' && !existsSync(`${folderOf(site)}/media/com_joomcck/files/v6`) && (gone === '' || !existsSync(`${folderOf(site)}/media/com_joomcck/files/${gone}`)));
     check('those of version 6 are as they were', uploads6.same(site) && existsSync(`${folderOf(site)}/${LOOSE}`));
+    check('nobody follows or hears of it any more, but who wants no mails still gets none', await sql(site, `SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_follows WHERE app_id BETWEEN 899000 AND 900100), (SELECT COUNT(*) FROM jc7_joomcck_messages WHERE app_id BETWEEN 899000 AND 900100), (SELECT schedule FROM jc7_joomcck_message_choices WHERE user_id=${people.author}))`) === '0 0 never');
+    await forgetChoices();
     uploads6.remove(site);
     forms6.remove(site);
     check('the forms are gone with them', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_arrangements WHERE kind='form' AND subject_id IN (900001,900002,899003)") === '0');
     check('menu items have their old links', (await menuLink(items.list)).includes('section_id=900001:old-homes') && (await menuLink(items.panel)).endsWith('view=cpanel'));
-    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_fields_group, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote, jc7_js_res_comments`);
+    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_subscribe, jc7_js_res_subscribe_cat, jc7_js_res_subscribe_user, jc7_js_res_user_options, jc7_js_res_user_options_autofollow, jc7_js_res_notifications, jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_fields_group, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote, jc7_js_res_comments`);
   }
 }

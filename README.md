@@ -29,6 +29,8 @@ Joomla 6 too.
 - Tags: in the form and on the page of a record, as a filter, and a page to rename and merge them
 - Ratings with stars: one for a record or several lines like "Price" and "Service", with three ways to work out the result
 - Comments on records: answers, votes, files, private ones, approval, a feed, and a page for the people who look after them
+- Following Apps, categories, records and authors, with messages on the website and by mail: see
+  [following and messages](docs/messages.md), and for plugins that listen, [hear what happens](docs/events.md)
 - Forms with an engine of their own: every input can be replaced, for one field, one App or the whole site, and four
   themes in light and dark, with an editor for your own: see [forms and themes](docs/forms.md)
 - A builder for forms and for filters: parts to drag, rules between questions, and a preview to try out
@@ -37,7 +39,7 @@ Joomla 6 too.
 - A management app in the backend and on the website
 - Layout overrides in the site template, for all Apps or for one
 - App packages with their own layouts and fields, and commands that create them
-- Copying sections, types, fields, categories, tags, records, comments, ratings and files of version 6: see [the upgrade guide](docs/migration.md)
+- Copying sections, types, fields, categories, tags, records, comments, ratings, followers and files of version 6: see [the upgrade guide](docs/migration.md)
 
 Still to come: a search index, subscriptions, payments and more. The list with a proposal for each
 feature of version 6 is in [docs/features-6-to-7.md](docs/features-6-to-7.md).

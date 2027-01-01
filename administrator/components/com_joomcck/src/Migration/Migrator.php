@@ -66,6 +66,8 @@ final class Migrator
             'records'     => new RecordStep($db, $this->source, $this->converter, $this->files, $this->notes),
             'comments'    => new CommentStep($db, $this->source, $this->files, $this->notes),
             'votes'       => new VoteStep($db, $this->source),
+            'follows'     => new FollowStep($db, $this->source, $this->notes),
+            'choices'     => new ChoiceStep($db, $this->source, $this->notes),
             'menu'        => new MenuStep($db, $this->source, $this->notes),
         ];
     }
@@ -137,6 +139,7 @@ final class Migrator
             'files'      => $this->source->count('files'),
             'tags'       => $this->source->count('tags'),
             'comments'   => $this->source->comments(),
+            'follows'    => $this->steps['follows']->total(),
             'fieldTypes' => array_values($kinds),
         ];
     }
@@ -226,6 +229,8 @@ final class Migrator
                 )->execute();
             }
 
+            $this->remove('follows', 'app_id', 'sections');
+            $this->remove('messages', 'app_id', 'sections');
             $this->remove('categories', 'app_id', 'sections');
             $this->remove('records', 'app_id', 'sections');
             $this->remove('fields', 'type_id', 'types');

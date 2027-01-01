@@ -60,7 +60,7 @@ final class FormConverter
     private const GUESTS = 'You are not registerd. You will not be able to edit your post later.';
 
     /** Fields whose answer can stand in a title. */
-    private const WITH_TEXT = ['text', 'textarea', 'number', 'select', 'date', 'email', 'boolean'];
+    public const WITH_TEXT = ['text', 'textarea', 'number', 'select', 'date', 'email', 'boolean'];
 
     /** A word in the name of an old picture => the icon that says the same. */
     private const ICONS = [

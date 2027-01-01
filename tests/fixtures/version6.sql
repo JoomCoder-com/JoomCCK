@@ -306,3 +306,84 @@ CREATE TABLE `#__js_res_comments` (
   KEY `idx_lr` (`lft`,`rgt`),
   KEY `idx_access` (`access`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `#__js_res_subscribe`;
+CREATE TABLE `#__js_res_subscribe` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL DEFAULT '0',
+  `ref_id` int NOT NULL DEFAULT '0',
+  `ctime` datetime DEFAULT NULL,
+  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0',
+  `params` text COLLATE utf8mb4_unicode_ci,
+  `section_id` int DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_rf` (`ref_id`),
+  KEY `idx_us` (`user_id`,`section_id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `#__js_res_subscribe_cat`;
+CREATE TABLE `#__js_res_subscribe_cat` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `cat_id` int NOT NULL DEFAULT '0',
+  `section_id` int NOT NULL DEFAULT '0',
+  `user_id` int NOT NULL DEFAULT '0',
+  `exclude` tinyint(1) DEFAULT '0',
+  `ctime` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_u` (`cat_id`,`section_id`,`user_id`),
+  KEY `idx_sec` (`section_id`),
+  KEY `idx_cat` (`cat_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `#__js_res_subscribe_user`;
+CREATE TABLE `#__js_res_subscribe_user` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `u_id` int NOT NULL DEFAULT '0',
+  `section_id` int NOT NULL DEFAULT '0',
+  `user_id` int NOT NULL DEFAULT '0',
+  `exclude` tinyint(1) DEFAULT '0',
+  `ctime` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_u` (`u_id`,`section_id`,`user_id`),
+  KEY `idx_sec` (`section_id`),
+  KEY `idx_cat` (`u_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `#__js_res_user_options`;
+CREATE TABLE `#__js_res_user_options` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL DEFAULT '0',
+  `params` text COLLATE utf8mb4_unicode_ci,
+  `lastsend` datetime DEFAULT NULL,
+  `schedule` tinyint(1) DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_sch` (`schedule`),
+  KEY `idx_sent` (`lastsend`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `#__js_res_user_options_autofollow`;
+CREATE TABLE `#__js_res_user_options_autofollow` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int DEFAULT '0',
+  `section_id` int DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_sec` (`section_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `#__js_res_notifications`;
+CREATE TABLE `#__js_res_notifications` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `option` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `type` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `ctime` datetime DEFAULT NULL,
+  `notified` tinyint(1) NOT NULL DEFAULT '0',
+  `alerted` tinyint(1) NOT NULL DEFAULT '0',
+  `params` text COLLATE utf8mb4_unicode_ci,
+  `user_id` int NOT NULL DEFAULT '0',
+  `ref_1` int DEFAULT '0',
+  `ref_2` int DEFAULT '0',
+  `state_new` tinyint(1) NOT NULL DEFAULT '1',
+  `eventer` int NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

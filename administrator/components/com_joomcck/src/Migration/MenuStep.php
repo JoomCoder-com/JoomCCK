@@ -23,6 +23,9 @@ final class MenuStep implements Step
         'comms', 'comm', 'votes', 'tags', 'auditlog', 'import', 'moderators', 'moderator',
     ];
 
+    /** Pages about messages => which part of the page here */
+    private const MESSAGES = ['notifications' => '', 'options' => '&show=settings'];
+
     public function __construct(
         private readonly DatabaseInterface $db,
         private readonly Version6 $source,
@@ -87,6 +90,7 @@ final class MenuStep implements Step
             ->where($this->db->quoteName('link') . ' NOT LIKE ' . $this->db->quote('%app\_id=%'))
             ->where($this->db->quoteName('link') . ' NOT LIKE ' . $this->db->quote('%view=manage%'))
             ->where($this->db->quoteName('link') . ' NOT LIKE ' . $this->db->quote('%view=category&%'))
+            ->where($this->db->quoteName('link') . ' NOT LIKE ' . $this->db->quote('%view=messages%'))
             ->where($this->db->quoteName('id') . ' > ' . $lastId)
             ->order($this->db->quoteName('id'));
     }
@@ -120,6 +124,10 @@ final class MenuStep implements Step
 
         if (\in_array($view, self::MANAGE, true)) {
             return $base . 'manage';
+        }
+
+        if (isset(self::MESSAGES[$view])) {
+            return $base . 'messages' . self::MESSAGES[$view];
         }
 
         if ($view === 'record' && \in_array((int) ($query['id'] ?? 0), $records, true)) {

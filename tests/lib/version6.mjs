@@ -67,7 +67,19 @@ const type = (id, name, submission = {}, properties = {}, limit = {}, comments =
   }),
 });
 
-const section = (id, name, alias, general, more = {}, settings = {}) => ({ id, name, title: name, alias, description: '', published: 1, access: 1, params: json({ general: { status: '1', ...general }, more: settings }), ...more });
+const section = (id, name, alias, general, more = {}, settings = {}, events = {}) => ({ id, name, title: name, alias, description: '', published: 1, access: 1, params: json({ general: { status: '1', ...general }, more: settings, events }), ...more });
+// "Old Homes" has words of its own, one code that is gone and one text of a language file. In "Old Trips" nobody could follow a record.
+const EVENTS = {
+  homes: {
+    subscribe_section: '2', subscribe_category: '2', subscribe_record: '2', subscribe_user: '2', user_manage: '1',
+    event: {
+      record_new: { notif: '3', msg_pers: '<b>[USER]</b> offers [RECORD] in [900100] {now} [CAT]' }, record_edited: { notif: '0', msg_pers: 'EVENT_RECORD_EDITED_PERS' },
+      comment_reply: { notif: '2', msg_pers: 'EVENT_COMMENT_REPLY_PERS' }, comment_rated: { notif: '2', msg_pers: 'MY_OWN_TEXT' },
+    },
+  },
+  shop: { subscribe_section: '2', subscribe_category: '0', subscribe_record: '3', subscribe_user: '0', user_manage: '0' },
+  trips: { subscribe_section: '2', subscribe_category: '0', subscribe_record: '0', subscribe_user: '0', user_manage: '1' },
+};
 
 /** The number a comment answers is 1 when it answers nothing: version 6 had one tree for all of them. */
 const comment = (number, recordId, text, more = {}) => ({
@@ -124,7 +136,8 @@ const stored = (number, realname, more = {}) => ({ id: String(900000 + number), 
 // The type and the App that came later have lower numbers: on a test site those behind the first ones are taken by now.
 /** @param owner The id of the user "author2" @param many How many more records there are */
 /** @param lost A number version 6 has a vote for, but no record any more */
-export function version6(owner, many = 450, lost = 900999) {
+/** @param people The ids of "member1", "german1" and "author1" */
+export function version6(owner, many = 450, lost = 900999, people = {}) {
   const f = FIELD;
   const good = {
     [f.city]: 'Fès & Rabat', [f.notes]: 'First line\nA <strong>bold</strong> <script>alert(1)</script> word', [f.price]: '1250,50', [f.color]: 'Red^#f00', [f.tags]: ['A|B', 'typed in'],
@@ -137,10 +150,10 @@ export function version6(owner, many = 450, lost = 900999) {
 
   return readFileSync(new URL('../fixtures/version6.sql', import.meta.url), 'utf8') + [
     insert('sections', [
-      section(900001, 'Old Homes', 'old-homes', { type: ['900001'], orderby: 'r.ctime ASC', tmpl_list: ['blog.123'], tmpl_list_default: 'blog', featured_first: '1', section_home_items: '2', records_mode: '1', filter_mode: '1', tmpl_category: 'default.9' }, { description: '<h2>Hello</h2><script>alert(3)</script>' }, { search_comments: '1' }),
-      section(900002, 'Old Shop', 'old-homes', { type: ['900001', '900002'], orderby: 'r.hits DESC', tmpl_list: ['my_own.456'], tmpl_list_default: 'my_own', status: '0', section_home_items: '0', tmpl_category: 'mine.5' }),
+      section(900001, 'Old Homes', 'old-homes', { type: ['900001'], orderby: 'r.ctime ASC', tmpl_list: ['blog.123'], tmpl_list_default: 'blog', featured_first: '1', section_home_items: '2', records_mode: '1', filter_mode: '1', tmpl_category: 'default.9' }, { description: '<h2>Hello</h2><script>alert(3)</script>' }, { search_comments: '1' }, EVENTS.homes),
+      section(900002, 'Old Shop', 'old-homes', { type: ['900001', '900002'], orderby: 'r.hits DESC', tmpl_list: ['my_own.456'], tmpl_list_default: 'my_own', status: '0', section_home_items: '0', tmpl_category: 'mine.5' }, {}, {}, EVENTS.shop),
       section(900003, 'Old Staff', 'old-staff', { type: ['899003'] }, { access: 987654 }),
-      section(899004, 'Old Trips', 'old-trips', { type: ['899003', '900002'], lang_mode: '1', orderby: 'r.comments DESC' }),
+      section(899004, 'Old Trips', 'old-trips', { type: ['899003', '900002'], lang_mode: '1', orderby: 'r.comments DESC' }, {}, {}, EVENTS.trips),
     ]),
     insert('types', [type(900001, 'Old Home', { public_alert: '1', public_edit: '0', allow_category: '2', first_category: '1', multi_category: '1', multi_max_num: '4' }, { tmpl_articleform: 'default.home', tmpl_comment: 'default.7', item_title: '1', item_title_unique: '1', item_title_limit: '40', item_can_view_tag: '1', item_can_add_tag: '3', item_can_attach_tag: '2', item_tags_max: '7', item_tag_relevance: '2', item_tag_num: '1', rate_access: '2', rate_access_author: '1', rate_mode: '2', rate_multirating: '1', rate_multirating_options: 'Price::star\nService\n' }, { category: ['900003'], allow: '0', category_limit_mode: '1', show_restricted: '1' }, COMMENTS), type(900002, 'Old Thing', { submission: '3' }, { item_can_moderate: '6', tmpl_articleform: 'mine.5', item_title: '0', item_title_unique: '1' }, {}, { comments: 'disqus' }),
       type(899003, 'Old Trip', { submission: '2', autopublish: '1' }, { item_title: '2', item_title_composite: 'From [899130]  by [899131] [899132][899130::0] [USER]', item_title_limit: '999' })]),
@@ -233,5 +246,20 @@ export function version6(owner, many = 450, lost = 900999) {
       ...Array.from({ length: 230 }, (_, i) => comment(100 + i, 900102, `<p>Talk ${i}</p>`, { parent_id: i ? 900100 : 1 })),
     ]),
     insert('moderators', [{ user_id: owner, section_id: 900001 }]),
+    // Twice the same, one's own record, somebody who is gone, and a record that is gone.
+    insert('subscribe', [[people.member, 900001, 'section'], [people.member, 900001, 'record', null], [people.member, 900001, 'section'], [owner, 900001, 'record'], [999999, 900001, 'section'], [people.member, lost, 'record'], [people.author, 900002, 'section']]
+      .map(([user_id, ref_id, type, ctime = '2020-08-09 10:11:12'], i) => ({ id: i + 1, user_id, ref_id, type, ctime, section_id: 900001 }))),
+    // The last one says it is of a section it is not in.
+    insert('subscribe_cat', [[people.member, 900001, 1], [people.german, 900002, 0], [people.german, 900006, 0]].map(([user_id, cat_id, exclude]) => ({ user_id, cat_id, exclude, section_id: 900001, ctime: '2020-08-09 10:11:12' }))),
+    insert('subscribe_user', [[people.german, owner, 0], [people.member, people.author, 1], [owner, owner, 0]].map(([user_id, u_id, exclude]) => ({ user_id, u_id, exclude, section_id: 900001, ctime: '2020-08-09 10:11:12' }))),
+    insert('user_options', [
+      { user_id: people.member, schedule: 2, lastsend: null, params: json({ schedule: '2', language: 'en-GB', notification: { 900001: { record_new: '0', comment_edited: '0', comment_new: '1', record_rated: '0' }, 900002: { record_new: '1' } } }) },
+      { user_id: people.member, schedule: 0, lastsend: null, params: null },
+      { user_id: people.german, schedule: 3, lastsend: '2021-02-03 04:05:06', params: json({ language: 'de-DE' }) },
+      { user_id: people.author, schedule: 0, lastsend: null, params: '{"cut o' },
+      { user_id: 999999, schedule: 1, lastsend: null, params: '{}' },
+    ]),
+    insert('user_options_autofollow', [people.member, people.german, 999999].map((user_id) => ({ user_id, section_id: 900001 }))),
+    insert('notifications', [{ user_id: people.member, type: 'record_new', ref_1: 900001, ref_2: 900001 }]),
   ].join('\n');
 }

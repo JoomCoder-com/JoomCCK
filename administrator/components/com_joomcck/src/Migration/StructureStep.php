@@ -40,6 +40,8 @@ final class StructureStep implements Step
 
     private FormConverter $forms;
 
+    private MessageConverter $messages;
+
     /** @var array<int, int[]> Type id => fields its Apps leave out of their lists */
     private array $notInLists = [];
 
@@ -67,10 +69,11 @@ final class StructureStep implements Step
             return null;
         }
 
-        $this->levels = new Levels($this->db);
-        $this->forms  = new FormConverter($this->source, $this->levels, $this->notes);
-        $sections     = $this->source->all('sections');
-        $types        = array_column($this->source->all('types'), null, 'id');
+        $this->levels   = new Levels($this->db);
+        $this->forms    = new FormConverter($this->source, $this->levels, $this->notes);
+        $this->messages = new MessageConverter($this->levels, $this->notes);
+        $sections       = $this->source->all('sections');
+        $types          = array_column($this->source->all('types'), null, 'id');
 
         $this->readListTemplates($sections);
 
@@ -95,7 +98,7 @@ final class StructureStep implements Step
         }
 
         foreach ($sections as $section) {
-            $this->app($section, array_keys($types));
+            $this->app($section, array_keys($types), array_replace([], ...$fields));
         }
 
         return ['lastId' => 1, 'done' => $this->total()];
@@ -302,8 +305,11 @@ final class StructureStep implements Step
         return ['name' => $row->name, 'type' => $found ? $row->field_type : null];
     }
 
-    /** @param int[] $knownTypes */
-    private function app(object $old, array $knownTypes): void
+    /**
+     * @param int[]                                                        $knownTypes
+     * @param array<int, array{old: object, name: string, type: ?string}> $fields     Of all types, by number
+     */
+    private function app(object $old, array $knownTypes, array $fields): void
     {
         $params = Version6::params($old->params);
         $title  = trim((string) $old->name) ?: '#' . $old->id;
@@ -341,7 +347,7 @@ final class StructureStep implements Step
                 // Its lists never showed them.
                 'show_tags'        => 'record',
                 'record_languages' => (int) $params->get('general.lang_mode', 0) === 1 ? 'own' : 'all',
-            ] + $this->categoryPages((int) $old->id, $params, $title),
+            ] + $this->categoryPages((int) $old->id, $params, $title) + $this->messages->rules($params, $title, $fields),
         ]);
 
         // The filters are where we put them, and a filter by tag only comes when somebody wants one.
