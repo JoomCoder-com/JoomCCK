@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { animation, film, pdf, photo, png, sound } from './files.mjs';
-import { folderOf } from './cli.mjs';
+import { folderOf, sql } from './cli.mjs';
 
 export const SECRET = 'sk-old-secret-key';
 const quote = (value) => value === null ? 'NULL' : typeof value === 'number' ? String(value) : `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
@@ -262,4 +262,10 @@ export function version6(owner, many = 450, lost = 900999, people = { member: 0,
     insert('user_options_autofollow', [people.member, people.german, 999999].map((user_id) => ({ user_id, section_id: 900001 }))),
     insert('notifications', [{ user_id: people.member, type: 'record_new', ref_1: 900001, ref_2: 900001 }]),
   ].join('\n');
+}
+
+/** Takes the tables of version 6 away again: all that the file with the test data makes. */
+export function dropVersion6(site) {
+  const made = readFileSync(new URL('../fixtures/version6.sql', import.meta.url), 'utf8').matchAll(/CREATE TABLE `#__(js_res_\w+)/g);
+  return sql(site, `DROP TABLE IF EXISTS ${[...new Set([...made].map(([, name]) => `jc7_${name}`))].join(', ')}`);
 }

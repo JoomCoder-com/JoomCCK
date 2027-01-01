@@ -1,7 +1,7 @@
 // After saving: what people read, where they go, and who gets a mail. Every form has its own.
 import { changes } from '../lib/changes.mjs';
 import { asked, changed } from '../lib/settings.mjs';
-import { withMail } from '../lib/mail.mjs';
+import { withMail, withoutMail } from '../lib/mail.mjs';
 
 export default async function (w) {
   const { site, base, check, clean, call, submit, guest, stamp } = w;
@@ -122,7 +122,7 @@ export default async function (w) {
     check('an author alone is fine', take().length === 1);
   });
   await set({ mail_when: 'new', mail_to: [{ address: 'one@example.com' }] });
-  const lost = await add(member);
+  const lost = await withoutMail(site, () => add(member));
   check('a mail that can not be sent stops nobody', lost.text.includes('jcck-record') && !/mail/i.test(said(lost)), said(lost));
 
   // ---- When things get another name, and as a file

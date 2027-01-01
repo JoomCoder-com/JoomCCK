@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { folderOf, joomla, sql, sqlFile } from '../lib/cli.mjs';
 import { png } from '../lib/files.mjs';
-import { FIELD, forms6, LOOSE, SECRET, uploads6, version6 } from '../lib/version6.mjs';
+import { dropVersion6, FIELD, forms6, LOOSE, SECRET, uploads6, version6 } from '../lib/version6.mjs';
 
 const MANY = 450;
 const link = (query) => `index.php?option=com_joomcck&${query}`;
@@ -296,6 +296,7 @@ export default async function (w) {
     forms6.remove(site);
     check('the forms are gone with them', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_arrangements WHERE kind='form' AND subject_id IN (900001,900002,899003)") === '0');
     check('menu items have their old links', (await menuLink(items.list)).includes('section_id=900001:old-homes') && (await menuLink(items.panel)).endsWith('view=cpanel'));
-    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_subscribe, jc7_js_res_subscribe_cat, jc7_js_res_subscribe_user, jc7_js_res_user_options, jc7_js_res_user_options_autofollow, jc7_js_res_notifications, jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_fields_group, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote, jc7_js_res_comments`);
+    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')})`);
+    await dropVersion6(site);
   }
 }

@@ -23,7 +23,16 @@ const turns = new Map();
 
 /** Runs some work while the site sends its mails here. "mails" has what came, newest last. */
 export function withMail(site, work) {
-  const mine = (turns.get(site) ?? Promise.resolve()).then(() => take(site, work));
+  return inTurn(site, () => take(site, work));
+}
+
+/** Runs some work while nobody takes the mails of the site, so that none can be sent. */
+export function withoutMail(site, work) {
+  return inTurn(site, work);
+}
+
+function inTurn(site, work) {
+  const mine = (turns.get(site) ?? Promise.resolve()).then(work);
   turns.set(site, mine.catch(() => {}));
   return mine;
 }

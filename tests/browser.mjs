@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { PASSWORD } from './lib/browser.mjs';
 import { folderOf, joomla, sql, sqlFile } from './lib/cli.mjs';
 import { animation, film, pdf, photo, png, sound } from './lib/files.mjs';
-import { forms6, uploads6, version6 } from './lib/version6.mjs';
+import { dropVersion6, forms6, uploads6, version6 } from './lib/version6.mjs';
 import { world } from './lib/world.mjs';
 
 const from = process.env.PLAYWRIGHT_FROM ?? resolve(import.meta.dirname, '../../nextboards/media/com_nextboards/app/package.json');
@@ -715,7 +715,7 @@ async function upgrade() {
   await page.locator(`${APP} summary`).click();
   await page.getByRole('button', { name: 'Remove the copied data' }).click();
   await page.waitForSelector('button:has-text("Start the upgrade")');
-  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_fields_group, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote');
+  await dropVersion6(site);
   uploads6.remove(site);
   forms6.remove(site);
 }
@@ -1175,8 +1175,7 @@ async function answers() {
   const layout = async () => (await w.call('forms.get', { typeId: ids.typeId, alias: 'main' })).data.layout;
   const saved = async () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await page.waitForFunction(() => !/not saved/i.test(document.querySelector('.jcck-savebar')?.textContent ?? ''));
-    await page.waitForTimeout(300);
+    await page.locator('.jcck-saved', { hasText: 'Saved' }).waitFor();
   };
 
   await page.goto(`${admin}#/types/${ids.typeId}/forms/main`);
