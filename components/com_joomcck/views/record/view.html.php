@@ -213,6 +213,10 @@ class JoomcckViewRecord extends MViewBase
 
     private function _checkCategoryAccess($item, $section)
     {
+        if (!MECAccess::allowRecordCategories($item, $section)) {
+            return FALSE;
+        }
+
         if (!$item->categories) {
             return TRUE;
         }
@@ -233,9 +237,6 @@ class JoomcckViewRecord extends MViewBase
             }
 
             $cat = ItemsStore::getCategory($id);
-            if (!in_array($cat->access, $user->getAuthorisedViewLevels())) {
-                return FALSE;
-            }
 
             if (\Joomla\CMS\Factory::getApplication()->input->get('cat_id') == $id && $cat->published == 0) {
 
@@ -286,7 +287,7 @@ class JoomcckViewRecord extends MViewBase
         }
 
         if ($item->hidden == 1) {
-            if ($user->get('id') != $item->user_id) {
+            if (!$item->user_id || $user->get('id') != $item->user_id) {
 
                 Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('CWARNING_RECORD_HIDDEN_BY_AUTHOR'), 'warning');
                 $error = FALSE;

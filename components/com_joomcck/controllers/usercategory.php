@@ -188,6 +188,9 @@ class JoomcckControllerUsercategory extends MControllerForm
 		
 		$form['description'] = \Joomla\CMS\Filter\InputFilter::getInstance()->clean($form['description']);
 
+		// The name of the icon is given by postSaveHook() only, never by the request.
+		unset($form['icon']);
+
 		// An existing personal category stays in its section.
 		$stored = $this->_loadStored($this->input->getInt('id'));
 		if($stored)
@@ -204,8 +207,9 @@ class JoomcckControllerUsercategory extends MControllerForm
 	{
 		$app = \Joomla\CMS\Factory::getApplication();
 		$files = $app->input->files->get('jform', [], 'array');
+		$section = ItemsStore::getSection((int) ($validData['section_id'] ?? 0));
 
-		if(!empty($files['icon']['name']))
+		if(!empty($files['icon']['name']) && !empty($section->id) && $section->params->get('personalize.pcat_icon'))
 		{
 			$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
 			if (!$user->get('id')) {
@@ -216,23 +220,13 @@ class JoomcckControllerUsercategory extends MControllerForm
 			$path = JPATH_ROOT . '/images/usercategories' . DIRECTORY_SEPARATOR . $user->get('id') . DIRECTORY_SEPARATOR;
 			$ext = strtolower(pathinfo($files['icon']['name'], PATHINFO_EXTENSION));
 
-			// Whitelist allowed image extensions
-			$allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'];
-			if (!in_array($ext, $allowedExts)) {
+			// Pictures only, by name and by content. No SVG: it can hold script, and the thumbnails
+			// cannot be made from it.
+			$size = @getimagesize($files['icon']['tmp_name']);
+			$types = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_BMP, IMAGETYPE_WEBP];
+			if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'], true) || !$size || !in_array($size[2], $types, true)) {
 				$app->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ILLEGAL_FILE_EXTENSION'), 'warning');
 				return;
-			}
-
-			// Verify MIME type matches an image
-			if (function_exists('finfo_open')) {
-				$finfo = finfo_open(FILEINFO_MIME_TYPE);
-				$mimeType = finfo_file($finfo, $files['icon']['tmp_name']);
-				finfo_close($finfo);
-				$allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp', 'image/svg+xml'];
-				if (!in_array($mimeType, $allowedMimes)) {
-					$app->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ILLEGAL_FILE_EXTENSION'), 'warning');
-					return;
-				}
 			}
 
 			if(!is_dir($path))

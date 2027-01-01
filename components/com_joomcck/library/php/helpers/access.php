@@ -669,9 +669,9 @@ class MECAccess
 	}
 
 	/**
-	 * May the current user read this record outside its own page (comment feed, version pages)?
-	 * Same rules as the record page (views/record/view.html.php), and anyone who may edit the
-	 * record can read it.
+	 * May the current user read this record outside its own page (downloads, field calls, comments,
+	 * comment feed, version pages)? Same rules as the record page (views/record/view.html.php), and
+	 * anyone who may edit the record can read it.
 	 */
 	public static function allowRecordView($record, $type, $section)
 	{
@@ -690,7 +690,17 @@ class MECAccess
 			return TRUE;
 		}
 
+		if($type->published == 0 || $section->published == 0 || !$section->params->get('general.status', 1))
+		{
+			return FALSE;
+		}
+
 		if(!$restricted && !in_array($section->access, $levels))
+		{
+			return FALSE;
+		}
+
+		if(!self::allowRecordCategories($record, $section))
 		{
 			return FALSE;
 		}
@@ -722,6 +732,33 @@ class MECAccess
 		$future = \Joomla\CMS\Factory::getDate($record->ctime)->toUnix() > $now;
 
 		return !$future || $restricted || $owner || in_array($section->params->get('general.show_future_records'), $levels);
+	}
+
+	/**
+	 * Are all categories of this record in the access levels of the current user? Its author and
+	 * moderators who see restricted records need not have them.
+	 */
+	public static function allowRecordCategories($record, $section)
+	{
+		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
+
+		if(!$record->categories || self::allowRestricted($user, $section)
+			|| ($record->user_id > 0 && $record->user_id == $user->get('id')))
+		{
+			return TRUE;
+		}
+
+		$categories = is_string($record->categories) ? json_decode($record->categories, TRUE) : $record->categories;
+
+		foreach(array_filter(array_keys((array) $categories)) as $id)
+		{
+			if(!in_array(ItemsStore::getCategory($id)->access, $user->getAuthorisedViewLevels()))
+			{
+				return FALSE;
+			}
+		}
+
+		return TRUE;
 	}
 
 	/**
@@ -840,16 +877,14 @@ class MECAccess
 		}
 
 		$type = ItemsStore::getType($record->type_id);
-		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();
 
 		if(!$type->params->get('comments.comments'))
 		{
 			return FALSE;
 		}
 
-		if(!in_array($record->access, $user->getAuthorisedViewLevels())
-			&& !($record->user_id && $record->user_id == $user->get('id'))
-			&& !self::allowCommentModer($type, $record))
+		if(!self::allowCommentModer($type, $record)
+			&& !self::allowRecordView($record, $type, ItemsStore::getSection($record->section_id)))
 		{
 			return FALSE;
 		}
@@ -865,9 +900,8 @@ class MECAccess
 
 	/**
 	 * May the current user call a field's method for this record (ajax.field_call, field.call)?
-	 * Only when they can see the record and that field, the same as on the record page:
-	 * the record is published in one of their access levels, or they own or may edit it,
-	 * and the field's view access level is one of theirs.
+	 * Only when they can see the record and that field, the same as on the record page, or
+	 * they own or may edit the record.
 	 */
 	public static function allowFieldCall($record, $field_table)
 	{
@@ -883,7 +917,7 @@ class MECAccess
 		$owner   = $record->user_id > 0 && $record->user_id == $user->get('id');
 		$editor  = $owner || self::allowEdit($record, $type, $section);
 
-		if(!$editor && !($record->published == 1 && in_array($record->access, $levels)))
+		if(!$editor && !self::allowRecordView($record, $type, $section))
 		{
 			return FALSE;
 		}

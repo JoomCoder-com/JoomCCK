@@ -70,6 +70,10 @@ class com_joomcckInstallerScript
             $this->_deleteImportFiles();
         }
 
+        if (version_compare($this->currentVersion, '6.4.11', '<')) {
+            $this->_disableSvgIcons();
+        }
+
         //$this->_joomcck();
         $this->_createLink();
 
@@ -116,6 +120,24 @@ class com_joomcckInstallerScript
         foreach (preg_grep('~/\d{10}\.json$~', glob(JPATH_ROOT . '/tmp/*.json') ?: []) as $file) {
             @unlink($file);
         }
+    }
+
+    /**
+     * SVG icons of personal categories, which members could upload before 6.4.11, can hold script.
+     * They were never shown (no thumbnail can be made from them): the files get the extension
+     * .txt, so that a browser does not run them, and the categories go without an icon.
+     */
+    private function _disableSvgIcons()
+    {
+        foreach (glob(JPATH_ROOT . '/images/usercategories/*/*') ?: [] as $file) {
+            if (strtolower(pathinfo($file, PATHINFO_EXTENSION)) === 'svg' && !@rename($file, $file . '.txt')) {
+                \Joomla\CMS\Factory::getApplication()->enqueueMessage('Please delete this file, it can hold script: ' . $file, 'warning');
+            }
+        }
+
+        $db = \Joomla\CMS\Factory::getDbo();
+        $db->setQuery("UPDATE `#__js_res_category_user` SET `icon` = '' WHERE `icon` LIKE '%.svg' OR `icon` LIKE '%/%' OR `icon` LIKE '%\\\\\\\\%'");
+        $db->execute();
     }
 
     private function _createLink()

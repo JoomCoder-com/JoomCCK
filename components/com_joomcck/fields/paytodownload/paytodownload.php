@@ -79,6 +79,24 @@ class JFormFieldCPaytodownload extends CFormFieldUpload implements CFormFieldCom
 		$controller->setRedirect(\Joomla\CMS\Router\Route::_(Url::record($record), FALSE));
 	}
 
+	/**
+	 * Has the current user paid for the files of this record? They keep them when the record is
+	 * taken offline later.
+	 */
+	public function isBuyer($record)
+	{
+		$user_id = (int) \Joomla\CMS\Factory::getApplication()->getIdentity()->get('id');
+
+		if(!$user_id || !$this->gateway)
+		{
+			return FALSE;
+		}
+
+		$order = $this->gateway->get_order($user_id, (int) $record->id, (int) $this->id);
+
+		return !empty($order->id) && (int) $order->status === 5;
+	}
+
 	public function onBeforeDownload($record, $file_index, $file_id, $return = TRUE)
 	{
 		$user = \Joomla\CMS\Factory::getApplication()->getIdentity();

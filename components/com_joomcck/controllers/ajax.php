@@ -652,6 +652,12 @@ class JoomcckControllerAjax extends MControllerAdmin
 		$table = \Joomla\CMS\Table\Table::getInstance('Subscribe', 'JoomcckTable');
 		$table->load($data);
 
+		// Anyone can stop following; following needs a record they can see.
+		if(!$table->id && (!$record->id || !$this->_canSeeRecord($record)))
+		{
+			AjaxHelper::error(Text::_('JERROR_ALERTNOAUTHOR'));
+		}
+
 		if($table->id)
 		{
 			$state = 0;
@@ -1745,7 +1751,7 @@ class JoomcckControllerAjax extends MControllerAdmin
 	 * show saved settings including payment gateway secrets.
 	 */
 	/**
-	 * A published record in one of the user's access levels, or their own record.
+	 * A record the user can open, or their own record.
 	 */
 	private function _canSeeRecord($record)
 	{
@@ -1756,7 +1762,8 @@ class JoomcckControllerAjax extends MControllerAdmin
 			return TRUE;
 		}
 
-		return $record->published == 1 && in_array($record->access, $user->getAuthorisedViewLevels());
+		return !empty($record->id) && MECAccess::allowRecordView($record, ItemsStore::getType($record->type_id),
+			ItemsStore::getSection($record->section_id));
 	}
 
 	private function _requireAdminArea()

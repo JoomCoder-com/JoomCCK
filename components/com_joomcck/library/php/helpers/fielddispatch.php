@@ -33,7 +33,8 @@ defined('_JEXEC') or die();
  *   3. the field class must explicitly allow the method for THIS dispatcher
  *      (strict per-dispatcher allow-list, empty = deny: CFormField::isDispatchable());
  *   4. with a record id, MECAccess::allowFieldCall() must pass (record visible to
- *      the caller and the field's view access level is one of theirs); with no
+ *      the caller and the field's view access level is one of theirs), except for the
+ *      message of a payment provider about a published record; with no
  *      record in scope, the field's own view access level must admit the caller,
  *      so a record-less method cannot leak a restricted field's values.
  *
@@ -117,7 +118,12 @@ class FieldDispatch
 			$record_model = MModelBase::getInstance('Record', 'JoomcckModel');
 			$record       = $record_model->getItem($record_id);
 
-			if (!MECAccess::allowFieldCall($record, $field_table))
+			// A payment provider is never signed in, and the record may be for members only: the
+			// gateway checks the message itself.
+			$payment = $dispatcher === 'call' && $func === 'onReceivePayment'
+				&& !empty($record->id) && (int) $record->published === 1;
+
+			if (!$payment && !MECAccess::allowFieldCall($record, $field_table))
 			{
 				throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
 			}

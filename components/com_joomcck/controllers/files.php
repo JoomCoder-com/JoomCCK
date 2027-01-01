@@ -83,14 +83,6 @@ class JoomcckControllerFiles extends MControllerAdmin
             return;
         }
 
-        // Access control: verify user can view this record
-        $user = Factory::getApplication()->getIdentity();
-        if (!in_array($record->access, $user->getAuthorisedViewLevels()) && $record->user_id != $user->get('id')) {
-            Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 'warning');
-            $this->setRedirect($return);
-            return;
-        }
-
         $values  = json_decode($record->fields, TRUE);
         $default = @$values[$field_id];
 
@@ -106,6 +98,13 @@ class JoomcckControllerFiles extends MControllerAdmin
         }
 
         $fieldclass = new $classname($field_table, $default);
+
+        if (!$this->_canDownloadFrom($record, $fieldclass)) {
+            Factory::getApplication()->enqueueMessage(\Joomla\CMS\Language\Text::_('JERROR_ALERTNOAUTHOR'), 'warning');
+            $this->setRedirect($return);
+
+            return;
+        }
 
         if (!method_exists($fieldclass, 'onBeforeDownload')) {
 	        Factory::getApplication()->enqueueMessage( \Joomla\CMS\Language\Text::_('CERRCANNOTPROCESSFILE'), 'warning');
@@ -259,6 +258,38 @@ class JoomcckControllerFiles extends MControllerAdmin
         exit();
     }
 
+    /**
+     * May the current user have the files of this record? Its author, and whoever can open the
+     * record. When it is unpublished, hidden or expired, also those who still get a link to its
+     * files, as long as the record is in one of their access levels: moderators who publish
+     * records or read the audit log, Super Users, and buyers of the file.
+     */
+    private function _canDownloadFrom($record, $fieldclass)
+    {
+        $type    = ItemsStore::getType($record->type_id);
+        $section = ItemsStore::getSection($record->section_id);
+
+        if (MECAccess::allowRecordView($record, $type, $section)) {
+            return true;
+        }
+
+        $user = Factory::getApplication()->getIdentity();
+
+        if ($user->get('id') && $record->user_id == $user->get('id')) {
+            return true;
+        }
+
+        if (!$user->get('id') || empty($type->id) || empty($section->id)
+            || !in_array($record->access, $user->getAuthorisedViewLevels())) {
+            return false;
+        }
+
+        return $user->authorise('core.admin', 'com_joomcck')
+            || MECAccess::allowPublish($record, $type, $section)
+            || MECAccess::allowAuditLog($section)
+            || (method_exists($fieldclass, 'isBuyer') && $fieldclass->isBuyer($record));
+    }
+
     function _readfileChunked($filename)
     {
         $chunksize = 1 * (1024 * 1024); // how many bytes per chunk
@@ -335,9 +366,10 @@ class JoomcckControllerFiles extends MControllerAdmin
             header('Pragma: public', TRUE);
         }
 
+        $files->hit();
         $this->_readfileChunked($download_file);
 
-        $files->hit();
+        exit();
     }
 
     /**
@@ -371,7 +403,7 @@ class JoomcckControllerFiles extends MControllerAdmin
                 return true;
             }
 
-            if (!in_array($record->access, $levels) && !($record->user_id > 0 && $record->user_id == $uid)) {
+            if (!MECAccess::allowRecordView($record, $type, ItemsStore::getSection($record->section_id))) {
                 continue;
             }
 
@@ -826,7 +858,7 @@ class JoomcckControllerFiles extends MControllerAdmin
         if ($id) {
             $files->load($id);
         }
-        if (!$files->id || !$folder || !$user_id) {
+        if (!$files->id || !JoomcckUploads::isPlainPath($folder) || !$user_id) {
             $thumb = JPATH_COMPONENT . DIRECTORY_SEPARATOR . 'images/notfound.jpg';
         } else {
             $files->views += 1;
