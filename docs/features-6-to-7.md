@@ -151,7 +151,7 @@ In these cases the proposal is debatable, or somebody loses something.
 |---|---|---|---|---|---|
 | F15 | Types with own fields, form and rules | Keep | Free | done | Same as in 6. |
 | F16 | One type used in several Apps | Keep | Free | done | Same as in 6. |
-| F17 | Title typed, built from fields, or none | Keep | Free | part | Typed, or filled in with other answers, also when nobody sees the question: see `forms.md`. The upgrade does not take this setting over yet. |
+| F17 | Title typed, built from fields, or none | Keep | Free | done | Typed, or made of other answers without anybody seeing the question: see `forms.md`. A record always has a title, so one without any gets the name of its content type. |
 | F18 | Unique titles, length of titles | Keep | Free | done | Most characters, and every title only once, in the settings of the content type. |
 | F19 | Previous and next links | Keep | Free | planned | Same as in 6. |
 | F20 | Field groups with title, text and icon | Keep | Free | part | In the form they are boxes, tabs, steps or parts that open, with a title, a text and an icon. The page of the record is planned. |
@@ -677,9 +677,9 @@ Tab "Properties". 41 settings.
 | 125 | `allow_hide` | Author can hide | Keep | Free | planned | Authors can hide their records. |
 | 126 | `default_extend` | Prolong for X days | Keep | Free | planned | Days added when a record is prolonged. |
 | 127 | `item_expire_access` | Change article access level on when expired | Keep | Free | planned | Access level a record gets when it expires. |
-| 128 | `item_title` | Record title mode | Keep | Free | part | Title typed by the author, built from fields, or none. Typed titles work today. |
+| 128 | `item_title` | Record title mode | Keep | Free | done | The question for the title in the form: typed, or "nobody sees it" and filled in with other answers. |
 | 129 | `item_title_unique` | Unique title | Keep | Free | done | "Every title only once", in all Apps with this content type. Records in the trash do not count. |
-| 130 | `item_title_composite` | Composite title mask | Keep | Free | planned | Pattern of the title. It uses field names in place of field numbers. |
+| 130 | `item_title_composite` | Composite title mask | Keep | Free | done | "Fill it in with" of the title. It uses names in place of numbers: `{fields.city}`. There are no codes for the time, the author or a random text. |
 | 131 | `item_title_limit` | Limit title characters | Keep | Free | done | Most characters in the title. |
 | 132 | `item_can_view_tag` | Who can view tags | Keep | Free | done | Who sees tags. |
 | 133 | `item_can_add_tag`, `item_can_attach_tag` | Who can add new/remove tags; Who can attach exist/remove tags | Merge | Free | done | One access setting, and a switch "Can add new tags". |
@@ -1559,21 +1559,21 @@ Settings of the form layout. In 7 the **Layout builder** shows the form as block
 
 | No. | Setting | Label in 6 | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|---|
-| 629 | `form_grouping_type` | Grouping type | Keep | Free | planned | How field groups are shown: tabs, open and close, boxes, cards or none. |
+| 629 | `form_grouping_type` | Grouping type | Keep | Free | done | Tabs, boxes or parts that open, in the form builder. Vertical tabs are tabs. |
 | 630 | `tmpl_category` | Category select | Merge | Free | planned | **Layout choice** of the category box. |
 | 631 | `css` | Custom CSS | Keep | Free | planned | Own CSS for the App. |
 | 632 | `js` | Custom JS | **Drop** | Free | - | Put scripts in an override or in an App package. |
-| 633 | `tab_main`, `tab_main_descr` | Main tab label; Main tab description | Merge | Free | planned | The first group has a title and a description like other groups. |
+| 633 | `tab_main`, `tab_main_descr` | Main tab label; Main tab description | Merge | Free | done | The first tab or box has a title and a text like the others. |
 | 634 | `form_heading`, `form_heading_text` | Show heading; Form header text | Merge | Free | done | "Heading" of the form: as before, an own text, or none. |
 | 635 | `form_captcha` | Show captcha for public | Merge | Free | done | Guests always get the captcha that is set in Joomla. |
 | 636 | `form_public_alert` | Not registered user alert | Merge | Free | done | "Text for people who are not signed in" of the form. |
 | 637 | `item_icon_title_icon`, `form_title_icon`, `form_tags_icon`, `form_anywhere_icon`, `form_anywhere_who_icon`, `form_category_icon`, `form_extime_icon`, `form_ctime_icon`, `form_hidden_icon`, `item_icon_fields` | Record title icon; Show title icon; Show tags icon; Show where to post icon; Who can repost; Show category icon; Show expire time icon; Show create time icon; Show hidden icon; Fields Icons | Merge | Free | planned | **Icons**: one switch for the form. |
 | 638 | `form_show_apply_button`, `form_show_save_button`, `form_show_savenew_button`, `form_show_savecopy_button`, `form_show_close_button` | Show Apply button; Show Save button; Show Save New button; Show Save as Copy button; Show Close button | Merge | Free | done | One list "Buttons" of the form: Save, Save and continue, Save and add another, Save as copy, Preview, Cancel. |
 | 639 | `form_button_position` | Buttons Position | Keep | Free | done | "The buttons are": below the form, above it, or both. |
-| 640 | `form_show_published`, `form_show_featured`, `form_show_access`, `form_show_archive` | Published Field; Featured; Access Field; Archive Field | Merge | Free | done | **App permissions**: "Change state" shows these boxes. |
-| 641 | `form_show_ctime`, `form_show_extime`, `form_show_ftime`, `form_show_hidden`, `form_show_langs`, `form_show_votes`, `form_show_hits`, `form_show_ip`, `form_show_votes_result`, `form_show_user_id`, `form_show_meta_descr`, `form_show_meta_key`, `form_show_meta_robots`, `form_show_alias` | Created field; Expiration time; Stop featured time; Hide/Unhide; Language field; Votes num; Hits; IP field; Votes result; Author; Meta description Field; Meta key Field; Robots Field; Alias Field | Merge | Free | planned | **Layout builder**: each box is a block, and the block has the setting "Who can see it". |
+| 640 | `form_show_published`, `form_show_featured`, `form_show_access`, `form_show_archive` | Published Field; Featured; Access Field; Archive Field | Merge | Free | done | Questions of the form, for people with the permission "Change state". Archived is one of the states. |
+| 641 | `form_show_ctime`, `form_show_extime`, `form_show_ftime`, `form_show_hidden`, `form_show_langs`, `form_show_votes`, `form_show_hits`, `form_show_ip`, `form_show_votes_result`, `form_show_user_id`, `form_show_meta_descr`, `form_show_meta_key`, `form_show_meta_robots`, `form_show_alias` | Created field; Expiration time; Stop featured time; Hide/Unhide; Language field; Votes num; Hits; IP field; Votes result; Author; Meta description Field; Meta key Field; Robots Field; Alias Field | Merge | Free | part | Questions of the form. The content type has one view level for the dates, one for the language and one for the alias and the texts for search engines. End of featuring and author: "Change state". Hits, votes and the IP address can not be typed. |
 | 642 | `form_label_apply_button`, `form_label_save_button`, `form_label_savenew_button`, `form_label_savecopy_button`, `form_label_close_button` | Apply; Save & Close; Save & New; Copy; Cancel | Merge | Free | done | Each button of the list can have an own text. |
-| 643 | `form_label_title`, `form_label_anywhere`, `form_label_anywhere_who`, `form_label_ctime`, `form_label_extime`, `form_label_ftime`, `form_label_hidden`, `form_label_langs`, `form_label_votes`, `form_label_hits`, `form_label_ip`, `form_label_votes_result`, `form_label_featured`, `form_label_user_id`, `form_label_archive`, `form_label_access`, `form_label_published`, `form_label_category`, `form_label_tags` | Title; Where to post; Who can repost; Created field; Expiration time; Stop featured time; Hide article; Language field; Votes; Hits; IP field; Votes result; Featured; Author; Archive; Access; Published; Category; Tags | Merge | Free | planned | **Texts**. |
+| 643 | `form_label_title`, `form_label_anywhere`, `form_label_anywhere_who`, `form_label_ctime`, `form_label_extime`, `form_label_ftime`, `form_label_hidden`, `form_label_langs`, `form_label_votes`, `form_label_hits`, `form_label_ip`, `form_label_votes_result`, `form_label_featured`, `form_label_user_id`, `form_label_archive`, `form_label_access`, `form_label_published`, `form_label_category`, `form_label_tags` | Title; Where to post; Who can repost; Created field; Expiration time; Stop featured time; Hide article; Language field; Votes; Hits; IP field; Votes result; Featured; Author; Archive; Access; Published; Category; Tags | Merge | Free | done | Each question can have another label in a form. |
 
 #### Category box in the form
 

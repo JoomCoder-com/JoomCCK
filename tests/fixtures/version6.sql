@@ -65,6 +65,20 @@ CREATE TABLE `#__js_res_fields` (
   KEY `idx_alias` (`alias`,`type_id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 ;
+DROP TABLE IF EXISTS `#__js_res_fields_group`;
+CREATE TABLE `#__js_res_fields_group` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(250) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `type_id` int NOT NULL DEFAULT '0',
+  `ordering` int NOT NULL DEFAULT '0',
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `checked_out` int NOT NULL DEFAULT '0',
+  `checked_out_time` datetime DEFAULT NULL,
+  `icon` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_type` (`type_id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+;
 DROP TABLE IF EXISTS `#__js_res_record`;
 CREATE TABLE `#__js_res_record` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,

@@ -27,6 +27,7 @@ Taking it back also removes what was added in version 7 to the Apps and content 
 | Section | App, with the same number. An offline section becomes an unpublished App |
 | Content type | Content type, with the same number |
 | Field | Field, with the same number. See the list below |
+| Groups of fields and the settings of the form | The main form. See [Forms](#forms) |
 | Category | Category, with the same number, address, picture and settings. Two with the same address next to each other: the second gets a number behind it |
 | Record | Record, with the same number, dates, author, hits, version, view level and categories. The first category is the main one |
 | Uploaded file | File, with the same number, name, title, description, date, uploader and downloads. See [Files](#files) |
@@ -45,6 +46,31 @@ before. A record that version 6 hid together with its category becomes unpublish
 
 Not copied yet: comments and their files, bookmarks, followers, versions of records, sales, custom
 templates. Their old tables are not touched, and the steps are added together with each feature.
+
+## Forms
+
+Every content type gets a main form that looks like its form in version 6. You can change all of it in the form builder.
+
+| Version 6 | Version 7 |
+|---|---|
+| Groups of fields, shown as tabs (also vertical ones) | Tabs, with title, text and icon |
+| ... as an accordion | Parts that open, the first one is open |
+| ... as boxes or cards | Boxes |
+| ... not shown | One box. The texts of the groups stay |
+| Tab "Metadata" | "Search engines": alias, description, keywords, robots |
+| Tabs "Special fields" and "Core fields" | "Publishing": state, view level, featured, dates, language, author |
+| Who sees these questions | One view level for the dates, one for the language, one for the alias and the texts for search engines. Of several old ones the strictest. State, view level, featured and author are for people with the permission "Change state". What nobody saw is out of the form |
+| Labels, heading, text for guests, buttons and their place | The same. "Preview" is new among the buttons. Who can't use a button doesn't see it |
+| Longest title, unique title | The same |
+| Title made of fields, `[12] in [15]` | The title is filled in with `{fields.kind} in {fields.city}`, and nobody sees the question |
+| No title | New records get the name of the content type. The old ones have their number |
+
+The settings of forms are files in version 6 (`components/com_joomcck/configs`). Put that folder into
+`administrator/components/com_joomcck/version6/` of the site with version 7 before you start, because the settings of lists
+and pages are there too. Without them forms only get their groups.
+
+Own templates, CSS and JavaScript of a form are not copied. Neither are the codes `[USER]`, `[TIME]`, `[RND]` and `[DATE]`
+in titles, nor fields that are no text, such as pictures. The Upgrade page names every content type with one of them.
 
 ## Files
 

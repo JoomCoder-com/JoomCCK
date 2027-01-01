@@ -355,7 +355,7 @@ class FormLayout
      * @param string[] $paths
      * @param string[] $last  What stays behind them
      */
-    protected static function add(array $blocks, array $paths, array $last = self::PUBLISHING): array
+    protected static function add(array $blocks, array $paths, array $last = [...self::PUBLISHING, ...self::ON_WISH]): array
     {
         if ($paths === []) {
             return $blocks;

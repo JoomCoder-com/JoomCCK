@@ -1,6 +1,6 @@
 // A small site of JoomCCK 6 with the odd things that real sites have. The numbers are high, so the Apps that
 // the other parts of the test made on the same site stay out of the way.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { animation, film, pdf, photo, png, sound } from './files.mjs';
 import { folderOf } from './cli.mjs';
@@ -16,6 +16,36 @@ const field = (id, type, label, alias, params = {}, core = {}, more = {}) => ({
   id, type_id: 900001, field_type: type, label, alias, published: 1, ordering: id - F, user_id: 0,
   params: json({ core: { show_intro: '1', show_full: '1', searchable: '1', required: '0', field_view_access: '1', field_submit_access: '1', field_edit_access: '1', ...core }, params }), ...more,
 });
+
+// ---- The saved settings of forms: version 6 kept them in files
+const CONFIGS = 'administrator/components/com_joomcck/version6';
+const shown = (levels) => Object.fromEntries(Object.entries(levels).map(([name, level]) => [`form_show_${name}`, String(level)]));
+const FORMS = {
+  'default.home': {
+    tmpl_params: { form_grouping_type: '1', tab_main: 'Your home', tab_main_descr: '<p>Tell us <b>everything</b></p><script>alert(7)</script>', css: '', js: '' },
+    tmpl_core: {
+      form_heading: '1', form_heading_text: 'Offer a <i>home</i> &amp; more', form_public_alert: 'You are not registerd. You will not be able to edit your post later.', form_button_position: '1',
+      ...shown({ ctime: 3, extime: 2, langs: 0, ftime: 3, user_id: 3, published: 3, featured: 0, access: 1, alias: 2, meta_descr: 1, meta_key: 0, meta_robots: 0, apply_button: 0, save_button: 1, savenew_button: 2, savecopy_button: 0, close_button: 1 }),
+      form_label_title: 'Name of the home', form_label_category: 'Category', form_label_ctime: 'Start from', form_label_extime: 'Free until', form_label_save_button: 'Send it', form_label_savenew_button: 'Save &amp; New', form_label_close_button: 'Cancel',
+    },
+  },
+  // "mine.5" has no settings of its own.
+  mine: { tmpl_params: { form_grouping_type: '2', css: 'form { color: red }' }, tmpl_core: { form_heading: '0', form_button_position: '2', ...shown({ ctime: 987654, extime: 3, published: 3, savenew_button: 0, apply_button: 0, savecopy_button: 0 }) } },
+};
+export const forms6 = {
+  write(site) {
+    const folder = `${folderOf(site)}/${CONFIGS}`;
+    forms6.remove(site);
+    if (existsSync(folder)) throw new Error(`${folder} is not from this test`);
+    mkdirSync(`${folder}/configs`, { recursive: true });
+    for (const [name, settings] of Object.entries(FORMS)) writeFileSync(`${folder}/configs/default_form_${name}.json`, json(settings));
+  },
+  /** Only the files of this test, and the folders when nothing else is in them. */
+  remove(site) {
+    for (const name of Object.keys(FORMS)) rmSync(`${folderOf(site)}/${CONFIGS}/configs/default_form_${name}.json`, { force: true });
+    for (const folder of [`${CONFIGS}/configs`, CONFIGS].map((path) => `${folderOf(site)}/${path}`)) if (existsSync(folder) && readdirSync(folder).length === 0) rmdirSync(folder);
+  },
+};
 
 const category = (id, title, lft, more = {}, params = {}) => ({
   id, title, alias: title.toLowerCase().replace(/\W+/g, '-'), lft, rgt: lft + 1, level: 1, parent_id: 1, section_id: 900001, published: 1, access: 1, language: '*', description: '', image: '',
@@ -74,6 +104,7 @@ const file = (number, fieldId, realname, more = {}) => {
 /** What version 6 stored in the record about an upload. */
 const stored = (number, realname, more = {}) => ({ id: String(900000 + number), filename: PLACES[number].split('/').pop(), realname, ext: 'x', size: '5', title: '', description: '', ...more });
 
+// The type and the App that came later have lower numbers: on a test site those behind the first ones are taken by now.
 /** @param owner The id of the user "author2" @param many How many more records there are */
 /** @param lost A number version 6 has a vote for, but no record any more */
 export function version6(owner, many = 450, lost = 900999) {
@@ -92,19 +123,23 @@ export function version6(owner, many = 450, lost = 900999) {
       section(900001, 'Old Homes', 'old-homes', { type: ['900001'], orderby: 'r.ctime ASC', tmpl_list: ['blog.123'], tmpl_list_default: 'blog', featured_first: '1', section_home_items: '2', records_mode: '1', filter_mode: '1', tmpl_category: 'default.9' }, { description: '<h2>Hello</h2><script>alert(3)</script>' }),
       section(900002, 'Old Shop', 'old-homes', { type: ['900001', '900002'], orderby: 'r.hits DESC', tmpl_list: ['my_own.456'], tmpl_list_default: 'my_own', status: '0', section_home_items: '0', tmpl_category: 'mine.5' }),
       section(900003, 'Old Staff', 'old-staff', { type: ['900001'] }, { access: 987654 }),
+      section(899004, 'Old Trips', 'old-trips', { type: ['899003', '900002'], lang_mode: '1' }),
     ]),
-    insert('types', [type(900001, 'Old Home', { allow_category: '2', first_category: '1', multi_category: '1', multi_max_num: '4' }, { item_can_view_tag: '1', item_can_add_tag: '3', item_can_attach_tag: '2', item_tags_max: '7', item_tag_relevance: '2', item_tag_num: '1', rate_access: '2', rate_access_author: '1', rate_mode: '2', rate_multirating: '1', rate_multirating_options: 'Price::star\nService\n' }, { category: ['900003'], allow: '0', category_limit_mode: '1', show_restricted: '1' }), type(900002, 'Old Thing', { submission: '3' }, { item_can_moderate: '6' })]),
+    insert('types', [type(900001, 'Old Home', { public_alert: '1', public_edit: '0', allow_category: '2', first_category: '1', multi_category: '1', multi_max_num: '4' }, { tmpl_articleform: 'default.home', item_title: '1', item_title_unique: '1', item_title_limit: '40', item_can_view_tag: '1', item_can_add_tag: '3', item_can_attach_tag: '2', item_tags_max: '7', item_tag_relevance: '2', item_tag_num: '1', rate_access: '2', rate_access_author: '1', rate_mode: '2', rate_multirating: '1', rate_multirating_options: 'Price::star\nService\n' }, { category: ['900003'], allow: '0', category_limit_mode: '1', show_restricted: '1' }), type(900002, 'Old Thing', { submission: '3' }, { item_can_moderate: '6', tmpl_articleform: 'mine.5', item_title: '0', item_title_unique: '1' }),
+      type(899003, 'Old Trip', { submission: '2', autopublish: '1' }, { item_title: '2', item_title_composite: 'From [899130]  by [899131] [899132][899130::0] [USER]', item_title_limit: '999' })]),
+    insert('fields_group', [[1, 'Inside', 2, 'home--arrow.png', '<p>What is <i>in</i> it</p><script>alert(8)</script>'], [2, 'Contact', 1, 'mail-open.png', ''], [3, 'Empty', 3, '', ''], [4, 'Of a trip', 1, 'yin-yang.png', null, 899003]]
+      .map(([id, title, ordering, icon, description, type_id = 900001]) => ({ id: 900000 + id, title, ordering, icon, description, type_id }))),
     insert('fields', [
       field(f.city, 'text', 'City', 'city', { maxlength: '5', sortable: '1', filter_enable: '1' }, { required: '1' }),
       field(f.notes, 'textarea', 'Notes', 'notes', { allow_html: '2', intro: '0' }),
-      field(f.price, 'digits', 'Price', 'price', { decimals_num: '0', prepend: '<b>EUR</b> ', val_min: '', val_max: '' }),
-      field(f.color, 'select', 'Color', 'color', { values: 'Red^#f00\nGreen^#0f0' }),
+      field(f.price, 'digits', 'Price', 'price', { decimals_num: '0', prepend: '<b>EUR</b> ', val_min: '', val_max: '' }, {}, { group_id: 900001 }),
+      field(f.color, 'select', 'Color', 'color', { values: 'Red^#f00\nGreen^#0f0' }, {}, { group_id: 900004 }),
       field(f.tags, 'checkbox', 'Tags', 'tags', { values: 'A|B\nC' }),
       field(f.day, 'datetime', 'Day', 'day', { template_input: 'single.php' }),
-      field(f.mail, 'email', 'Mail', 'mail', { view_mail: '2' }),
-      field(f.links, 'url', 'Links', 'links', { limit: '1', label: '0' }),
+      field(f.mail, 'email', 'Mail', 'mail', { view_mail: '2' }, {}, { group_id: 900002 }),
+      field(f.links, 'url', 'Links', 'links', { limit: '1', label: '0' }, {}, { group_id: 900002 }),
       field(f.story, 'html', 'Story', 'title', {}),
-      field(f.garden, 'boolean', 'Garden', 'garden', { true: 'Has one', false: 'Has none' }),
+      field(f.garden, 'boolean', 'Garden', 'garden', { true: 'Has one', false: 'Has none' }, {}, { group_id: 900001 }),
       field(f.stars, 'mystars', 'Stars', 'stars', { api_key: SECRET }),
       field(f.sql, 'select', 'From SQL', 'from_sql', { sql_source: '1', sql: `SELECT '${SECRET}'` }),
       field(f.gone, 'text', 'No level', 'no_level', {}, { field_view_access: '987654' }),
@@ -115,6 +150,9 @@ export function version6(owner, many = 450, lost = 900999) {
       field(f.papers, 'uploads', 'Papers', 'papers', { subfolder: 'docs', allow_download: '1', file_formats: 'pdf,zip' }),
       field(f.song, 'audio', 'Song', 'song', { allow_download: '1' }),
       field(f.film, 'video', 'Film', 'film', { allow_download: '1' }),
+      field(899130, 'text', 'Town', 'town', {}, {}, { type_id: 899003, ordering: 1 }),
+      field(899131, 'select', 'By', 'by', { values: 'Train\nBoat' }, {}, { type_id: 899003, ordering: 2, group_id: 900004 }),
+      field(899132, 'gallery', 'Seen', 'seen', {}, {}, { type_id: 899003, ordering: 3 }),
     ]),
     insert('record', [
       record(900001, 'Good home', good, { user_id: owner, featured: 1, votes: 2, votes_result: 75, multirating: '{"0":{"sum":90,"num":2},"1":{"sum":60,"num":1}}', tags: '{"900002":"Sea & sand","900001":"Old House","900003":"old HOUSE","900005":"x","999999":"Gone"}' }),

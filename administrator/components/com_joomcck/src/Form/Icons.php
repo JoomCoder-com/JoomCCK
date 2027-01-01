@@ -36,9 +36,14 @@ final class Icons
             ->options(array_combine($names, array_map(static fn (string $icon) => str_replace('-', ' ', $icon), $names)));
     }
 
+    public static function has(string $icon): bool
+    {
+        return \in_array($icon, self::NAMES, true);
+    }
+
     public static function html(mixed $icon): string
     {
-        return \in_array($icon, self::NAMES, true) ? '<span class="jcck-icon fa fa-' . $icon . '" aria-hidden="true"></span> ' : '';
+        return \is_string($icon) && self::has($icon) ? '<span class="jcck-icon fa fa-' . $icon . '" aria-hidden="true"></span> ' : '';
     }
 
     /** @param array<int, Block|Input> $parts */

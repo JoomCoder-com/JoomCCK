@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { folderOf, joomla, sql, sqlFile } from '../lib/cli.mjs';
 import { png } from '../lib/files.mjs';
-import { FIELD, LOOSE, SECRET, uploads6, version6 } from '../lib/version6.mjs';
+import { FIELD, forms6, LOOSE, SECRET, uploads6, version6 } from '../lib/version6.mjs';
 
 const MANY = 450;
 const link = (query) => `index.php?option=com_joomcck&${query}`;
@@ -18,6 +18,7 @@ export default async function (w) {
   const owner = Number(await sql(site, "SELECT id FROM jc7_users WHERE username='author2'"));
   const counts = () => sql(site, "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM jc7_joomcck_records), (SELECT COUNT(*) FROM jc7_joomcck_values), (SELECT COUNT(*) FROM jc7_joomcck_votes), (SELECT COUNT(*) FROM jc7_joomcck_tags), (SELECT COUNT(*) FROM jc7_joomcck_record_tags), (SELECT COUNT(*) FROM jc7_joomcck_apps), (SELECT COUNT(*) FROM jc7_joomcck_types), (SELECT COUNT(*) FROM jc7_joomcck_fields), (SELECT COUNT(*) FROM jc7_joomcck_app_types), (SELECT COUNT(*) FROM jc7_joomcck_categories), (SELECT COUNT(*) FROM jc7_joomcck_record_categories), (SELECT COUNT(*) FROM jc7_assets WHERE name LIKE 'com_joomcck%'))");
   uploads6.write(site);
+  forms6.write(site);
   // What version 6 deleted long ago can have the number of something new: a vote and links that are left lead nowhere.
   const [lostRecord, lostApp] = (await sql(site, 'SELECT CONCAT_WS(" ", (SELECT COALESCE(MAX(id), 900999) FROM jc7_joomcck_records), (SELECT COALESCE(MAX(id), 900999) FROM jc7_joomcck_apps))')).split(' ').map(Number);
   const loaded = await sqlFile(site, version6(owner, MANY, lostRecord));
@@ -56,7 +57,7 @@ export default async function (w) {
     const params = (row) => typeof row.params === 'string' ? JSON.parse(row.params) : row.params;
     const [homes, shop, staff] = await Promise.all([900001, 900002, 900003].map((id) => one('apps', id)));
     check('a section is an App with the same settings', homes.title === 'Old Homes' && homes.alias === 'old-homes' && homes.state === 1 && params(homes).sort === 'oldest' && params(homes).featured_first === 1, JSON.stringify(homes));
-    check('scripts in its description are gone', homes.description.includes('<h2>Hello</h2>') && !homes.description.includes('script'));
+    check('scripts in its description are gone', homes.description.includes('<h2>Hello</h2>') && !/script|alert/.test(homes.description));
     check('an offline section stays closed, with its own alias', shop.state === 0 && shop.alias !== 'old-homes');
     check('a level that is gone is Nobody', staff.access === 0 && (await one('fields', FIELD.gone)).view === 0);
     const oldType = params(await one('types', 900001));
@@ -65,6 +66,34 @@ export default async function (w) {
     check('fields keep their names, and get another one when it is taken', fields.city.name === 'city' && fields.city.required === 1 && fields.size.name !== 'city' && fields.size.state === 0, JSON.stringify([fields.city.name, fields.size.name, fields.story.name]));
     check('settings grow with the values', params(fields.city).maxlength >= 14 && params(fields.price).decimals === 1 && params(fields.tags).options.includes('typed in') && params(fields.links).max === 2 && params(fields.links).labels === 1, JSON.stringify([fields.city, fields.price, fields.tags, fields.links].map(params)));
     check('a field without a type is kept', fields.stars.type === 'v6:mystars' && fields.sql.type === 'v6:select');
+
+    // ---- Forms
+    const arranged = async (id) => JSON.parse((await sql(site, `SELECT JSON_OBJECT('layout', CAST(layout AS JSON), 'params', CAST(params AS JSON)) FROM jc7_joomcck_arrangements WHERE kind='form' AND alias='main' AND subject_id=${id}`)) || 'null');
+    const sketch = (blocks) => blocks.map(({ is, path, props = {}, blocks: inside }) => path ?? `${is}${props.title ? `:${props.title}` : ''}${props.icon ? `*${props.icon}` : ''}${inside ? `(${sketch(inside)})` : ''}`).join(' ').replaceAll('fields.', '.');
+    const [homeForm, thingForm, tripForm] = await Promise.all([900001, 900002, 899003].map(arranged));
+    const expected = `tabs(page:Your home(text title categories .city .notes .color .tags .day .${fields.story.name} .stars .from_sql .no_level .${fields.size.name} .photo .logo .pics .papers .song .film tags) page:Contact*envelope(.mail .links) page:Inside*house(text .price .garden) page:COM_JOOMCCK_FORM_SEARCHING(alias metadesc) page:COM_JOOMCCK_FORM_PUBLISHING(row(state access publish_up) row(publish_down featured_down created_by)))`;
+    check('groups of fields are tabs, in their order, with text and icon', sketch(homeForm.layout.blocks) === expected, sketch(homeForm.layout.blocks));
+    check('their texts are clean', /<b>everything<\/b>/.test(JSON.stringify(homeForm)) && !/script|alert/.test(JSON.stringify(homeForm)));
+    check('questions nobody got are out, and only own labels are kept', homeForm.layout.unused.sort().join() === 'featured,keywords,language,robots' && JSON.stringify(homeForm.layout.inputs) === JSON.stringify({ title: { label: 'Name of the home' }, publish_down: { label: 'Free until' } }), JSON.stringify(homeForm.layout));
+    check('heading, text for guests and buttons stay', JSON.stringify(Object.entries(homeForm.params).sort()) === JSON.stringify([['buttons', [{ does: 'save', text: 'Send it' }, { does: 'another', text: '' }, { does: 'preview', text: '' }, { does: 'cancel', text: '' }]], ['buttons_place', 'above'], ['guests_text', 'COM_JOOMCCK_GUESTS_NOTE'], ['heading', 'own'], ['heading_text', 'Offer a home & more']]), JSON.stringify(homeForm.params));
+    const [thingType, tripType] = [params(await one('types', 900002)), params(await one('types', 899003))];
+    check('who gets which question: the stricter level', [oldType, thingType, tripType].map((type) => `${type.dates_access} ${type.language_access} ${type.address_access}`).join() === '3 0 2,0 0 0,0 0 0', JSON.stringify([oldType, thingType, tripType]));
+    check('rules about titles stay', oldType.title_max === 40 && oldType.title_unique === 1 && thingType.title_unique === 0 && tripType.title_max === 255, JSON.stringify(oldType));
+    check('an accordion is made of parts that open', sketch(thingForm.layout.blocks) === 'fold:COM_JOOMCCK_FORM_FIRST(title categories tags) fold:COM_JOOMCCK_FORM_PUBLISHING(row(state publish_up publish_down))' && thingForm.layout.blocks.map((fold) => fold.props.open ?? '').join() === '1,' && thingForm.params.heading === 'none' && !('buttons' in thingForm.params), JSON.stringify(thingForm));
+    check('no titles: the name of the content type', thingForm.layout.inputs.title.lock === 'hidden' && JSON.stringify(thingForm.layout.inputs.title.fill) === '[{"value":"Old Thing"}]', JSON.stringify(thingForm.layout.inputs));
+    check('without saved settings there are still the groups', sketch(tripForm.layout.blocks) === 'tabs(page:COM_JOOMCCK_FORM_FIRST(title categories .town .seen tags) page:Of a trip(.by))' && tripForm.layout.unused.length === 0 && JSON.stringify(tripForm.params) === '{}', JSON.stringify(tripForm));
+    check('a pattern for titles becomes a rule', tripForm.layout.inputs.title.fill.map((rule) => rule.value).join('|') === 'From {fields.town} by {fields.by} {fields.town}|Old Trip' && params(await one('apps', 899004)).record_languages === 'own' && params(homes).record_languages === 'all', JSON.stringify(tripForm.layout.inputs));
+    const builders = await Promise.all([900001, 900002, 899003].map(async (typeId) => { const { data } = await call('forms.get', { typeId, alias: 'main' }); return (await call('forms.save', { typeId, alias: 'main', layout: data.layout, values: data.settings.values, version: data.version })).status; }));
+    check('the form builder takes all three as they are', builders.join() === '200,200,200', builders.join());
+    const homePage = await member.go(link('view=form&app_id=900001&type_id=900001'));
+    const homeFormNow = w.formIn(homePage);
+    check('people get their part of it', /<h1[^>]*>Offer a home &amp; more</.test(homePage.text) && homeFormNow?.form.blocks[0].blocks.map((page) => page.props.title).join() === 'Your home,Contact,Inside,Search engines' && homeFormNow.place === 'above' && homeFormNow.form.inputs.title.label === 'Name of the home', JSON.stringify(homeFormNow?.form.blocks).slice(0, 300));
+    clean('upgraded form', homePage);
+    const trips = { appId: 899004, typeId: 899003 };
+    const went = await submit(trips, member, { 'fields.town': 'Fès', 'fields.by': 'Train' });
+    const nowhere = await submit(trips, member, {});
+    const titles = await sql(site, 'SELECT GROUP_CONCAT(title ORDER BY id SEPARATOR "|") FROM jc7_joomcck_records WHERE type_id=899003');
+    check('new records get their title from it', titles === 'From Fès by Train Fès|Old Trip', `${titles} ${went.url} ${nowhere.url}`);
 
     // ---- Categories
     const cats = Object.fromEntries(await Promise.all([1, 2, 3, 4, 5, 6].map(async (id) => [id, await one('categories', 900000 + id)])));
@@ -172,7 +201,7 @@ export default async function (w) {
 
     // ---- Notes
     const codes = done.data.notes.map((note) => note.code);
-    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app', 'tags_add'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
+    check('the notes name what needs a look', ['field_kept', 'hidden', 'level_gone', 'moderators', 'no_app', 'offline', 'rights_differ', 'right_closed', 'sort', 'template', 'type_not_in_app', 'unreadable', 'file_gone', 'value_lost', 'category_no_app', 'category_picture', 'category_sort', 'index', 'menu', 'menu_left', 'menu_whole_app', 'tags_add', 'form_template', 'form_code', 'title_mask', 'title_none'].every((code) => codes.includes(code)) && done.data.notes.every((note) => !note.text.startsWith('COM_') && !/%\d/.test(note.text)), codes.join(' ') + done.data.notes.find((note) => /^COM_|%\d/.test(note.text))?.text);
     check('secrets of old fields are not shown', !JSON.stringify([done.data, (await call('types.get', { id: 900001 })).data, await call('fields.get', { id: FIELD.stars }), (await call('apps.export', { id: 900001 })).data]).includes(SECRET));
     check('control: the other fields are in the file', JSON.stringify((await call('apps.export', { id: 900001 })).data).includes('typed in'));
     check('fields wait for their type', done.data.waiting.length === 4 && done.data.waiting.every((item) => !item.ready) && (await call('upgrade.convert', { id: FIELD.stars })).status === 400);
@@ -200,7 +229,9 @@ export default async function (w) {
     check('files too, without a trace', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_files WHERE id BETWEEN 900001 AND 900010 OR record_id BETWEEN 900001 AND 900020 OR path LIKE 'v6/%'") === '0' && !existsSync(`${folderOf(site)}/media/com_joomcck/files/v6`) && (gone === '' || !existsSync(`${folderOf(site)}/media/com_joomcck/files/${gone}`)));
     check('those of version 6 are as they were', uploads6.same(site) && existsSync(`${folderOf(site)}/${LOOSE}`));
     uploads6.remove(site);
+    forms6.remove(site);
+    check('the forms are gone with them', await sql(site, "SELECT COUNT(*) FROM jc7_joomcck_arrangements WHERE kind='form' AND subject_id IN (900001,900002,899003)") === '0');
     check('menu items have their old links', (await menuLink(items.list)).includes('section_id=900001:old-homes') && (await menuLink(items.panel)).endsWith('view=cpanel'));
-    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote`);
+    await sql(site, `DELETE FROM jc7_menu WHERE id IN (${Object.values(items).join(',')}); DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_fields_group, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote`);
   }
 }

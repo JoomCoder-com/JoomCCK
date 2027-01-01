@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
+use Joomla\CMS\Filter\InputFilter;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
 
@@ -120,12 +121,21 @@ final class Version6
         return \in_array($this->db->getPrefix() . 'js_res_' . $table, $this->db->getTableList(), true);
     }
 
-    /** The saved settings of a template, from the files that were set aside before version 7 was installed. */
+    /**
+     * The saved settings of a template, from the files that were set aside before version 7 was installed: "blog.6b3b7d"
+     * has its own, or those everybody has who uses "blog".
+     */
     public function template(string $kind, string $key): Registry
     {
-        $file = JPATH_ADMINISTRATOR . '/components/com_joomcck/version6/configs/default_' . $kind . '_' . $key . '.json';
+        foreach (preg_match('/^[\w.-]+$/', $key) ? array_unique([$key, explode('.', $key)[0]]) : [] as $name) {
+            $file = JPATH_ADMINISTRATOR . '/components/com_joomcck/version6/configs/default_' . $kind . '_' . $name . '.json';
 
-        return preg_match('/^[\w.-]+$/', $key) && is_file($file) ? self::params(file_get_contents($file)) : new Registry();
+            if (is_file($file)) {
+                return self::params(file_get_contents($file));
+            }
+        }
+
+        return new Registry();
     }
 
     /** A language tag, or "*" for all of them. */
@@ -138,6 +148,14 @@ final class Version6
     public static function params(mixed $json): Registry
     {
         return new Registry((array) json_decode((string) $json, true));
+    }
+
+    /** A text its owner wrote, without what could do harm. Version 6 ran scripts in it: their code is no text either. */
+    public static function html(mixed $html): string
+    {
+        $text = (string) preg_replace('~<(script|style)\b[^>]*>.*?</\1\s*>~is', '', \is_scalar($html) ? (string) $html : '');
+
+        return trim(InputFilter::getInstance([], [], 1, 1)->clean($text, 'html'));
     }
 
     /** One part of the settings, for example "core". */

@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { PASSWORD } from './lib/browser.mjs';
 import { folderOf, joomla, sql, sqlFile } from './lib/cli.mjs';
 import { animation, film, pdf, photo, png, sound } from './lib/files.mjs';
-import { uploads6, version6 } from './lib/version6.mjs';
+import { forms6, uploads6, version6 } from './lib/version6.mjs';
 import { world } from './lib/world.mjs';
 
 const from = process.env.PLAYWRIGHT_FROM ?? resolve(import.meta.dirname, '../../nextboards/media/com_nextboards/app/package.json');
@@ -676,6 +676,7 @@ async function upgrade() {
   // A run before this one may have stopped half way.
   await joomla(site, ['joomcck:upgrade', '--undo'], 'yes\n');
   uploads6.write(site);
+  forms6.write(site);
   const loaded = await sqlFile(site, version6(1, 30));
   if (loaded.code) throw new Error(`The data of version 6 could not be loaded: ${loaded.text}`);
   await login(page);
@@ -696,12 +697,27 @@ async function upgrade() {
   const front = await open({ width: 1280, height: 1000 });
   await front.goto(`${base}/index.php?option=com_joomcck&view=record&id=900001`);
   await look(front, 'upgrade-record', '.com-joomcck');
+  await front.goto(`${base}/index.php?option=com_users&view=login`);
+  await front.locator('.com-users-login #username').fill('admin');
+  await front.locator('.com-users-login #password').fill(PASSWORD);
+  await front.locator('.com-users-login button[type=submit]').click();
+  await front.waitForLoadState();
+  await front.goto(`${base}/index.php?option=com_joomcck&view=form&app_id=900001&type_id=900001`);
+  await front.locator('.jcck-tabs .fa-house').waitFor();
+  check('the groups of version 6 are tabs with icons', await front.locator('.jcck-tabs button:visible').allInnerTexts().then((all) => all.map((one) => one.trim()).join()) === 'Your home,Contact,Inside,Search engines,Publishing');
+  await look(front, 'upgrade-form', '.com-joomcck');
+  await front.getByRole('tab', { name: 'Inside' }).click();
+  await look(front, 'upgrade-form-group', '.com-joomcck');
+  await page.goto(`${admin}#/types/900001/forms/main`);
+  await page.locator('.jcck-part').first().waitFor();
+  await look(page, 'upgrade-form-builder', APP);
   await page.goto(`${admin}#/upgrade`);
   await page.locator(`${APP} summary`).click();
   await page.getByRole('button', { name: 'Remove the copied data' }).click();
   await page.waitForSelector('button:has-text("Start the upgrade")');
-  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote');
+  await sql(site, 'DROP TABLE jc7_js_res_sections, jc7_js_res_types, jc7_js_res_fields, jc7_js_res_fields_group, jc7_js_res_record, jc7_js_res_moderators, jc7_js_res_categories, jc7_js_res_record_category, jc7_js_res_files, jc7_js_res_tags, jc7_js_res_tags_history, jc7_js_res_vote');
   uploads6.remove(site);
+  forms6.remove(site);
 }
 
 async function tags() {

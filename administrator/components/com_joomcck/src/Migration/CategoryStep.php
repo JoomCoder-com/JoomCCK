@@ -10,7 +10,6 @@ namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Filter\InputFilter;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
 
@@ -85,7 +84,7 @@ final class CategoryStep implements Step
             'ordering'    => (int) $old->lft,
             'title'       => $title,
             'alias'       => $alias,
-            'description' => InputFilter::getInstance([], [], 1, 1)->clean((string) $old->description, 'html'),
+            'description' => Version6::html($old->description),
             'image'       => $this->image((string) $old->image, $item),
             'state'       => \in_array((int) $old->published, [1, 2, -2], true) ? (int) $old->published : 0,
             'access'      => $this->levels->kept($old->access, $item, $this->notes),

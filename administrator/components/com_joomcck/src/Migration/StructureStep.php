@@ -12,7 +12,6 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Names;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Filter\InputFilter;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
 
@@ -36,6 +35,8 @@ final class StructureStep implements Step
     public const SORTS = ['r.ctime DESC' => 'newest', 'r.ctime ASC' => 'oldest', 'r.title ASC' => 'title', 'r.votes_result DESC' => 'rating'];
 
     private Levels $levels;
+
+    private FormConverter $forms;
 
     /** @var array<int, int[]> Type id => fields its Apps leave out of their lists */
     private array $notInLists = [];
@@ -65,6 +66,7 @@ final class StructureStep implements Step
         }
 
         $this->levels = new Levels($this->db);
+        $this->forms  = new FormConverter($this->source, $this->levels, $this->notes);
         $sections     = $this->source->all('sections');
         $types        = array_column($this->source->all('types'), null, 'id');
 
@@ -74,9 +76,19 @@ final class StructureStep implements Step
             $this->type($type);
         }
 
+        $fields = array_fill_keys(array_keys($types), []);
+
         foreach ($this->source->all('fields') as $field) {
             if (isset($types[(int) $field->type_id])) {
-                $this->field($field, $types[(int) $field->type_id]);
+                $fields[(int) $field->type_id][(int) $field->id] = ['old' => $field] + $this->field($field, $types[(int) $field->type_id]);
+            }
+        }
+
+        foreach ($types as $id => $type) {
+            $form = $this->forms->form((int) $id, Version6::params($type->params), self::titleOf($type), $fields[$id]);
+
+            if ($form !== null) {
+                $this->arrangement(Arrangement::FORM, (int) $id, $form['layout'], $form['params']);
             }
         }
 
@@ -90,7 +102,7 @@ final class StructureStep implements Step
     private function type(object $old): void
     {
         $params = Version6::params($old->params);
-        $title  = trim((string) $old->name) ?: '#' . $old->id;
+        $title  = self::titleOf($old);
         $yes    = static fn (string $path) => (int) ((int) $params->get($path, 1) === 1);
 
         $this->insert('types', $title, '', [
@@ -104,7 +116,8 @@ final class StructureStep implements Step
                 'review_edits'   => 1 - $yes('submission.edit_autopublish'),
                 'delete_own'     => $yes('properties.item_delete'),
                 'default_access' => $this->level($params->get('submission.access', 1), $title),
-            ] + $this->categoryRules($params, $title) + $this->tagRules($params, $title) + $this->ratingRules($params, $title),
+            ] + $this->categoryRules($params, $title) + $this->tagRules($params, $title) + $this->ratingRules($params, $title)
+                + $this->forms->rules($params, $title),
         ], (int) ($old->user_id ?? 0));
     }
 
@@ -171,7 +184,8 @@ final class StructureStep implements Step
         ];
     }
 
-    private function field(object $old, object $type): void
+    /** @return array{name: string, type: ?string} Its name here, and its field type when there is one */
+    private function field(object $old, object $type): array
     {
         $params  = Version6::params($old->params);
         $own     = Version6::part($params, 'params');
@@ -224,6 +238,8 @@ final class StructureStep implements Step
             'params'        => (string) new Registry($found ? $columns['params'] ?? [] : ['version6' => $own->toArray()]),
         ];
         $this->db->insertObject('#__joomcck_fields', $row);
+
+        return ['name' => $row->name, 'type' => $found ? $row->field_type : null];
     }
 
     /** @param int[] $knownTypes */
@@ -249,35 +265,26 @@ final class StructureStep implements Step
 
         $this->insert('apps', $title, (string) $old->alias, [
             'id'          => (int) $old->id,
-            'description' => InputFilter::getInstance([], [], 1, 1)->clean((string) $old->description, 'html'),
+            'description' => Version6::html($old->description),
             'state'       => (int) ((int) $old->published === 1 && (int) $params->get('general.status', 1) === 1),
             'access'      => $this->level($old->access, $title),
             'ordering'    => (int) $old->ordering,
             'params'      => [
-                'list_layout'    => self::STYLES[$name] ?? 'cards',
-                'limit'          => min(100, max(1, (int) $this->source->template('list', $style)->get('tmpl_core.item_limit_default', 20))),
-                'sort'           => self::SORTS[$order] ?? 'newest',
-                'featured_first' => (int) $params->get('general.featured_first', 0),
-                'show_rating'    => $this->showsRating($params, $style),
+                'list_layout'      => self::STYLES[$name] ?? 'cards',
+                'limit'            => min(100, max(1, (int) $this->source->template('list', $style)->get('tmpl_core.item_limit_default', 20))),
+                'sort'             => self::SORTS[$order] ?? 'newest',
+                'featured_first'   => (int) $params->get('general.featured_first', 0),
+                'show_rating'      => $this->showsRating($params, $style),
                 // Its lists never showed them.
-                'show_tags'      => 'record',
+                'show_tags'        => 'record',
+                'record_languages' => (int) $params->get('general.lang_mode', 0) === 1 ? 'own' : 'all',
             ] + $this->categoryPages((int) $old->id, $params, $title),
         ]);
 
         // The filters are where we put them, and a filter by tag only comes when somebody wants one.
         if ((int) $this->source->template('markup', (string) $params->get('general.tmpl_markup', 'default'))->get('filters.filter_tags', 0) > 0) {
-            $now    = Factory::getDate()->toSql();
             $blocks = array_map(static fn (string $path) => ['is' => 'input', 'path' => $path], ['search', 'tag', 'sort']);
-            $row    = (object) [
-                'kind'       => Arrangement::FILTERS,
-                'subject_id' => (int) $old->id,
-                'alias'      => Arrangement::MAIN,
-                'layout'     => json_encode(['blocks' => $blocks, 'inputs' => (object) [], 'unused' => []], JSON_THROW_ON_ERROR),
-                'params'     => '{}',
-                'created'    => $now,
-                'modified'   => $now,
-            ];
-            $this->db->insertObject('#__joomcck_arrangements', $row);
+            $this->arrangement(Arrangement::FILTERS, (int) $old->id, ['blocks' => $blocks, 'inputs' => [], 'unused' => []], []);
         }
 
         $types = array_map('intval', array_filter((array) $params->get('general.type', []), 'is_scalar'));
@@ -342,6 +349,27 @@ final class StructureStep implements Step
             'empty'   => (int) $get('cat_empty', '1'),
             'title'   => (int) $template->get('tmpl_core.show_title', 0),
         ];
+    }
+
+    /** The main one of this kind. */
+    private function arrangement(string $kind, int $subjectId, array $layout, array $params): void
+    {
+        $now = Factory::getDate()->toSql();
+        $row = (object) [
+            'kind'       => $kind,
+            'subject_id' => $subjectId,
+            'alias'      => Arrangement::MAIN,
+            'layout'     => json_encode(['inputs' => (object) $layout['inputs']] + $layout, JSON_THROW_ON_ERROR),
+            'params'     => json_encode((object) $params, JSON_THROW_ON_ERROR),
+            'created'    => $now,
+            'modified'   => $now,
+        ];
+        $this->db->insertObject('#__joomcck_arrangements', $row);
+    }
+
+    private static function titleOf(object $type): string
+    {
+        return trim((string) $type->name) ?: '#' . $type->id;
     }
 
     private function insert(string $table, string $title, string $alias, array $columns, int $author = 0): void
