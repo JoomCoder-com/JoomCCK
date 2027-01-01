@@ -22,7 +22,9 @@ const id = String(props.attrs.id);
 const more = (name: string): unknown => props.input.props?.[name];
 const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
-const textOf = (value: string): string => props.options.find((option) => option.value === value)?.text ?? value;
+/** What the server found is not in the list of the question. */
+const names = ref<Record<string, string>>({});
+const textOf = (value: string): string => props.options.find((option) => option.value === value)?.text ?? names.value[value] ?? value;
 const isFull = computed(() => props.input.multiple === true && Number(more('most') ?? 0) > 0 && props.chosen.length >= Number(more('most')));
 
 const choices = computed<(Option & { isNew?: boolean })[]>(() => {
@@ -63,6 +65,7 @@ function close(): void {
 
 function pick(option: Option | undefined): void {
   if (!option || option.closed) return;
+  names.value[option.value] = option.text;
   emit('choose', props.input.multiple ? [...props.chosen, option.value] : [option.value]);
   said.value = form.text('chosen', textOf(option.value));
   // Who chooses from the list may want more of it. Who types a word is done with it, and the list would hide what is below.

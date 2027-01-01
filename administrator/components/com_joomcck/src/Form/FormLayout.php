@@ -20,8 +20,11 @@ use Joomla\CMS\Language\Text;
  */
 class FormLayout
 {
-    /** Who may publish gets these, together in a box of their own. */
-    public const PUBLISHING = ['state', 'access', 'featured'];
+    /** Who may say when and for whom a record shows gets these, together in a box of their own. */
+    public const PUBLISHING = ['state', 'access', 'featured', 'publish_up', 'publish_down', 'language'];
+
+    /** Only asked where somebody put them, also in the main form. */
+    public const ON_WISH = ['featured_down', 'created_by', 'alias', 'metadesc', 'keywords', 'robots'];
 
     private const MOST_BLOCKS = 500;
 
@@ -57,7 +60,7 @@ class FormLayout
     public function complete(Arrangement $form, array $paths): array
     {
         $placed  = self::placed($form->blocks);
-        $missing = array_values(array_diff($paths, $placed, $form->isMain() ? $form->unused : array_diff($paths, ['title'])));
+        $missing = array_values(array_diff($paths, $placed, $form->isMain() ? [...$form->unused, ...self::ON_WISH] : array_diff($paths, ['title'])));
 
         if ($missing === ['title'] && !$form->isMain()) {
             return [self::question('title'), ...$form->blocks];
@@ -70,9 +73,9 @@ class FormLayout
             return $blocks;
         }
 
-        $row  = ['is' => 'row', 'blocks' => array_map(self::question(...), $publish)];
+        $rows = array_map(static fn (array $some) => ['is' => 'row', 'blocks' => array_map(self::question(...), $some)], array_chunk($publish, 3));
         $last = array_key_last($blocks);
-        $box  = ['is' => 'box', 'props' => ['title' => 'COM_JOOMCCK_FORM_PUBLISHING'], 'blocks' => [$row]];
+        $box  = ['is' => 'box', 'props' => ['title' => 'COM_JOOMCCK_FORM_PUBLISHING'], 'blocks' => $rows];
 
         // Below steps it would show in each of them.
         if ($last !== null && $blocks[$last]['is'] === 'steps' && $blocks[$last]['blocks'] !== []) {

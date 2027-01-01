@@ -98,6 +98,8 @@ final class FormPage
                 ->placeholder(Text::_($choice->mayMake($app, $type, $user) ? 'COM_JOOMCCK_TAGS_TYPE' : 'COM_JOOMCCK_TAGS_CHOOSE'));
         }
 
+        $form->input('created_by')?->with('url', Route::_('index.php?option=com_joomcck&task=people.suggest&format=json&app_id=' . $app->id, false));
+
         return $page;
     }
 

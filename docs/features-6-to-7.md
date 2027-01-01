@@ -121,7 +121,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | No. | Feature | Mark | Edition | In 7 | What it becomes |
 |---|---|---|---|---|---|
 | F1 | Several Apps on one site, each with own types, categories, look and access | Keep | Free | done | Same as in 6. |
-| F2 | Status, access, language, description | Keep | Free | part | Title and description can be written in each language of the site. An App for one language only is planned. |
+| F2 | Status, access, language, description | Keep | Free | part | Title and description can be written in each language of the site, and an App can show only the records in the language of the page. An App for one language only is planned. |
 | F3 | Offline App with a message | Keep | Free | planned | Same as in 6. |
 | F4 | Start page of the App with own rules | Keep | Free | planned | Same as in 6. |
 | F5 | Featured records first | Keep | Free | done | Same as in 6. |
@@ -207,7 +207,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F49 | Captcha for guests | Keep | Free | done | Joomla's captcha. |
 | F50 | Start date, end date, automatic end, prolong | Keep | Free | planned | Same as in 6. |
 | F51 | Mail before a record expires | Keep | Free | planned | Runs with Joomla's Scheduled Tasks. |
-| F52 | Featured, also for a number of days | Keep | Free | part | Featured works today, the end date is planned. |
+| F52 | Featured, also for a number of days | Keep | Free | done | "Featured until" in the form. |
 | F53 | Hide a record | Keep | Free | planned | Same as in 6. |
 | F54 | Archive | Keep | Free | done | Same as in 6. |
 | F55 | Copy a record, save as copy | Keep | Free | planned | Same as in 6. |
@@ -563,7 +563,7 @@ Tab "General". 30 settings.
 | 48 | `category_itemid` | menu ID (Itemid) target | Merge | Free | planned | **Menu item for links**. |
 | 49 | `noaccess_redirect` | No access redirect link | Keep | Free | planned | Page to open when a visitor has no access. |
 | 50 | `orderby` | Primary Order | Keep | Free | part | Default sort. Newest, oldest, title and sortable fields work today, the other orders are planned. |
-| 51 | `lang_mode` | Language mode | Keep | Free | planned | Records of all languages, or only of the current one. |
+| 51 | `lang_mode` | Language mode | Keep | Free | done | "Records in other languages" of the App: all records, or only those in the language of the page. |
 | 52 | `records_mode` | Records mode | Keep | Free | done | Category pages show records of the category, or also of its subcategories. |
 | 53 | `filter_mode` | Filtering mode | Keep | Free | done | Filters search in the whole App, or only in the current category. |
 | 54 | `cat_mode` | Category count mode | **Drop** | Free | - | 7 has one exact and fast way to count. |
@@ -1518,15 +1518,15 @@ Data that every record has. 37 settings.
 | 599 | `hidden` | Hidden | Keep | Free | planned | Hidden by the author. |
 | 600 | `whorepost` | Who can repost? | Keep | Free | planned | Who can repost: nobody, only me, anyone. |
 | 601 | `ucatid` | Personal category | Keep | Free | planned | Personal category. |
-| 602 | `ctime` | Created, start of publishing | Keep | Free | part | Start of publishing. The date is stored, the box in the form is planned. |
-| 603 | `extime` | Finish Publishing | Keep | Free | planned | End of publishing. |
-| 604 | `ftime` | Stop featured on | Keep | Free | planned | End of "featured". |
+| 602 | `ctime` | Created, start of publishing | Keep | Free | done | Start of publishing. |
+| 603 | `extime` | Finish Publishing | Keep | Free | done | End of publishing. |
+| 604 | `ftime` | Stop featured on | Keep | Free | done | "Featured until". |
 | 605 | `mtime` | Modified | Keep | Free | done | Internal, filled in automatically. |
 | 606 | `hits` | Views | Keep | Free | part | Internal counter. |
 | 607 | `votes`, `votes_result` | Number of ratings, Result | Keep | Free | done | Internal, result of the ratings. |
-| 608 | `langs` | Language | Keep | Free | part | Language. It is stored, the box in the form is planned. |
-| 609 | `meta_key`, `meta_descr`, `meta_index` | Keywords; Meta Description; Meta index | Merge | Free | planned | **Meta data** of the record. |
-| 610 | `alias` | Alias | Keep | Free | part | Used in the address. It is made from the title, the box in the form is planned. |
+| 608 | `langs` | Language | Keep | Free | done | Language. |
+| 609 | `meta_key`, `meta_descr`, `meta_index` | Keywords; Meta Description; Meta index | Merge | Free | done | Meta description, keywords and "Search engines", three questions of the form. |
+| 610 | `alias` | Alias | Keep | Free | done | Used in the address. It is made from the title, or written in the form. |
 | 611 | `exalert` | Expiry warning sent | Keep | Free | planned | Internal, remembers that the warning about the end date was sent. |
 | 612 | `access_key` | Private edit link | Keep | Free | planned | Internal, the private link for guests who change their record. |
 | 613 | `categories` | Categories (internal copy) | Keep | Free | done | Internal, now a separate table. |
@@ -1538,7 +1538,7 @@ Data that every record has. 37 settings.
 | 619 | `multirating` | Multirating | Keep | Free | done | Internal, result per line of a rating with several lines. |
 | 620 | `fields` | Field values | Merge | Free | done | Internal. The values are in a separate table with real numbers and dates. |
 | 621 | `category` | Category | Keep | Free | done | Category, or several: one list with search in a form, and a filter. |
-| 622 | `user_id` | Author | Keep | Free | part | Author. It is stored, changing it is planned. |
+| 622 | `user_id` | Author | Keep | Free | done | Author. Who publishes and looks after all records can change it. |
 | 623 | `asset_id` | Permission record | **Drop** | Free | - | A record uses the permissions of its App. |
 | 624 | `ip` | IP address | Keep | Free | planned | Address of the sender. A setting can turn it off. |
 | 625 | `checked_out`, `checked_out_time` | Locked by; Locked since | Merge | Free | done | A check for changes made at the same time replaces the lock. |

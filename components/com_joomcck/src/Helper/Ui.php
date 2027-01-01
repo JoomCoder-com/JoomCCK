@@ -620,12 +620,23 @@ final class Ui
     /** What to tell people about a record that is not simply published; empty when it is. */
     public function stateText(Record $record): string
     {
+        $now = Factory::getDate()->toSql();
+
         return match ($record->state) {
-            1       => '',
+            1       => match (true) {
+                $record->publishDown !== null && $record->publishDown <= $now => Text::sprintf('COM_JOOMCCK_ENDED', $this->moment($record->publishDown)),
+                $record->publishUp !== null && $record->publishUp > $now      => Text::sprintf('COM_JOOMCCK_PLANNED', $this->moment($record->publishUp)),
+                default                                                       => '',
+            },
             2       => Text::_('JARCHIVED'),
             -2      => Text::_('JTRASHED'),
             default => Text::_('COM_JOOMCCK_PENDING'),
         };
+    }
+
+    private function moment(string $stored): string
+    {
+        return HTMLHelper::_('date', $stored, Text::_('DATE_FORMAT_LC2'));
     }
 
     public function canEdit(Record $record): bool

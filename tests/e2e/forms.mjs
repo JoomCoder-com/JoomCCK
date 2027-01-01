@@ -21,7 +21,7 @@ export default async function (w) {
 
   // ---- The standard form
   const first = await get();
-  check('every type has a main form that nobody has to make', first?.isMain && !first.isChanged && pathsIn(first.layout.blocks).join() === ['title', 'categories', ...all.slice(1), 'tags', 'state', 'access', 'featured'].join(), JSON.stringify(first?.layout));
+  check('every type has a main form that nobody has to make', first?.isMain && !first.isChanged && pathsIn(first.layout.blocks).join() === ['title', 'categories', ...all.slice(1), 'tags', 'state', 'access', 'featured', 'publish_up', 'publish_down'].join(), JSON.stringify(first?.layout));
   const raw = JSON.stringify(first).match(/"(?:label|title|text|help|kind)":"[A-Z]+_[A-Z_]+"/g) ?? [];
   check('the builder gets words, not their names', raw.filter((text) => !text.includes('FORM_PUBLISHING')).length === 0 && first.words.COM_JOOMCCK_FORM_PUBLISHING === 'Publishing', raw.join());
   const secret = first.questions.find(({ path }) => path === 'fields.secret');
@@ -50,7 +50,7 @@ export default async function (w) {
   check('HTML in it is cleaned, as Joomla does for the group of a person', text.includes('<b>per month</b>') && !/onclick|script/.test(text), text);
   check('a new field takes its place in the last step by itself', (await field(typeId, 'text', 'Late')).status === 200 && pathsIn([(await formFor(member)).form.blocks[0].blocks[1]]).includes('fields.late'));
   const boss = (await formFor(admin)).form.blocks[0].blocks[1];
-  check('so do the questions about publishing', pathsIn([boss]).join().endsWith('state,access,featured'), pathsIn([boss]).join());
+  check('so do the questions about publishing', pathsIn([boss]).join().endsWith('state,access,featured,publish_up,publish_down'), pathsIn([boss]).join());
   check('people only get what they may fill in', !('fields.secret' in seen.form.inputs) && 'fields.secret' in (await formFor(admin)).form.inputs);
 
   // ---- The rules count on the server too

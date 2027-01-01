@@ -40,7 +40,13 @@ final class Record
         public readonly array $tags = [],
         /** The result of the ratings, 0 to 5 */
         public readonly float $stars = 0,
-        public readonly int $votes = 0
+        public readonly int $votes = 0,
+        /** The tag of a language, or * for all of them */
+        public readonly string $language = '*',
+        public readonly ?string $featuredDown = null,
+        /** What search engines are told about its page, '' for the same as everywhere */
+        public readonly string $robots = '',
+        public readonly string $keywords = ''
     ) {
     }
 

@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Extension;
 
+use JoomCoder\Component\Joomcck\Administrator\Access\People;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Api\BlueprintActions;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
@@ -72,6 +73,11 @@ final class JoomcckComponent extends MVCComponent implements RouterServiceInterf
             $language->load('com_joomcck', $side . '/components/com_joomcck');
             $language->load('com_joomcck', $side);
         }
+    }
+
+    public function people(): People
+    {
+        return $this->services->get(People::class);
     }
 
     public function policy(): Policy

@@ -35,7 +35,7 @@ final class TypeSettings
                 Input::textarea('description', 3)->label(Text::_('JGLOBAL_DESCRIPTION'))->inLanguages(),
                 Input::menu('state')->label(Text::_('JSTATUS'))->required()->options($this->choices->states())->default(1)
             ),
-            ...Block::under('params', [$this->adding(), $this->categories($id), $this->rating(), $this->tags()])
+            ...Block::under('params', [$this->adding(), $this->details(), $this->categories($id), $this->rating(), $this->tags()])
         );
     }
 
@@ -56,6 +56,17 @@ final class TypeSettings
             Input::toggle('preview', true)->label(Text::_('COM_JOOMCCK_PREVIEW'))->help(Text::_('COM_JOOMCCK_PREVIEW_DESC')),
             Input::toggle('drafts', true)->label(Text::_('COM_JOOMCCK_DRAFTS'))->help(Text::_('COM_JOOMCCK_DRAFTS_DESC')),
             Input::level('default_access')->label(Text::_('COM_JOOMCCK_DEFAULT_ACCESS'))->default(1)
+        );
+    }
+
+    /** Who may publish can always say these. */
+    private function details(): Block
+    {
+        return Block::box(
+            Text::_('COM_JOOMCCK_DETAILS'),
+            Input::level('dates_access', 0)->label(Text::_('COM_JOOMCCK_DETAILS_DATES'))->help(Text::_('COM_JOOMCCK_DETAILS_DATES_DESC'))->default(0),
+            Input::level('language_access', 0)->label(Text::_('COM_JOOMCCK_DETAILS_LANGUAGE'))->help(Text::_('COM_JOOMCCK_DETAILS_LANGUAGE_DESC'))->default(0),
+            Input::level('address_access', 0)->label(Text::_('COM_JOOMCCK_DETAILS_ADDRESS'))->help(Text::_('COM_JOOMCCK_DETAILS_ADDRESS_DESC'))->default(0)
         );
     }
 

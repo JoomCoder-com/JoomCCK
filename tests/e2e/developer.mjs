@@ -143,10 +143,40 @@ export default async function (w) {
     const after = await shows();
     check('on a site with more languages, categories of another one are not listed', added.status === 200 && english.status === 200 && before === 'true,true,true,true' && after === 'true,true,false,true', `${before} ${after} ${english.raw}`);
     check('the language of a category is saved', await sql(site, `select language from jc7_joomcck_categories where id=${cat.houses}`) === 'en-GB');
+    await tongues(w);
   } finally {
     await sql(site, "update jc7_extensions set enabled=0 where element='languagefilter' and folder='system'");
   }
   const left = await sql(site, `select element from jc7_extensions where element like '%${stamp}%'`);
   const media = readdirSync(`${root}/media`).filter((name) => name.includes(stamp));
   check('the test plugins are removed again', left === '' && media.length === 0, `${left} ${media}`);
+}
+
+/** The language of a record: only on a website that has several. */
+async function tongues({ site, check, call, submit, guest, formIn, stamp, person, homes }) {
+  const ids = await homes('Many tongues');
+  const { appId, formUrl: url, listUrl } = ids;
+  const [admin, member] = await Promise.all([person('admin'), person('member1')]);
+  const form = (await formIn(await admin.go(url))).form;
+  check('who publishes is asked for the language of a record', form.values.language === '*' && form.inputs.language.options.map(({ value }) => value).join() === '*,en-GB,de-DE', JSON.stringify(form.inputs.language));
+  check('others are not', !('language' in formIn(await member.go(url)).form.inputs));
+  const add = (who, title, more = {}, at = url) => submit(ids, who, { title: `${title} ${stamp}`, 'fields.city': 'Rabat', ...more }, at);
+  await add(admin, 'Haus', { language: 'de-DE' });
+  await add(admin, 'House', { language: 'en-GB' });
+  await add(member, 'Any');
+  const wrong = await add(admin, 'Wrong', { language: 'xx-XX' });
+  check('only one the website has', Object.keys(wrong.errors ?? {}).join() === 'language', wrong.text);
+  const seen = async (lang) => {
+    const { text } = await guest.go(`${listUrl}&lang=${lang}`);
+    return ['Haus', 'House', 'Any', 'Later'].filter((title) => text.includes(`${title} ${stamp}`)).join();
+  };
+  check('a list shows all of them', await seen('en') === 'Haus,House,Any' && await seen('de') === 'Haus,House,Any', `${await seen('en')} / ${await seen('de')}`);
+  const params = async (values) => call('apps.save', { id: appId, values: { params: values } });
+  const own = await params({ record_languages: 'own' });
+  check('or only those in the language of the page', own.status === 200 && await seen('en') === 'House,Any' && await seen('de') === 'Haus,Any', `${await seen('en')} / ${await seen('de')} ${own.raw}`);
+  await add(member, 'Later', {}, `${url}&lang=de`);
+  check('then a new one gets the language it is written in', await sql(site, `select language from jc7_joomcck_records where title='Later ${stamp}'`) === 'de-DE', await sql(site, `select language from jc7_joomcck_records where title='Later ${stamp}'`));
+  check('the numbers fit to the list', await seen('en') === 'House,Any' && await seen('de') === 'Haus,Any,Later');
+  const id = await sql(site, `select id from jc7_joomcck_records where title='Haus ${stamp}'`);
+  check('a link to a record works in every language', (await guest.go(`index.php?option=com_joomcck&view=record&id=${id}&lang=en`)).status === 200);
 }

@@ -69,7 +69,7 @@ final class FormActions extends ArrangementActions
             return $form->id > 0 && ($apps === [] || \in_array($appId, array_map('intval', $apps), true));
         });
 
-        return array_values(array_map(fn (Arrangement $form) => $this->portable($form, ['categories', 'access']), $forms));
+        return array_values(array_map(fn (Arrangement $form) => $this->portable($form, ['categories', 'access', 'created_by']), $forms));
     }
 
     protected function kind(): string
@@ -92,7 +92,7 @@ final class FormActions extends ArrangementActions
         $fields = array_map(static fn (object $field) => 'fields.' . $field->name, $this->structure()->fieldsOf($subjectId));
 
         return array_values(array_filter(
-            ['title', 'categories', ...$fields, 'tags', ...FormLayout::PUBLISHING],
+            ['title', 'categories', ...$fields, 'tags', ...FormLayout::PUBLISHING, ...FormLayout::ON_WISH],
             static fn (string $path) => isset($inputs[$path]) || str_contains($path, '.') || \in_array($path, ['categories', 'tags'], true)
         ));
     }
@@ -152,7 +152,11 @@ final class FormActions extends ArrangementActions
             $fields['fields.' . $field->name] = $field;
         }
 
-        $icons  = ['title' => 'heading', 'categories' => 'folder-tree', 'tags' => 'tags', 'state' => 'toggle-on', 'access' => 'lock', 'featured' => 'star'];
+        $icons  = [
+            'title'        => 'heading', 'categories' => 'folder-tree', 'tags' => 'tags', 'state' => 'toggle-on', 'access' => 'lock', 'featured' => 'star',
+            'publish_up'   => 'calendar', 'publish_down' => 'calendar-xmark', 'language' => 'globe', 'featured_down' => 'calendar-xmark',
+            'created_by'   => 'user', 'alias' => 'link', 'metadesc' => 'file-lines', 'keywords' => 'key', 'robots' => 'magnifying-glass',
+        ];
         $titles = ['categories' => Text::_('COM_JOOMCCK_CATEGORIES'), 'tags' => Text::_('COM_JOOMCCK_TAGS')];
 
         $layout = $this->layout($type->id);

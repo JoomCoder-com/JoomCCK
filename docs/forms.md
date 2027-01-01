@@ -9,6 +9,7 @@ needs no build tool, unless you want one.
 - [Arrange a form](#arrange-a-form)
 - [Rules between questions](#rules-between-questions)
 - [Questions people answer several times](#questions-people-answer-several-times)
+- [Questions about the record itself](#questions-about-the-record-itself)
 - [Several forms for one content type](#several-forms-for-one-content-type)
 - [Texts in several languages](#texts-in-several-languages)
 - [Change the look with a theme](#change-the-look-with-a-theme)
@@ -106,6 +107,33 @@ Good to know:
   own setting for who may see something. Who can see or change the answers is set for the whole group.
 - **Search and filters look for words** in all entries together.
 - **Rules can't look into an entry yet.** In the builder they are for questions outside of a group.
+
+## Questions about the record itself
+
+Besides its fields, a form can ask when and for whom a record shows, whose it is, and what search engines read.
+
+| Question | In the form | What it does |
+|---|---|---|
+| Status, access, featured | By itself, in the box "Publishing" | Who sees the record, and whether it comes first in lists |
+| Start and finish publishing | By itself, in the same box | Before and after, only its author and the people who publish here see it, with a note that says why |
+| Language | By itself, on a website in several languages | See below |
+| Featured until | When you put it there | After that the record is like all others |
+| Author | When you put it there | Gives the record to somebody else. People are found by their name |
+| Alias | When you put it there | The end of the address of the page. Empty, it is made from the title and follows it |
+| Meta description, keywords, search engines | When you put it there | What the page tells search engines |
+
+The builder lists them under "Not in the form" until you use them.
+
+**Who is asked.** Whoever has the permission "Edit State" in the App gets all of them; for "Author" the permission "Edit" is
+needed too. In the settings of the content type you can open the dates, the language, and the alias with the texts for
+search engines to one more view level each, for example so that authors can plan their own records. A record that waits
+for approval still waits: a date publishes nothing.
+
+Dates are typed in the time zone of each person, and kept in UTC.
+
+**Languages.** "Records in other languages" in the settings of an App says whether its lists show all records, or only
+those in the language of the page and those for all languages. In the second case a new record gets the language it is
+written in, unless its form asks. A link to a record works in every language.
 
 ## Several forms for one content type
 

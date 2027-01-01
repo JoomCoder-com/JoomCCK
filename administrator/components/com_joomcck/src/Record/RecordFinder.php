@@ -16,6 +16,7 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
@@ -47,7 +48,7 @@ final class RecordFinder
             return ['items' => [], 'total' => 0];
         }
 
-        $query  = $this->visible($app, $user);
+        $query  = $this->inLanguage($this->visible($app, $user), $app);
         $fields = $this->viewableFields($app, $user);
         $holder = [];
 
@@ -107,6 +108,7 @@ final class RecordFinder
         $query->select($this->db->quoteName('r') . '.*');
 
         if ($criteria->featuredFirst) {
+            $this->endFeatured();
             $query->order($this->db->quoteName('r.featured') . ' DESC');
         }
 
@@ -201,7 +203,7 @@ final class RecordFinder
         }
 
         // Only links to open categories are used here, so the records need no check for one.
-        $query = $this->visible($app, $user, false)
+        $query = $this->inLanguage($this->visible($app, $user, false), $app)
             ->select($db->quoteName('c.category_id') . ', COUNT(*) AS ' . $db->quoteName('records'))
             ->join('INNER', $db->quoteName('#__joomcck_record_categories', 'c'), $db->quoteName('c.record_id') . ' = ' . $db->quoteName('r.id'))
             ->where($db->quoteName('r.state') . ' IN (0, 1)')
@@ -220,7 +222,7 @@ final class RecordFinder
         // A record in two categories was counted twice for what is above both.
         $several = '(SELECT DISTINCT ' . $db->quoteName('record_id') . ' FROM ' . $db->quoteName('#__joomcck_record_categories')
             . ' WHERE ' . $db->quoteName('ordering') . ' > 0)';
-        $query = $this->visible($app, $user, false)
+        $query = $this->inLanguage($this->visible($app, $user, false), $app)
             ->select($db->quoteName(['c.record_id', 'c.category_id']))
             ->join('INNER', $db->quoteName('#__joomcck_record_categories', 'c'), $db->quoteName('c.record_id') . ' = ' . $db->quoteName('r.id'))
             ->join('INNER', $several . ' AS ' . $db->quoteName('m'), $db->quoteName('m.record_id') . ' = ' . $db->quoteName('r.id'))
@@ -259,7 +261,7 @@ final class RecordFinder
             return [];
         }
 
-        $used = $this->visible($app, $user)
+        $used = $this->inLanguage($this->visible($app, $user), $app)
             ->select($db->quoteName('l.tag_id') . ', COUNT(*) AS ' . $db->quoteName('records'))
             ->join('INNER', $db->quoteName('#__joomcck_record_tags', 'l'), $db->quoteName('l.record_id') . ' = ' . $db->quoteName('r.id'))
             ->where($db->quoteName('r.state') . ' IN (0, 1)')
@@ -355,6 +357,30 @@ final class RecordFinder
             : '';
 
         return $query->where('((' . $public . ')' . $own . ')');
+    }
+
+    /**
+     * On a website in several languages an App can keep them apart: then people see what is in the language of the page,
+     * and what is for all of them.
+     */
+    private function inLanguage(QueryInterface $query, AppDefinition $app): QueryInterface
+    {
+        $cms = Factory::getApplication();
+
+        return $app->params->get('record_languages') === 'own' && $cms->isClient('site') && Multilanguage::isEnabled()
+            ? $query->where($this->db->quoteName('r.language') . ' IN (' . $this->db->quote('*') . ', ' . $this->db->quote($cms->getLanguage()->getTag()) . ')')
+            : $query;
+    }
+
+    /** Featured is over for these. They are stored like that, so lists in this order can go on using their index. */
+    private function endFeatured(): void
+    {
+        $over  = $this->db->quoteName('featured_down') . ' <= ' . $this->db->quote(Factory::getDate()->toSql());
+        $table = $this->db->quoteName('#__joomcck_records');
+
+        if ((int) $this->db->setQuery('SELECT 1 FROM ' . $table . ' WHERE ' . $over . ' LIMIT 1')->loadResult() === 1) {
+            $this->db->setQuery('UPDATE ' . $table . ' SET ' . $this->db->quoteName('featured') . ' = 0, ' . $this->db->quoteName('featured_down') . ' = NULL WHERE ' . $over)->execute();
+        }
     }
 
     /**
@@ -478,6 +504,8 @@ final class RecordFinder
         $values     = $this->values($ids, $fields);
         $categories = $this->categoriesOf($ids, $app, $user);
         $tags       = $this->tagsOf($rows, $app, $user);
+        $params     = array_combine($ids, array_map(static fn (object $row) => (array) json_decode((string) $row->params, true), $rows));
+        $now        = Factory::getDate()->toSql();
 
         return array_map(static fn (object $row) => new Record(
             (int) $row->id,
@@ -486,7 +514,7 @@ final class RecordFinder
             (string) $row->title,
             (string) $row->alias,
             (int) $row->state,
-            (bool) $row->featured,
+            (bool) $row->featured && ($row->featured_down === null || $row->featured_down > $now),
             (int) $row->access,
             (string) $row->created,
             (int) $row->created_by,
@@ -499,7 +527,11 @@ final class RecordFinder
             $categories[(int) $row->id] ?? [],
             $tags[(int) $row->id] ?? [],
             (float) $row->rating / 20,
-            (int) $row->votes
+            (int) $row->votes,
+            (string) $row->language,
+            $row->featured_down,
+            (string) ($params[(int) $row->id]['robots'] ?? ''),
+            (string) ($params[(int) $row->id]['keywords'] ?? '')
         ), $rows);
     }
 

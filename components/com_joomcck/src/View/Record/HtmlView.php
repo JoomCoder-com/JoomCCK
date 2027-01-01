@@ -48,8 +48,12 @@ class HtmlView extends BaseHtmlView
             $document->setDescription($record->metadesc);
         }
 
-        if ($record->state !== 1) {
-            $document->setMetaData('robots', 'noindex, nofollow');
+        if ($record->keywords !== '') {
+            $document->setMetaData('keywords', $record->keywords);
+        }
+
+        if ($record->state !== 1 || $record->robots !== '') {
+            $document->setMetaData('robots', $record->state !== 1 ? 'noindex, nofollow' : $record->robots);
         }
 
         $cms->bootComponent('com_joomcck')->themes()->apply($document, $app);

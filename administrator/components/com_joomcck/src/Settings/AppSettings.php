@@ -14,6 +14,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\Input;
 use JoomCoder\Component\Joomcck\Administrator\Layout\LayoutRenderer;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Theme\ThemeRegistry;
+use Joomla\CMS\Language\Multilanguage;
 use Joomla\CMS\Language\Text;
 
 \defined('_JEXEC') or die;
@@ -47,7 +48,8 @@ final class AppSettings
                     Input::number('limit')->label(Text::_('COM_JOOMCCK_PER_PAGE'))->min(1)->max(100)->default(12),
                     Input::menu('sort')->label(Text::_('COM_JOOMCCK_DEFAULT_SORT'))->required()->options($this->choices->sorts($app->typeIds))->default('newest'),
                     Input::toggle('featured_first', true)->label(Text::_('COM_JOOMCCK_FEATURED_FIRST')),
-                    Input::toggle('show_chosen', true)->label(Text::_('COM_JOOMCCK_SHOW_CHOSEN'))->help(Text::_('COM_JOOMCCK_SHOW_CHOSEN_DESC'))
+                    Input::toggle('show_chosen', true)->label(Text::_('COM_JOOMCCK_SHOW_CHOSEN'))->help(Text::_('COM_JOOMCCK_SHOW_CHOSEN_DESC')),
+                    ...$this->languages($app)
                 ),
                 ...$this->styles($app, 'list', 'list_layout', 'styles'),
                 $this->look(),
@@ -63,6 +65,17 @@ final class AppSettings
                 ),
             ])
         );
+    }
+
+    /** @return Input[] Nothing on a website in one language */
+    private function languages(AppDefinition $app): array
+    {
+        return !Multilanguage::isEnabled() && $app->params->get('record_languages', 'all') === 'all' ? [] : [
+            Input::menu('record_languages')->label(Text::_('COM_JOOMCCK_LANGUAGE_RECORDS'))->help(Text::_('COM_JOOMCCK_LANGUAGE_RECORDS_DESC'))->required()->options([
+                'all' => Text::_('COM_JOOMCCK_LANGUAGE_RECORDS_ALL'),
+                'own' => Text::_('COM_JOOMCCK_LANGUAGE_RECORDS_OWN'),
+            ])->default('all'),
+        ];
     }
 
     private function look(): Block

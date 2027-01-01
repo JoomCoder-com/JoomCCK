@@ -74,7 +74,7 @@ export async function world(site, results, part) {
 
     const token = known?.send.token ?? Browser.token(page.text) ?? '';
     const body = new URLSearchParams({ app_id: String(appId), type_id: String(typeId), ...known?.send.with, ...extra, data: JSON.stringify(data) });
-    const sent = await who.go('index.php?option=com_joomcck&task=record.save&format=json', { method: 'POST', headers: { 'X-CSRF-Token': token }, body });
+    const sent = await who.go(known ? new URL(known.send.url, base).href : 'index.php?option=com_joomcck&task=record.save&format=json', { method: 'POST', headers: { 'X-CSRF-Token': token }, body });
     let answer = {};
     try { answer = JSON.parse(sent.text); } catch { /* an error page */ }
 

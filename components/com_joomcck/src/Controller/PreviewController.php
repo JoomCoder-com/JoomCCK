@@ -29,12 +29,13 @@ class PreviewController extends BaseController
 {
     public function form(): void
     {
-        [$component, , $draft, $form] = $this->open(Arrangement::FORM);
+        [$component, $user, $draft, $form] = $this->open(Arrangement::FORM);
+
         $structure = $component->structure();
         $type      = $structure->type($form->subjectId);
         $app       = $structure->app((int) $draft['app']);
         $app       = \in_array($type?->id, $app->typeIds ?? [], true) ? $app : null;
-        $drawn     = $component->recordForms()->draft($form, $app, $type);
+        $drawn     = $component->recordForms()->draft($form, $app, $type, $user);
         $scripts   = $component->scripts();
 
         header('Content-Type: application/json; charset=utf-8');

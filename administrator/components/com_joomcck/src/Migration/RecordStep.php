@@ -9,6 +9,7 @@
 namespace JoomCoder\Component\Joomcck\Administrator\Migration;
 
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
+use JoomCoder\Component\Joomcck\Administrator\Record\RecordDetails;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
@@ -218,6 +219,7 @@ final class RecordStep implements Step
         $created = Version6::date($old->ctime) ?? Version6::date($old->mtime) ?? $now;
         $hidden  = (int) ($old->hidden ?? 0) === 1;
         $title   = trim((string) $old->title);
+        $ends    = Version6::date($old->ftime ?? null);
 
         if ($hidden) {
             $this->notes->add('hidden', '', '#' . $id);
@@ -241,7 +243,7 @@ final class RecordStep implements Step
                 $hidden || (int) $old->published !== 1   => 0,
                 default                                  => 1,
             },
-            'featured'     => (int) ((int) $old->featured === 1),
+            'featured'     => (int) ((int) $old->featured === 1 && ($ends === null || $ends > $now)),
             'access'       => max(0, (int) $old->access),
             'language'     => Version6::language($old->langs),
             'created'      => $created,
@@ -251,12 +253,16 @@ final class RecordStep implements Step
             // A date of creation in the future was how version 6 published later.
             'publish_up'   => $created > $now ? $created : null,
             'publish_down' => Version6::date($old->extime),
+            'featured_down' => (int) $old->featured === 1 && $ends > $now ? $ends : null,
             'hits'         => max(0, (int) $old->hits),
             'rating'       => min(100, max(0, (int) ($old->votes_result ?? 0))),
             'votes'        => max(0, (int) ($old->votes ?? 0)),
             'version'      => max(1, (int) $old->version),
             'metadesc'     => mb_substr((string) $old->meta_descr, 0, 320),
-            'params'       => '{}',
+            'params'       => json_encode((object) array_filter([
+                'robots'   => RecordDetails::robots((string) ($old->meta_index ?? '')),
+                'keywords' => mb_substr(trim((string) ($old->meta_key ?? '')), 0, 255),
+            ]), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
         ];
     }
 

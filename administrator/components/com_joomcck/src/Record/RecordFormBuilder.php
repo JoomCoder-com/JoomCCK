@@ -20,7 +20,6 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Arrangement;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
-use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
 
@@ -39,7 +38,8 @@ final class RecordFormBuilder
         private readonly CategoryChoice $categories,
         private readonly TagChoice $tags,
         private readonly FormLayout $layout,
-        private readonly RecordFinder $finder
+        private readonly RecordFinder $finder,
+        private readonly RecordDetails $details
     ) {
     }
 
@@ -66,14 +66,13 @@ final class RecordFormBuilder
             $values['tags'] = array_map(static fn (Tag $tag) => $tag->title, $record->tags ?? []);
         }
 
-        if ($this->policy->can($user, Ability::ChangeState, $app)) {
-            $inputs += $this->publishing($record, $user);
-            $values += self::published($type, $record);
-        }
+        $about   = $this->details->answers($app, $type, $record, $user);
+        $inputs += $this->details->of($app, $type, $record, $user);
+        $values += array_intersect_key($about, $inputs);
 
         // A rule also counts when it is about an answer this person may not see. Only what comes of it gets to them.
         $hidden = $record === null ? [] : $this->finder->hiddenAnswers($record, $user);
-        $stored = fn (string $path): mixed => $this->stored($path, $type, $record, $values, $hidden);
+        $stored = fn (string $path): mixed => $this->stored($path, $type, $record, $values + $about, $hidden);
         $textOf = fn (string $path): array => [
             ($inputs[$path] ?? $this->inputOf($path, $type))?->textOf($stored($path)) ?? '',
             isset($hidden[substr($path, \strlen('fields.'))]) && str_starts_with($path, 'fields.'),
@@ -144,7 +143,7 @@ final class RecordFormBuilder
      *
      * @return array<string, Input> In the usual order
      */
-    public function questions(?AppDefinition $app, TypeDefinition $type): array
+    public function questions(?AppDefinition $app, TypeDefinition $type, ?User $user = null): array
     {
         $inputs = ['title' => $this->titleInput()];
         $tree   = $app !== null && (int) $type->params->get('category_access', 1) !== 0 ? $this->structure->categories($app->id) : null;
@@ -169,25 +168,15 @@ final class RecordFormBuilder
             $inputs['tags'] = $this->tagInput($type);
         }
 
-        return $inputs + $this->publishing(null, null);
+        return $inputs + $this->details->all($user);
     }
 
     /** A new record in a form as it is being built. Every question is in it, whoever may answer it. */
-    public function draft(Arrangement $form, ?AppDefinition $app, TypeDefinition $type): Form
+    public function draft(Arrangement $form, ?AppDefinition $app, TypeDefinition $type, User $user): Form
     {
-        $blocks = $this->layout->draw($form, $this->questions($app, $type), static fn () => null, true);
+        $blocks = $this->layout->draw($form, $this->questions($app, $type, $user), static fn () => null, true);
 
-        return (new Form(...$blocks))->fill(self::published($type))->prefill();
-    }
-
-    /** @return array<string, string> The answers about publishing, for a new record those it starts with */
-    public static function published(TypeDefinition $type, ?Record $record = null): array
-    {
-        return [
-            'state'    => (string) ($record->state ?? 1),
-            'featured' => (string) (int) ($record->featured ?? false),
-            'access'   => (string) ($record->access ?? $type->params->get('default_access', 1)),
-        ];
+        return (new Form(...$blocks))->fill($this->details->answers($app, $type, null, $user))->prefill();
     }
 
     public function fieldInput(FieldDefinition $field): Input
@@ -224,29 +213,6 @@ final class RecordFormBuilder
     }
 
     /**
-     * @param User|null $user Whose view levels are offered, or null for all of them
-     *
-     * @return array<string, Input>
-     */
-    private function publishing(?Record $record, ?User $user): array
-    {
-        $states = ['1' => Text::_('JPUBLISHED'), '0' => Text::_('JUNPUBLISHED'), '2' => Text::_('JARCHIVED')]
-            + ($record?->state === -2 ? ['-2' => Text::_('JTRASHED')] : []);
-        // You can only give a view level you have yourself.
-        $levels = array_filter(
-            HTMLHelper::_('access.assetgroups'),
-            fn (object $level) => $user === null || $this->policy->inLevel($user, (int) $level->value) || (int) $level->value === $record?->access
-        );
-
-        return [
-            'state'    => Input::choice('state')->label(Text::_('JSTATUS'))->look('select')->required()->options($states),
-            'access'   => Input::choice('access')->label(Text::_('JFIELD_ACCESS_LABEL'))->look('select')->required()
-                ->options(array_column($levels, 'text', 'value')),
-            'featured' => Input::yesNo('featured')->label(Text::_('JFEATURED'))->required(),
-        ];
-    }
-
-    /**
      * The answer to a question this person is not asked, for conditions about it.
      *
      * @param array<string, mixed>    $values What the form starts with
@@ -258,8 +224,6 @@ final class RecordFormBuilder
             return $values[$path] ?? match ($path) {
                 'categories' => array_map('strval', $record->categoryIds ?? []),
                 'tags'       => array_map(static fn (Tag $tag) => $tag->title, $record->tags ?? []),
-                'state', 'access' => (string) ($record->$path ?? ''),
-                'featured'   => (string) (int) ($record->featured ?? false),
                 default      => null,
             };
         }

@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   `modified_by` int unsigned NOT NULL DEFAULT 0,
   `publish_up` datetime DEFAULT NULL,
   `publish_down` datetime DEFAULT NULL,
+  `featured_down` datetime DEFAULT NULL,
   `hits` int unsigned NOT NULL DEFAULT 0,
   `rating` decimal(5,2) NOT NULL DEFAULT 0,
   `votes` int unsigned NOT NULL DEFAULT 0,
@@ -148,6 +149,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   KEY `idx_joomcck_records_rating` (`app_id`, `state`, `rating`),
   KEY `idx_joomcck_records_type` (`type_id`),
   KEY `idx_joomcck_records_author` (`created_by`),
+  KEY `idx_joomcck_records_featured_down` (`featured_down`),
   KEY `idx_joomcck_records_alias` (`alias`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

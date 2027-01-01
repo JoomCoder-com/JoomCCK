@@ -133,6 +133,28 @@ final class Policy
             && $this->inLevel($user, $isNew ? $field->accessSubmit : $field->accessEdit);
     }
 
+    /**
+     * May this person say this about a record, such as when it is published or whose it is? Only together with the right
+     * to change the record. Who publishes here says all of it; the content type can let others say some of it.
+     */
+    public function canSet(User $user, string $what, AppDefinition $app, ?TypeDefinition $type): bool
+    {
+        if ($this->can($user, Ability::ChangeState, $app)) {
+            // A record somebody else owns is one more record of somebody else.
+            return $what !== 'created_by' || $this->looksAfter($user, $app);
+        }
+
+        $setting = match ($what) {
+            'publish_up', 'publish_down'              => 'dates_access',
+            'language'                                => 'language_access',
+            'alias', 'metadesc', 'keywords', 'robots' => 'address_access',
+            default                                   => '',
+        };
+        $level = $setting === '' ? 0 : (int) $type?->params->get($setting, 0);
+
+        return $level > 0 && $this->inLevel($user, $level);
+    }
+
     /** Is this one of the people who look after everybody's records in this App? */
     public function looksAfter(User $user, AppDefinition $app): bool
     {

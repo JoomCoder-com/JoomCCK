@@ -22,7 +22,6 @@ use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\Transaction;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use JoomCoder\Component\Joomcck\Administrator\Structure\TypeDefinition;
-use Joomla\CMS\Application\ApplicationHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
@@ -46,7 +45,8 @@ final class RecordSaver
         private readonly TagChoice $tagChoice,
         private readonly TagStore $tags,
         private readonly RecordFiles $files,
-        private readonly Policy $policy
+        private readonly Policy $policy,
+        private readonly RecordDetails $details
     ) {
     }
 
@@ -131,7 +131,7 @@ final class RecordSaver
 
         $row  = $this->rowOf($app, $type, $record, $form, $data, $categories, $user);
         $was  = $this->rowOf($app, $type, $record, $form, $had, $hadCategories, $user);
-        $new  = array_diff_assoc(array_intersect_key($row, array_flip(['title', 'featured', 'access', 'state'])), $was);
+        $new  = array_diff_assoc(array_intersect_key($row, array_flip(['title', 'featured', 'access', 'state'])), array_diff_key($was, ['params' => 0]));
         $kept = $categories === $hadCategories ? null : $categories;
         $tags = $tags == $hadTags ? null : $tags;
 
@@ -189,6 +189,10 @@ final class RecordSaver
 
             if ($record !== null) {
                 $table->load($record->id);
+            }
+
+            if (isset($row['params'])) {
+                $row['params'] = json_encode((object) array_filter($row['params'] + (array) json_decode((string) $table->params, true), static fn (mixed $one) => $one !== ''), JSON_THROW_ON_ERROR);
             }
 
             if (!$table->bind($row) || !$table->check() || !$table->store()) {
@@ -266,17 +270,18 @@ final class RecordSaver
             featured: (bool) ($row['featured'] ?? $record->featured ?? false),
             access: $row['access'] ?? $record->access,
             created: $record->created ?? $row['created'],
-            createdBy: $record->createdBy ?? $row['created_by'],
+            createdBy: $row['created_by'] ?? $record->createdBy,
             modified: $row['modified'],
-            publishUp: $record?->publishUp,
-            publishDown: $record?->publishDown,
-            metadesc: $record->metadesc ?? '',
+            publishUp: \array_key_exists('publish_up', $row) ? $row['publish_up'] : $record?->publishUp,
+            publishDown: \array_key_exists('publish_down', $row) ? $row['publish_down'] : $record?->publishDown,
+            metadesc: $row['metadesc'] ?? $record->metadesc ?? '',
             values: $seen,
             version: $record->version ?? 0,
             categoryIds: array_values(array_filter($chosen ?? $record->categoryIds ?? [], static fn (int $id) => $open->get($id) !== null)),
             tags: $this->policy->canViewTags($user, $type) ? array_values($shown) : [],
             stars: $record->stars ?? 0,
-            votes: $record->votes ?? 0
+            votes: $record->votes ?? 0,
+            language: $row['language'] ?? $record->language
         ), $wrong);
     }
 
@@ -314,6 +319,7 @@ final class RecordSaver
         ));
         $tags    = $isAsked('tags') ? $this->orRefuse($data, fn () => $this->tagChoice->check($app, $type, $data->get('tags'), $record->tags ?? [], $user)) : null;
         $values  = $this->checkedValues($app, $type, $record, $form, $data, $user);
+        $this->details->check($data, $isAsked, $record);
 
         if ($data->get('title') === '' && !$data->isRefused('title')) {
             $data->refuse('title', $form->input('title')->requiredText());
@@ -345,7 +351,7 @@ final class RecordSaver
             'modified'    => $now,
             'modified_by' => (int) $user->id,
         ];
-        $row['alias'] = $this->alias($row['title']);
+        $row += $this->details->row($app, $data, $isAsked, $record);
 
         if ($record === null) {
             $row['access'] = $this->accessOfNew($app, $type, $chosen[0] ?? 0);
@@ -602,12 +608,5 @@ final class RecordSaver
                     ->where($this->db->quoteName('id') . ' IN (' . implode(',', $slots) . ')')
             )->execute();
         }
-    }
-
-    private function alias(string $title): string
-    {
-        $alias = mb_substr(ApplicationHelper::stringURLSafe($title), 0, 191);
-
-        return trim($alias, '-') !== '' ? $alias : Factory::getDate()->format('Y-m-d-H-i-s');
     }
 }

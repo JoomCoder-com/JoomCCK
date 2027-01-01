@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Fields\FieldType;
 use JoomCoder\Component\Joomcck\Administrator\Fields\ReadsVersion6;
 use JoomCoder\Component\Joomcck\Administrator\Fields\Storage;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Form\Moment;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
@@ -51,12 +52,8 @@ final class Date extends FieldType implements ReadsVersion6
         return array_map(function (string $value) use ($field) {
             $format = $this->hasTime($field) ? 'Y-m-d\TH:i' : 'Y-m-d';
             $text   = $this->hasTime($field) ? substr($value, 0, 16) : $value;
-            $date   = \DateTimeImmutable::createFromFormat('!' . $format, $text, $this->zone($field));
 
-            // The night the clocks go forward has an hour that does not exist.
-            return $date && $date->format($format) === $text
-                ? $date->setTimezone(new \DateTimeZone('UTC'))->format(self::STORED)
-                : 'invalid';
+            return Moment::stored($text, $format, $this->zone($field)) ?? 'invalid';
         }, parent::normalise($raw, $field));
     }
 
@@ -67,13 +64,7 @@ final class Date extends FieldType implements ReadsVersion6
 
     public function toForm(array $values, FieldDefinition $field): mixed
     {
-        if ($values === []) {
-            return '';
-        }
-
-        return (new \DateTimeImmutable($values[0], new \DateTimeZone('UTC')))
-            ->setTimezone($this->zone($field))
-            ->format($this->hasTime($field) ? 'Y-m-d\TH:i' : 'Y-m-d');
+        return Moment::typed($values[0] ?? null, $this->hasTime($field) ? 'Y-m-d\TH:i' : 'Y-m-d', $this->zone($field));
     }
 
     public function display(array $values, FieldDefinition $field): array
@@ -95,14 +86,7 @@ final class Date extends FieldType implements ReadsVersion6
 
     private function zone(FieldDefinition $field): \DateTimeZone
     {
-        if (!$this->hasTime($field)) {
-            return new \DateTimeZone('UTC');
-        }
-
-        $app  = $this->getApplication();
-        $site = (string) $app->get('offset', 'UTC');
-
-        return new \DateTimeZone((string) ($app->getIdentity()?->getParam('timezone', $site) ?: $site));
+        return $this->hasTime($field) ? Moment::zone() : new \DateTimeZone('UTC');
     }
 
     public function version6Types(): array

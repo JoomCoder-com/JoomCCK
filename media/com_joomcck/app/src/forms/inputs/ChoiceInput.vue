@@ -38,7 +38,7 @@ function toggle(value: string, isOn: boolean): void {
     v-else-if="look === 'switch'" v-bind="{ ...attrs, required: undefined }" class="jcck-switch" type="checkbox" role="switch"
     :checked="chosen[0] === '1'" @change="choose([($event.target as HTMLInputElement).checked ? '1' : '0'])"
   >
-  <p v-else-if="!options.length" class="jcck-help">{{ form.text('empty') }}</p>
+  <p v-else-if="!options.length && !input.props?.url" class="jcck-help">{{ form.text('empty') }}</p>
   <SearchBox v-else-if="look === 'search'" :input="input" :attrs="attrs" :options="options" :chosen="chosen" @choose="choose" @blur="emit('blur')" />
   <template v-else>
     <div class="jcck-choices" :class="[`jcck-choices-${look}`, { 'jcck-choices-tree': isTree }]">

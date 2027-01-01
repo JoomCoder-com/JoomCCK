@@ -8,6 +8,7 @@
 
 \defined('_JEXEC') or die;
 
+use JoomCoder\Component\Joomcck\Administrator\Access\People;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
@@ -29,6 +30,7 @@ use JoomCoder\Component\Joomcck\Administrator\Record\AfterSaving;
 use JoomCoder\Component\Joomcck\Administrator\Record\CategoryChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\Drafts;
 use JoomCoder\Component\Joomcck\Administrator\Record\FormChoice;
+use JoomCoder\Component\Joomcck\Administrator\Record\RecordDetails;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFinder;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordFormBuilder;
 use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
@@ -113,6 +115,8 @@ return new class () implements ServiceProviderInterface {
             TagChoice::class,
             static fn (Container $c) => new TagChoice($c->get(TagStore::class), $c->get(RecordFinder::class), $c->get(Policy::class))
         );
+        $container->share(People::class, static fn (Container $c) => new People($c->get(DatabaseInterface::class)));
+        $container->share(RecordDetails::class, static fn (Container $c) => new RecordDetails($c->get(Policy::class), $c->get(People::class)));
         $container->share(
             RecordFormBuilder::class,
             static fn (Container $c) => new RecordFormBuilder(
@@ -122,7 +126,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(CategoryChoice::class),
                 $c->get(TagChoice::class),
                 $c->get(FormLayout::class),
-                $c->get(RecordFinder::class)
+                $c->get(RecordFinder::class),
+                $c->get(RecordDetails::class)
             )
         );
         $container->share(BlockKinds::class, static fn (Container $c) => new BlockKinds($c->get(DispatcherInterface::class)));
@@ -183,7 +188,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(TagChoice::class),
                 $c->get(TagStore::class),
                 $c->get(RecordFiles::class),
-                $c->get(Policy::class)
+                $c->get(Policy::class),
+                $c->get(RecordDetails::class)
             )
         );
         $container->share(
