@@ -13,6 +13,7 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Api\Kernel;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FieldRegistry;
+use JoomCoder\Component\Joomcck\Administrator\Files\CommentFiles;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
 use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Files\RecordFiles;
@@ -116,7 +117,12 @@ return new class () implements ServiceProviderInterface {
         );
         $container->share(
             CommentFinder::class,
-            static fn (Container $c) => new CommentFinder($c->get(DatabaseInterface::class), $c->get(Policy::class), $c->get(StructureRepository::class))
+            static fn (Container $c) => new CommentFinder(
+                $c->get(DatabaseInterface::class),
+                $c->get(Policy::class),
+                $c->get(StructureRepository::class),
+                $c->get(FileStore::class)
+            )
         );
         $container->share(
             CommentFormBuilder::class,
@@ -128,7 +134,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(DatabaseInterface::class),
                 $c->get(Policy::class),
                 $c->get(StructureRepository::class),
-                $c->get(CommentFormBuilder::class)
+                $c->get(CommentFormBuilder::class),
+                new CommentFiles($c->get(FileStore::class), $c->get(RecordFiles::class))
             )
         );
         $container->share(TagStore::class, static fn (Container $c) => new TagStore($c->get(DatabaseInterface::class)));

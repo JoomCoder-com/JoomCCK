@@ -261,6 +261,14 @@ final class Policy
             || ($comment->isBy($user) && $this->comments($record)->int('delete_own') === 1 && $this->mayReadComments($user, $app, $record)));
     }
 
+    /** Can this person send files with the comments they write or change? */
+    public function canAddCommentFiles(User $user, Record $record): bool
+    {
+        $level = $this->comments($record)->int('files_access');
+
+        return $level > 0 && $this->inLevel($user, $level);
+    }
+
     public function canVoteComment(User $user, AppDefinition $app, Record $record, Comment $comment): bool
     {
         $level = $this->comments($record)->int('vote_access');

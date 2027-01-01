@@ -28,7 +28,9 @@ final class StoredFile
         public readonly string $path,
         public readonly int $hits,
         public readonly int $createdBy,
-        public readonly string $guest
+        public readonly string $guest,
+        /** The comment it came with; 0 for a file of a field */
+        public readonly int $commentId = 0
     ) {
     }
 
@@ -48,7 +50,8 @@ final class StoredFile
             (string) $row->path,
             (int) $row->hits,
             (int) $row->created_by,
-            (string) $row->guest
+            (string) $row->guest,
+            (int) $row->comment_id
         );
     }
 

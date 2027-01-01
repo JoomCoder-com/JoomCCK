@@ -56,6 +56,7 @@ $action   = ['record' => $record, 'values' => ['comment' => $comment->id]];
                 <?php endif; ?>
             </header>
             <div class="jcck-comment-text"><?php echo $comments->html($comment); ?></div>
+            <?php echo $ui->render('comments.files', ['record' => $record, 'comment' => $comment]); ?>
             <footer class="jcck-comment-tools">
                 <?php foreach ([1 => ['like', $comment->likes], -1 => ['dislike', $comment->dislikes]] as $value => [$word, $number]) : ?>
                     <?php $number = $comments->showsVotes() ? $number : null; ?>

@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Settings;
 
+use JoomCoder\Component\Joomcck\Administrator\Files\EndingsRule;
 use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Condition;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
@@ -128,6 +129,7 @@ final class TypeSettings
         $isOn      = Condition::is('comments_by', 'comments');
         $isPrivate = $isOn->and(Condition::isNot('comments_private_write_access', 0));
         $isVoted   = $isOn->and(Condition::isNot('comments_vote_access', 0));
+        $hasFiles  = Condition::isNot('comments_files_access', 0);
 
         return [
             Block::box(
@@ -179,6 +181,17 @@ final class TypeSettings
                     'all'     => Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE_ALL'),
                     'current' => Text::_('COM_JOOMCCK_COMMENTS_LANGUAGE_CURRENT'),
                 ])->default($first['language'])
+            )->showWhen($isOn),
+            Block::box(
+                Text::_('COM_JOOMCCK_COMMENTS_FILES'),
+                Input::level('comments_files_access', 0)->label(Text::_('COM_JOOMCCK_COMMENTS_FILES_ACCESS'))->help(Text::_('COM_JOOMCCK_COMMENTS_FILES_ACCESS_DESC'))->default($first['files_access']),
+                Input::text('comments_files_formats')->label(Text::_('COM_JOOMCCK_FILES_FORMATS'))->help(Text::_('COM_JOOMCCK_FILES_FORMATS_DESC'))->max(500)->rule(new EndingsRule())->default($first['files_formats'])->showWhen($hasFiles),
+                Input::number('comments_files_size', 2)->label(Text::_('COM_JOOMCCK_FILES_MAX_SIZE'))->help(Text::_('COM_JOOMCCK_FILES_MAX_SIZE_DESC'))->min(0.01)->max(20000)->default($first['files_size'])->showWhen($hasFiles),
+                Input::number('comments_files_most')->label(Text::_('COM_JOOMCCK_COMMENTS_FILES_MOST'))->min(1)->max(50)->default($first['files_most'])->showWhen($hasFiles),
+                Input::choice('comments_files_show')->multiple()->label(Text::_('COM_JOOMCCK_COMMENTS_FILES_SHOW'))->options([
+                    'size'      => Text::_('COM_JOOMCCK_COMMENTS_FILES_SHOW_SIZE'),
+                    'downloads' => Text::_('COM_JOOMCCK_COMMENTS_FILES_SHOW_DOWNLOADS'),
+                ])->default($first['files_show'])->showWhen($hasFiles)
             )->showWhen($isOn),
         ];
     }

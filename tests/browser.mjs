@@ -2176,7 +2176,8 @@ async function comments() {
   const settings = (more = {}) => w.call('types.save', { id: ids.typeId, values: { params: {
     submit_access: '2', autopublish: '1', review_edits: '0', default_access: '1', comments_by: 'comments', comments_access: '1', comments_write_access: '1', comments_approve: 'guests', comments_edit_own: '1', comments_delete_own: '1',
     comments_author_moderates: '0', comments_author_closes: '1', comments_level_access: '0', comments_private_write_access: '2', comments_private_access: '0', comments_private_author: '1', comments_vote_access: '2', comments_votes_access: '1',
-    comments_unpublish_at: '0', comments_show: ['title', 'name', 'date', 'avatar'], comments_sort: 'oldest', comments_limit: '20', comments_limit_choice: '0', comments_depth: '5', comments_fold: '0', comments_editor: '0', ...more } } });
+    comments_unpublish_at: '0', comments_show: ['title', 'name', 'date', 'avatar'], comments_sort: 'oldest', comments_limit: '20', comments_limit_choice: '0', comments_depth: '5', comments_fold: '0', comments_editor: '0',
+    comments_files_access: '0', comments_files_formats: 'png, pdf', comments_files_size: '1', comments_files_most: '3', comments_files_show: ['size', 'downloads'], ...more } } });
   await settings();
   await sql(site, 'update jc7_joomcck_comments set created=created - interval 1 hour');
   const made = async (title) => (await w.submit(ids, author, w.home(title))).url;
@@ -2270,6 +2271,26 @@ async function comments() {
   await tab.locator('[data-jcck-at]:not([data-jcck-at="0"]) textarea').waitFor();
   check('the link to answer works in a new tab too', new URL(tab.url()).searchParams.get('answer') > 0 && await at.inside('Is the garden shared?').count() === 0, tab.url());
   await tab.close();
+
+  // ---- Files with a comment
+  await settings({ comments_files_access: '2' });
+  await at.go(flat);
+  await at.main.locator('input[type=file]').setInputFiles([{ name: 'The plan.pdf', mimeType: 'application/pdf', buffer: pdf() }, { name: 'View.png', mimeType: 'image/png', buffer: png(60, 40) }]);
+  await at.main.getByText('View.png is uploaded.').or(at.main.getByText('The plan.pdf is uploaded.')).first().waitFor();
+  await at.main.evaluate((form) => form.scrollIntoView());
+  await look(page, 'comments-files-form', '[data-jcck-comments]');
+  await at.write(at.main, 'With a plan and a view');
+  await at.comment('With a plan and a view').waitFor();
+  const links = at.body('With a plan and a view').locator('.jcck-comment-files a');
+  check('files are sent with a comment, and the form is empty again', (await links.allInnerTexts()).join() === 'The plan.pdf,View.png' && await settles(async () => await at.main.locator('.jcck-file').count() === 0) && await at.isSame(), (await links.allInnerTexts()).join());
+  await at.tool('With a plan and a view', 'Edit').click();
+  await at.inside('With a plan and a view').locator('.jcck-file', { hasText: 'The plan.pdf' }).locator('[data-do=remove]').click();
+  check('while it is changed, the files are in the form only', await at.inside('With a plan and a view').locator('.jcck-file').count() === 1 && !await links.first().isVisible());
+  await at.write(at.inside('With a plan and a view'), 'Only with a view');
+  await at.comment('Only with a view').waitFor();
+  check('a file can be taken out', (await at.body('Only with a view').locator('.jcck-comment-files a').allInnerTexts()).join() === 'View.png' && await at.isSame());
+  await look(page, 'comments-files', '[data-jcck-comments]');
+  await settings();
 
   // ---- A guest, whose comment waits
   const visitor = await as(null);

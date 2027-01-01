@@ -8,6 +8,7 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Record;
 
+use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
 use Joomla\CMS\User\User;
 
 \defined('_JEXEC') or die;
@@ -20,7 +21,10 @@ final class Comment
     public const HIDDEN    = 0;
     public const GONE      = -1;
 
-    /** @param Comment[] $answers */
+    /**
+     * @param Comment[]              $answers
+     * @param array<int, StoredFile> $files
+     */
     public function __construct(
         public readonly int $id,
         public readonly int $recordId,
@@ -47,7 +51,8 @@ final class Comment
         public readonly int $level = 0,
         public readonly array $answers = [],
         /** Did somebody answer it, also when this person can't read that? Only known of one that was asked for alone */
-        public readonly bool $isAnswered = false
+        public readonly bool $isAnswered = false,
+        public readonly array $files = []
     ) {
     }
 

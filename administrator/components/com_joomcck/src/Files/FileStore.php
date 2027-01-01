@@ -78,7 +78,34 @@ final class FileStore
             . ' AND ' . $this->db->quoteName('state') . ' = ' . $state->value) : [];
     }
 
-    /** A row and an empty file for an upload that starts. */
+    /**
+     * @param int[] $ids
+     *
+     * @return array<int, array<int, StoredFile>> The files of comments, by the number of the comment
+     */
+    public function ofComments(array $ids): array
+    {
+        $found = [];
+
+        foreach ($ids === [] ? [] : $this->select($this->ofComment($ids) . ' AND ' . $this->db->quoteName('state') . ' = ' . FileState::Attached->value) as $file) {
+            $found[$file->commentId][$file->id] = $file;
+        }
+
+        return $found;
+    }
+
+    /** Before a comment is deleted. */
+    public function dropOfComment(int $id): void
+    {
+        $this->db->setQuery(
+            $this->db->createQuery()
+                ->update($this->db->quoteName(self::TABLE))
+                ->set($this->db->quoteName('state') . ' = ' . FileState::Removed->value)
+                ->where($this->ofComment([$id]))
+        )->execute();
+    }
+
+    /** A row and an empty file for an upload that starts. @param int $fieldId 0 when it comes with a comment */
     public function begin(int $fieldId, string $name, int $size, string $subfolder, User $user): StoredFile
     {
         $row = (object) [
@@ -246,10 +273,11 @@ final class FileStore
      *
      * @param int[] $new
      * @param int[] $gone
+     * @param int   $commentId The comment of this record they came with; the field is 0 then
      *
      * @return bool False when somebody else was faster with one of the files
      */
-    public function attach(int $recordId, int $fieldId, array $new, array $gone): bool
+    public function attach(int $recordId, int $fieldId, array $new, array $gone, int $commentId = 0): bool
     {
         if ($gone !== []) {
             $this->db->setQuery(
@@ -270,6 +298,7 @@ final class FileStore
                 ->set($this->db->quoteName('state') . ' = ' . FileState::Attached->value)
                 ->set($this->db->quoteName('record_id') . ' = ' . $recordId)
                 ->set($this->db->quoteName('field_id') . ' = ' . $fieldId)
+                ->set($this->db->quoteName('comment_id') . ' = ' . $commentId)
                 ->set($this->db->quoteName('draft_id') . ' = 0')
                 ->set($this->db->quoteName('guest') . " = ''")
                 ->set($this->db->quoteName('address') . " = ''")
@@ -369,6 +398,13 @@ final class FileStore
         file_put_contents($folder . '/web.config', '<?xml version="1.0"?><configuration><system.webServer><security><authorization>'
             . '<remove users="*" roles="" verbs="" /><add accessType="Deny" users="*" /></authorization></security></system.webServer></configuration>');
         file_put_contents($folder . '/index.html', '<!DOCTYPE html><title></title>');
+    }
+
+    /** @param int[] $ids */
+    private function ofComment(array $ids): string
+    {
+        // Files of fields have 0 here.
+        return $this->db->quoteName('comment_id') . ' > 0 AND ' . $this->db->quoteName('comment_id') . ' IN (' . implode(',', array_map('intval', $ids)) . ')';
     }
 
     private function newPath(string $subfolder): string

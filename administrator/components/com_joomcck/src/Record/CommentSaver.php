@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\AccessDenied;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Access\Visitor;
+use JoomCoder\Component\Joomcck\Administrator\Files\CommentFiles;
 use JoomCoder\Component\Joomcck\Administrator\Form\Answers;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\SpamCheck;
@@ -40,7 +41,8 @@ final class CommentSaver
         private readonly DatabaseInterface $db,
         private readonly Policy $policy,
         private readonly StructureRepository $structure,
-        private readonly CommentFormBuilder $forms
+        private readonly CommentFormBuilder $forms,
+        private readonly CommentFiles $files
     ) {
     }
 
@@ -64,7 +66,7 @@ final class CommentSaver
             throw new AccessDenied();
         }
 
-        [$data, $text] = $this->checked($this->forms->build($app, $record, $parent, null, $user), $input, $rules);
+        [$data, $text, $files] = $this->checked($this->forms->build($app, $record, $parent, null, $user), $input, $rules, $record, null, $user);
 
         $guest = $user->guest;
         $row   = (object) ([
@@ -81,7 +83,7 @@ final class CommentSaver
             'created'   => Factory::getDate()->toSql(),
         ] + self::readers($data, $parent));
 
-        Transaction::run($this->db, function () use ($record, $row, $moderates): void {
+        Transaction::run($this->db, function () use ($record, $row, $files, $moderates): void {
             $this->lock($record->id);
 
             if (!$moderates && $this->recent(self::TABLE, $row->user_id, $row->address) >= self::FAST) {
@@ -94,6 +96,7 @@ final class CommentSaver
 
             unset($row->id);
             $this->db->insertObject(self::TABLE, $row, 'id');
+            $this->files->attach($record->id, (int) $row->id, $files ?? []);
             $this->count($record->id);
         });
 
@@ -113,10 +116,12 @@ final class CommentSaver
             throw new AccessDenied();
         }
 
-        $rules         = $this->rules($record);
-        $form          = $this->forms->build($app, $record, null, $comment, $user);
-        [$data, $text] = $this->checked($form, $input, $rules);
-        $row           = ['id' => $comment->id, 'text' => $text, 'modified' => Factory::getDate()->toSql()];
+        $rules = $this->rules($record);
+        $form  = $this->forms->build($app, $record, null, $comment, $user);
+
+        [$data, $text, $files] = $this->checked($form, $input, $rules, $record, $comment, $user);
+
+        $row = ['id' => $comment->id, 'text' => $text, 'modified' => Factory::getDate()->toSql()];
 
         foreach (['access', 'private'] as $name) {
             if ($form->input($name) !== null) {
@@ -129,7 +134,7 @@ final class CommentSaver
             $row['state'] = Comment::HIDDEN;
         }
 
-        Transaction::run($this->db, function () use ($record, $comment, $row): void {
+        Transaction::run($this->db, function () use ($record, $comment, $row, $files): void {
             $this->lock($record->id);
 
             // Somebody answered meanwhile, for the readers there were then.
@@ -139,8 +144,14 @@ final class CommentSaver
 
             $row = (object) $row;
             $this->db->updateObject(self::TABLE, $row, 'id');
+
+            if ($files !== null) {
+                $this->files->attach($record->id, $comment->id, $files);
+            }
+
             $this->count($record->id);
         });
+        $this->files->tidy($record->id);
 
         return $row['state'] ?? $comment->state;
     }
@@ -277,6 +288,7 @@ final class CommentSaver
     {
         Transaction::run($this->db, function () use ($id, $recordId): void {
             $this->lock($recordId);
+            $this->files->drop($id);
             $this->db->setQuery(
                 $this->db->createQuery()->delete($this->db->quoteName(self::VOTES))->where($this->db->quoteName('comment_id') . ' = ' . $id)
             )->execute();
@@ -292,6 +304,7 @@ final class CommentSaver
 
             $this->count($recordId);
         });
+        $this->files->tidy($recordId);
     }
 
     /** Takes out a comment, and what is above it when that was only a place for its answers. */
@@ -332,16 +345,26 @@ final class CommentSaver
         ];
     }
 
-    /** @return array{Answers, string} The answers, and the text as it is stored */
-    private function checked(Form $form, array $input, CommentRules $rules): array
+    /** @return array{Answers, string, ?int[]} The answers, the text as it is stored, and the files; null leaves those as they are */
+    private function checked(Form $form, array $input, CommentRules $rules, Record $record, ?Comment $comment, User $user): array
     {
-        $data = $form->read($input);
-        $text = '';
+        $data  = $form->read($input);
+        $text  = '';
+        $files = null;
 
         try {
             $text = $data->isRefused('text') ? '' : CommentText::toStore((string) $data->get('text'), $rules->isRich());
         } catch (InvalidRecord $error) {
             $data->refuse('text', ...$error->messages);
+        }
+
+        try {
+            // Without a script nobody is asked for files, and that does not mean to delete them.
+            if ($form->input('files') !== null && isset($input['files'])) {
+                $files = $this->files->check((array) $data->get('files'), $comment, $rules, $this->policy->canAddCommentFiles($user, $record), $user);
+            }
+        } catch (InvalidRecord $error) {
+            $data->refuse('files', ...$error->messages);
         }
 
         // Last, because an answer often counts only once.
@@ -353,7 +376,7 @@ final class CommentSaver
             throw new InvalidRecord($data->errors());
         }
 
-        return [$data, $text];
+        return [$data, $text, $files];
     }
 
     private function rules(Record $record): CommentRules

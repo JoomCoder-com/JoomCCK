@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Site\Helper;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
 use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
 use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
+use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
 use JoomCoder\Component\Joomcck\Administrator\Files\Uploader;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\FormFrame;
@@ -229,22 +230,29 @@ final class FormPage
         /** @var FileField $type */
         $type  = $this->component->fields()->get($field->fieldType);
         $ids   = array_map('intval', array_column((array) $this->form->value($input->path()), 'file'));
-        $files = [];
+        $files = $this->component->recordFiles()->usable($ids, $field->id, $record, $this->user);
 
-        foreach ($this->component->recordFiles()->usable($ids, $field->id, $record, $this->user) as $file) {
-            $files[$file->id] = [
-                'name'  => $file->name,
-                'size'  => FileTypes::sizeText($file->size),
-                'image' => $type->kind() === FileTypes::PICTURE ? RouteHelper::file('picture', ['id' => $file->id, 'size' => 'form']) : '',
-            ];
-        }
+        $input->with('canSend', $this->component->policy()->inLevel($this->user, $type->accessTo('file', $field)))
+            ->with('canLink', $type->takesLinks($field) && $this->component->policy()->inLevel($this->user, $type->accessTo('link', $field)));
+        $this->offerFiles($input, $files, ['field_id' => $field->id], $type->kind() === FileTypes::PICTURE);
+    }
 
-        $input->with('files', (object) $files)
-            ->with('canSend', $this->component->policy()->inLevel($this->user, $type->accessTo('file', $field)))
-            ->with('canLink', $type->takesLinks($field) && $this->component->policy()->inLevel($this->user, $type->accessTo('link', $field)))
+    /**
+     * @param array<int, StoredFile>    $files Those that are in the form now
+     * @param array<string, int|string> $for   What an upload is for
+     */
+    public function offerFiles(Input $input, array $files, array $for, bool $asPictures = false): self
+    {
+        $input->with('files', (object) array_map(static fn (StoredFile $file) => [
+            'name'  => $file->name,
+            'size'  => FileTypes::sizeText($file->size),
+            'image' => $asPictures ? RouteHelper::file('picture', ['id' => $file->id, 'size' => 'form']) : '',
+        ], $files))
             ->with('url', RouteHelper::task('file.upload'))
-            ->with('send', $this->send + ['field_id' => $field->id])
+            ->with('send', $this->send + $for)
             ->with('part', Uploader::partSize());
+
+        return $this;
     }
 
     private function editor(Input $input, string $path): string

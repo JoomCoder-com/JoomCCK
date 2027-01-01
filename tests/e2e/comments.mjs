@@ -1,65 +1,11 @@
 // Comments on records: who may read and write them, what waits, answers, private ones, votes, and the same without a script.
-import { Browser } from '../lib/browser.mjs';
 import { sql } from '../lib/cli.mjs';
-
-const link = (query) => `index.php?option=com_joomcck&${query}`;
-/** What the tests start from: settings that are not sent stay as they are. */
-const DEFAULTS = {
-  comments_by: 'comments', comments_access: '1', comments_write_access: '2', comments_approve: 'none', comments_edit_own: '1', comments_delete_own: '1', comments_author_moderates: '0',
-  comments_author_closes: '1', comments_level_access: '0', comments_private_write_access: '0', comments_private_access: '0', comments_private_author: '1', comments_vote_access: '0',
-  comments_votes_access: '1', comments_unpublish_at: '0', comments_show: ['title', 'name', 'date', 'avatar'], comments_sort: 'oldest', comments_limit: '20', comments_limit_choice: '0',
-  comments_depth: '5', comments_fold: '0', comments_editor: '0',
-};
-const SEND = 'index.php?option=com_joomcck&format=json&task=comment.';
+import { talk } from '../lib/comments.mjs';
 
 export default async function (w) {
-  const { site, base, check, clean, guest, call, makeApp, submit, formIn, stamp, visitor } = w;
+  const { site, base, check, clean, guest, call, formIn, stamp, visitor } = w;
   const [author1, author2, member, manager, admin] = await Promise.all(['author1', 'author2', 'member1', 'manager1', 'admin'].map((name) => w.person(name)));
-  const made = await makeApp(`Talk ${stamp}`);
-  const ids = { appId: made.data.id, typeId: made.data.types[0] };
-  const settings = (more = {}) => call('types.save', { id: ids.typeId, values: { title: `Talk ${stamp}`, state: '1', params: { submit_access: '1', autopublish: '1', review_edits: '0', default_access: '1', edit_own: '1', ...DEFAULTS, ...more } } });
-  const idOf = (page) => Number(page.url.match(/record\/(\d+)|[?&]id=(\d+)/)?.slice(1).find(Boolean) ?? 0);
-  const add = async (who, title, more = {}) => idOf(await submit(ids, who, { title, ...more }));
-  const page = (who, id, query = '') => who.go(link(`view=record&id=${id}${query}`));
-  const count = (id) => sql(site, `SELECT comments FROM jc7_joomcck_records WHERE id=${id}`);
-
-  /** What a page shows of the comments: [{ id, name, text, depth, tools }] in the order of the page. */
-  const read = ({ text: whole }) => {
-    const text = whole.slice(whole.indexOf('data-jcck-part="list"'));
-    const found = [];
-    let depth = -1;
-    for (const [piece, id] of text.matchAll(/<ol class="jcck-comment-list">|<\/ol>|<li class="jcck-comment[^"]*" id="comment-(\d+)">[\s\S]*?(?=<ol class="jcck-comment-list">|<\/ol>|<li class="jcck-comment)/g)) {
-      if (piece.startsWith('<ol')) depth++;
-      else if (piece === '</ol>') depth--;
-      else found.push({
-        id: Number(id), depth, piece,
-        name: piece.match(/jcck-comment-name">([^<]*)/)?.[1] ?? '',
-        text: piece.match(/<div class="jcck-comment-text">([\s\S]*?)<\/div>/)?.[1] ?? '-',
-        tools: ['Answer', 'Edit', 'Unpublish', 'Publish', 'Delete'].filter((tool) => new RegExp(`>${tool}<`).test(piece)).join(),
-      });
-    }
-    return found;
-  };
-  const texts = (at) => read(at).map(({ text }) => text.replace(/<[^>]*>/g, '')).join('|');
-
-  /** Writes like the script of the page. "answer" and "edit" open the page with that form. */
-  async function write(who, id, text, { answer = 0, edit = 0, more = {}, extra = {} } = {}) {
-    const open = await page(who, id, answer ? `&answer=${answer}` : edit ? `&edit=${edit}` : '');
-    const form = formIn(open);
-    const body = new URLSearchParams({ id: String(id), ...(answer ? { answer } : {}), ...(edit ? { edit } : {}), ...form?.send.with, ...extra, data: JSON.stringify({ ...form?.form.values, text, ...more }) });
-    return send(who, 'save', body, form?.send.token ?? await tokenOf(who, open), form);
-  }
-  async function send(who, task, body, token, form = null) {
-    const sent = await who.go(SEND + task, { method: 'POST', headers: { 'X-CSRF-Token': token ?? '' }, body: new URLSearchParams(body) });
-    let answer = {};
-    try { answer = JSON.parse(sent.text); } catch { /* an error page */ }
-    const next = answer.data ? await who.go(new URL(answer.data.url, base).href) : null;
-    return { status: sent.status, raw: sent.text, form, ...answer, wrong: Object.values(answer.errors ?? {}).flat().join(' '), id: Number(answer.data?.url.match(/comment=(\d+)/)?.[1] ?? 0), next };
-  }
-  const tokenOf = async (who, at) => Browser.token(at.text) ?? Browser.token((await who.go('index.php?option=com_users&view=login')).text);
-  const act = async (who, id, task, fields) => send(who, task, { id, ...fields }, await tokenOf(who, await page(who, id)));
-  /** As if all comments of this test were an hour older, also those of its last run: nobody writes ten in ten minutes, except the people in a test. */
-  const later = () => sql(site, `UPDATE jc7_joomcck_comments c INNER JOIN jc7_joomcck_records r ON r.id=c.record_id SET c.created=c.created - INTERVAL 1 HOUR WHERE r.title IN ('One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Secret')`);
+  const { ids, settings, add, page, count, read, texts, write, send, act, later, link } = await talk(w, `Talk ${stamp}`);
 
   // ---- Off until somebody switches them on
   await later();

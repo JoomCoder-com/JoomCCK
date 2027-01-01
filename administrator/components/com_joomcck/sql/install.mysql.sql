@@ -177,6 +177,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_files` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `record_id` int unsigned NOT NULL DEFAULT 0,
   `field_id` int unsigned NOT NULL DEFAULT 0,
+  `comment_id` int unsigned NOT NULL DEFAULT 0,
   `state` tinyint NOT NULL DEFAULT 0,
   `name` varchar(191) NOT NULL DEFAULT '',
   `ext` varchar(16) NOT NULL DEFAULT '',
@@ -193,6 +194,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_files` (
   `address` char(64) CHARACTER SET ascii NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
   KEY `idx_joomcck_files_record` (`record_id`, `field_id`),
+  KEY `idx_joomcck_files_comment` (`comment_id`),
   KEY `idx_joomcck_files_state` (`state`, `created`),
   KEY `idx_joomcck_files_draft` (`draft_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

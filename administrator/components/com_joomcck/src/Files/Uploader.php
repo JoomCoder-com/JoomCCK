@@ -8,8 +8,6 @@
 
 namespace JoomCoder\Component\Joomcck\Administrator\Files;
 
-use JoomCoder\Component\Joomcck\Administrator\Fields\FileField;
-use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\User\User;
@@ -18,7 +16,7 @@ use Joomla\CMS\User\User;
 
 /**
  * Takes in one file, in parts: a large film gets through however little the server takes at once. The caller has
- * checked that this person may fill in the field.
+ * checked that this person may upload something there.
  */
 final class Uploader
 {
@@ -53,7 +51,7 @@ final class Uploader
      *
      * @throws UploadRefused
      */
-    public function receive(FileField $type, FieldDefinition $field, string $name, int $size, int $id, int $offset, array $part, User $user): array
+    public function receive(UploadRules $rules, string $name, int $size, int $id, int $offset, array $part, User $user): array
     {
         $sent = (string) ($part['tmp_name'] ?? '');
 
@@ -61,7 +59,7 @@ final class Uploader
             throw new UploadRefused(Text::_('COM_JOOMCCK_FILE_NOT_ARRIVED'));
         }
 
-        $file     = $id > 0 ? $this->running($id, $field, $user) : $this->start($type, $field, $name, $size, $user);
+        $file     = $id > 0 ? $this->running($id, $rules, $user) : $this->start($rules, $name, $size, $user);
         $received = $this->append($file, $sent, $id > 0 ? $offset : 0);
 
         if ($received < $file->size) {
@@ -69,7 +67,7 @@ final class Uploader
         }
 
         try {
-            return ['file' => $this->store->finish($file, $this->inspect($file, $type, $field)), 'received' => $received];
+            return ['file' => $this->store->finish($file, $this->inspect($file, $rules)), 'received' => $received];
         } catch (UploadRefused $refused) {
             $this->store->delete($file);
 
@@ -77,36 +75,34 @@ final class Uploader
         }
     }
 
-    private function start(FileField $type, FieldDefinition $field, string $name, int $size, User $user): StoredFile
+    private function start(UploadRules $rules, string $name, int $size, User $user): StoredFile
     {
-        $name    = self::cleanName($name);
-        $endings = $type->endings($field);
-        $most    = $type->mostBytes($field);
+        $name = self::cleanName($name);
 
-        if (!\in_array(FileTypes::of($name), $endings, true)) {
-            throw new UploadRefused(Text::sprintf('COM_JOOMCCK_FILE_ENDING', implode(', ', $endings)));
+        if (!\in_array(FileTypes::of($name), $rules->endings, true)) {
+            throw new UploadRefused(Text::sprintf('COM_JOOMCCK_FILE_ENDING', implode(', ', $rules->endings)));
         }
 
         if ($size < 1) {
             throw new UploadRefused(Text::_('COM_JOOMCCK_FILE_EMPTY'));
         }
 
-        if ($size > $most) {
-            throw new UploadRefused(Text::sprintf('COM_JOOMCCK_FILE_TOO_LARGE', FileTypes::sizeText($most)));
+        if ($size > $rules->bytes) {
+            throw new UploadRefused(Text::sprintf('COM_JOOMCCK_FILE_TOO_LARGE', FileTypes::sizeText($rules->bytes)));
         }
 
         if ($this->store->waiting($user) >= ((int) $user->id > 0 ? self::WAITING : self::WAITING_GUEST)) {
             throw new UploadRefused(Text::_('COM_JOOMCCK_FILE_TOO_MANY_WAITING'));
         }
 
-        return $this->store->begin($field->id, $name, $size, (string) $field->params->get('folder', ''), $user);
+        return $this->store->begin($rules->fieldId, $name, $size, $rules->folder, $user);
     }
 
-    private function running(int $id, FieldDefinition $field, User $user): StoredFile
+    private function running(int $id, UploadRules $rules, User $user): StoredFile
     {
         $file = $this->store->find($id);
 
-        if ($file?->state !== FileState::Uploading || $file->fieldId !== $field->id || !$this->store->isOwner($file, $user)) {
+        if ($file?->state !== FileState::Uploading || $file->fieldId !== $rules->fieldId || !$this->store->isOwner($file, $user)) {
             throw new UploadRefused(Text::_('COM_JOOMCCK_FILE_NOT_ARRIVED'));
         }
 
@@ -146,7 +142,7 @@ final class Uploader
     }
 
     /** @return array<string, mixed> The columns that are known now */
-    private function inspect(StoredFile $file, FileField $type, FieldDefinition $field): array
+    private function inspect(StoredFile $file, UploadRules $rules): array
     {
         $path = $this->store->pathOf($file);
         $info = [];
@@ -161,13 +157,13 @@ final class Uploader
             throw new UploadRefused(Text::sprintf('COM_JOOMCCK_FILE_CONTENT', $file->ext));
         }
 
-        if ($type->kind() === FileTypes::AUDIO) {
+        if ($rules->kind === FileTypes::AUDIO) {
             $tags = AudioTags::read($path);
 
             return ['info' => json_encode($tags ? ['tags' => $tags] : [], JSON_UNESCAPED_UNICODE)];
         }
 
-        if ($type->kind() !== FileTypes::PICTURE) {
+        if ($rules->kind !== FileTypes::PICTURE) {
             return [];
         }
 
@@ -181,7 +177,7 @@ final class Uploader
             throw new UploadRefused(Text::sprintf('COM_JOOMCCK_FILE_TOO_MANY_PIXELS', $found['width'], $found['height']));
         }
 
-        $largest = $type->largest($field);
+        $largest = $rules->largest;
 
         if ($largest !== null && $found['info'] === [] && $largest->of($found['width'], $found['height']) !== [$found['width'], $found['height']]
             && $this->pictures->shrink($path, $file->ext, $largest)) {

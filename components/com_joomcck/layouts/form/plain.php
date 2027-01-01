@@ -17,7 +17,8 @@ use Joomla\CMS\Language\Text;
 /** @var \Joomla\CMS\Layout\FileLayout $this */
 /** @var array $displayData */
 ['form' => $form, 'name' => $group] = $displayData;
-$needs = array_filter($form->inputs, static fn ($input) => !in_array($input->is, ['text', 'email', 'number', 'textarea', 'editor', 'choice', 'hidden'], true)) !== [];
+// Files can be left out.
+$needs = array_filter($form->inputs, static fn ($input) => !in_array($input->is, ['text', 'email', 'number', 'textarea', 'editor', 'choice', 'hidden', 'files'], true)) !== [];
 ?>
 <?php if ($needs) : ?>
     <p class="jcck-form-errors"><?php echo Text::_('COM_JOOMCCK_FORM_NEEDS_SCRIPT'); ?></p>

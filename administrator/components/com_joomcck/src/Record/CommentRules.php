@@ -44,6 +44,11 @@ final class CommentRules
         'height'               => 120,
         'language'             => 'all',
         'feed'                 => 0,
+        'files_access'         => 0,
+        'files_formats'        => 'jpg, jpeg, png, webp, pdf, doc, docx, xls, xlsx, ppt, pptx, zip',
+        'files_size'           => 2,
+        'files_most'           => 3,
+        'files_show'           => ['size', 'downloads'],
     ];
 
     private function __construct(private readonly ?Registry $settings)
@@ -75,6 +80,12 @@ final class CommentRules
     public function areOn(): bool
     {
         return $this->get('by') === 'comments';
+    }
+
+    /** How many files one comment can have. */
+    public function mostFiles(): int
+    {
+        return max(1, $this->int('files_most'));
     }
 
     /** @param string $part "title", "name", "date" or "avatar" */

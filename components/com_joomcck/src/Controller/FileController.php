@@ -18,6 +18,8 @@ use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
 use JoomCoder\Component\Joomcck\Administrator\Files\Pictures;
 use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
 use JoomCoder\Component\Joomcck\Administrator\Files\UploadRefused;
+use JoomCoder\Component\Joomcck\Administrator\Files\UploadRules;
+use JoomCoder\Component\Joomcck\Administrator\Record\CommentRules;
 use JoomCoder\Component\Joomcck\Administrator\Record\Record;
 use JoomCoder\Component\Joomcck\Administrator\Structure\FieldDefinition;
 use JoomCoder\Component\Joomcck\Site\Model\FormModel;
@@ -37,7 +39,7 @@ class FileController extends BaseController
 {
     use AnswersJson;
 
-    /** Takes in one part of a file for a field of the record form. */
+    /** Takes in one part of a file for a field of the record form, or for a comment. */
     public function upload(): void
     {
         try {
@@ -55,9 +57,15 @@ class FileController extends BaseController
     /** Sends a file: to look at or to play, or with download=1 to save it. */
     public function open(): void
     {
+        $component = $this->component();
+        $file      = $component->files()->find($this->input->getInt('id', 0));
+
+        if ($file !== null && $file->commentId > 0) {
+            $this->openOfComment($file);
+        }
+
         [$file, $type, $field, $record] = $this->wanted();
 
-        $component = $this->component();
         $download  = $this->input->getInt('download', 0) === 1;
         $mayHave   = $record === null || $component->policy()->canDownload(
             $this->app->getIdentity(),
@@ -71,12 +79,36 @@ class FileController extends BaseController
             $this->refuse(403, 'COM_JOOMCCK_FILE_NO_DOWNLOAD');
         }
 
-        // A player asks for many parts of one file; only its first request is a download.
-        if ($record !== null && ($download || !$type->plays()) && !preg_match('/^bytes=[1-9]/', $this->input->server->getString('HTTP_RANGE', ''))) {
-            $component->files()->countDownload($file->id);
+        // To play something is no download.
+        if ($record !== null && ($download || !$type->plays())) {
+            $this->countDownload($file);
         }
 
         $this->send($component->files()->pathOf($file), $file->name, $file->ext, !$download);
+    }
+
+    /** Whoever can read a comment can have its files. */
+    private function openOfComment(StoredFile $file): never
+    {
+        $component = $this->component();
+        $user      = $this->app->getIdentity();
+        $record    = $file->state === FileState::Attached ? $component->finder()->find($file->recordId, $user) : null;
+        $comment   = $record === null ? null : $component->comments()->find($component->structure()->app($record->appId), $record, $file->commentId, $user);
+
+        if (!isset($comment->files[$file->id])) {
+            $this->refuse(404);
+        }
+
+        $this->countDownload($file);
+        $this->send($component->files()->pathOf($file), $file->name, $file->ext, $this->input->getInt('download', 0) !== 1);
+    }
+
+    /** A browser may ask for a file in many parts; only the first request is a download. */
+    private function countDownload(StoredFile $file): void
+    {
+        if (!preg_match('/^bytes=[1-9]/', $this->input->server->getString('HTTP_RANGE', ''))) {
+            $this->component()->files()->countDownload($file->id);
+        }
     }
 
     /** Makes a smaller copy of a picture, if there is none yet, and sends it. */
@@ -171,7 +203,23 @@ class FileController extends BaseController
             throw new UploadRefused(Text::_('JINVALID_TOKEN'));
         }
 
-        // The same question as for the form itself: may this person add or change this record?
+        $done = $this->component()->uploader()->receive(
+            $this->input->getCmd('for', '') === 'comment' ? $this->rulesForComment() : $this->rulesForField(),
+            $this->input->post->getString('name', ''),
+            $this->input->post->getInt('size', 0),
+            $this->input->post->getInt('file_id', 0),
+            $this->input->post->getInt('offset', 0),
+            $this->input->files->get('part', [], 'raw') ?: [],
+            $this->app->getIdentity()
+        );
+        $file = $done['file'];
+
+        return ['data' => ['id' => $file->id, 'received' => $done['received'], 'done' => $file->state === FileState::Ready, 'name' => $file->name]];
+    }
+
+    /** The same question as for the form itself: may this person fill in this field, when adding or changing this record? */
+    private function rulesForField(): UploadRules
+    {
         /** @var FormModel $model */
         $model             = $this->getModel('Form', 'Site');
         [, $type, $record] = $model->getSubject();
@@ -186,19 +234,27 @@ class FileController extends BaseController
             throw new AccessDenied();
         }
 
-        $done = $component->uploader()->receive(
-            $plugin,
-            $field,
-            $this->input->post->getString('name', ''),
-            $this->input->post->getInt('size', 0),
-            $this->input->post->getInt('file_id', 0),
-            $this->input->post->getInt('offset', 0),
-            $this->input->files->get('part', [], 'raw') ?: [],
-            $user
-        );
-        $file = $done['file'];
+        return UploadRules::ofField($plugin, $field);
+    }
 
-        return ['data' => ['id' => $file->id, 'received' => $done['received'], 'done' => $file->state === FileState::Ready, 'name' => $file->name]];
+    /** May this person write a comment here with files, or change this one? */
+    private function rulesForComment(): UploadRules
+    {
+        $component = $this->component();
+        $user      = $this->app->getIdentity();
+        $record    = $component->finder()->find($this->input->getInt('id', 0), $user) ?? throw new \RuntimeException('', 404);
+        $app       = $component->structure()->app($record->appId);
+        $id        = $this->input->getInt('edit', 0);
+        $comment   = $id === 0 ? null : $component->comments()->find($app, $record, $id, $user) ?? throw new \RuntimeException('', 404);
+        $mayWrite  = $comment === null
+            ? $component->policy()->can($user, Ability::WriteComment, $app, null, $record)
+            : $component->policy()->canEditComment($user, $app, $record, $comment);
+
+        if (!$mayWrite || !$component->policy()->canAddCommentFiles($user, $record)) {
+            throw new AccessDenied();
+        }
+
+        return UploadRules::ofComments(CommentRules::of($component->structure()->type($record->typeId)));
     }
 
     /**
@@ -220,7 +276,8 @@ class FileController extends BaseController
             return $type instanceof FileField ? [$file, $type, $field, null] : $this->refuse(404);
         }
 
-        if ($file?->state !== FileState::Attached) {
+        // One without a field came with a comment, which has its own rules: see open().
+        if ($file?->state !== FileState::Attached || $file->fieldId === 0) {
             $this->refuse(404);
         }
 

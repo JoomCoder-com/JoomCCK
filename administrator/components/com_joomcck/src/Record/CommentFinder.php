@@ -11,6 +11,7 @@ namespace JoomCoder\Component\Joomcck\Administrator\Record;
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Access\Policy;
 use JoomCoder\Component\Joomcck\Administrator\Access\Visitor;
+use JoomCoder\Component\Joomcck\Administrator\Files\FileStore;
 use JoomCoder\Component\Joomcck\Administrator\Structure\AppDefinition;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Factory;
@@ -31,7 +32,8 @@ final class CommentFinder
     public function __construct(
         private readonly DatabaseInterface $db,
         private readonly Policy $policy,
-        private readonly StructureRepository $structure
+        private readonly StructureRepository $structure,
+        private readonly FileStore $files
     ) {
     }
 
@@ -70,7 +72,7 @@ final class CommentFinder
             ->order($db->quoteName(['c.created', 'c.id']));
         $below  = [];
 
-        foreach ($db->setQuery($query)->loadObjectList() ?: [] as $row) {
+        foreach ($this->withFiles($db->setQuery($query)->loadObjectList() ?: []) as $row) {
             $below[(int) $row->parent_id][(int) $row->id] = $row;
         }
 
@@ -94,7 +96,7 @@ final class CommentFinder
                 ->bind(':id', $id, ParameterType::INTEGER)
         )->loadObject();
 
-        return $row ? $this->make($row, $this->levelOf($row), [], $this->policy->can($user, Ability::Moderate, $app)) : null;
+        return $row ? $this->make($this->withFiles([$row])[0], $this->levelOf($row), [], $this->policy->can($user, Ability::Moderate, $app)) : null;
     }
 
     /** @return Comment[] For a feed: comments and answers in one list, the newest first */
@@ -184,6 +186,18 @@ final class CommentFinder
         }
 
         return '(' . $where . ')';
+    }
+
+    /** @param object[] $rows @return object[] With the files of those this person can read */
+    private function withFiles(array $rows): array
+    {
+        $files = $this->files->ofComments(array_map(static fn (object $row) => (int) $row->id, array_filter($rows, static fn (object $row) => (int) $row->shown === 1)));
+
+        foreach ($rows as $row) {
+            $row->files = $files[(int) $row->id] ?? [];
+        }
+
+        return $rows;
     }
 
     private function from(Record $record): QueryInterface
@@ -299,6 +313,7 @@ final class CommentFinder
             $level,
             $answers,
             (bool) ($row->answered ?? false),
+            $row->files ?? [],
         ]);
     }
 }

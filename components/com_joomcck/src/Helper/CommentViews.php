@@ -10,6 +10,8 @@ namespace JoomCoder\Component\Joomcck\Site\Helper;
 
 use JoomCoder\Component\Joomcck\Administrator\Access\Ability;
 use JoomCoder\Component\Joomcck\Administrator\Extension\JoomcckComponent;
+use JoomCoder\Component\Joomcck\Administrator\Files\FileTypes;
+use JoomCoder\Component\Joomcck\Administrator\Files\StoredFile;
 use JoomCoder\Component\Joomcck\Administrator\Record\Comment;
 use JoomCoder\Component\Joomcck\Administrator\Record\CommentPage;
 use JoomCoder\Component\Joomcck\Administrator\Record\CommentRules;
@@ -203,7 +205,25 @@ final class CommentViews
         $send = ['id' => $this->record->id] + array_filter(['answer' => $parent->id ?? 0, 'edit' => $comment->id ?? 0]);
         $page = new FormPage($this->component, $this->user, $this->app, $form, 'comment.save', $send, $this->target === null ? '' : $this->url($this->target));
 
+        if (($input = $form->input('files')) !== null) {
+            $page->offerFiles($input, $comment->files ?? [], ['for' => 'comment']);
+        }
+
         return $page->withButton(Text::_($comment === null ? 'COM_JOOMCCK_COMMENT_SEND' : 'JSAVE'), $this->target !== null);
+    }
+
+    /** @return array<int, array{name: string, ext: string, url: string, size: string, downloads: int|null}> The files of a comment, as they are shown */
+    public function files(Comment $comment): array
+    {
+        $shown = (array) $this->rules->get('files_show');
+
+        return array_map(static fn (StoredFile $file) => [
+            'name'      => $file->name,
+            'ext'       => $file->ext,
+            'url'       => RouteHelper::file('open', ['id' => $file->id]),
+            'size'      => \in_array('size', $shown, true) ? FileTypes::sizeText($file->size) : '',
+            'downloads' => \in_array('downloads', $shown, true) ? $file->hits : null,
+        ], $comment->files);
     }
 
     /** How high the text area is, in pixels. */
