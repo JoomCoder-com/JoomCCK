@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS `#__joomcck_records` (
   KEY `idx_joomcck_records_list` (`app_id`, `state`, `created`),
   KEY `idx_joomcck_records_featured` (`app_id`, `state`, `featured`, `created`),
   KEY `idx_joomcck_records_rating` (`app_id`, `state`, `rating`),
-  KEY `idx_joomcck_records_type` (`type_id`),
+  KEY `idx_joomcck_records_type` (`type_id`, `title`(50)),
   KEY `idx_joomcck_records_author` (`created_by`),
   KEY `idx_joomcck_records_featured_down` (`featured_down`),
   KEY `idx_joomcck_records_alias` (`alias`)

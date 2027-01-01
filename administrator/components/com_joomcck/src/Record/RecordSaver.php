@@ -28,7 +28,6 @@ use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
-use Joomla\String\StringHelper;
 
 \defined('_JEXEC') or die;
 
@@ -47,7 +46,8 @@ final class RecordSaver
         private readonly TagStore $tags,
         private readonly RecordFiles $files,
         private readonly Policy $policy,
-        private readonly RecordDetails $details
+        private readonly RecordDetails $details,
+        private readonly TitleRules $titles
     ) {
     }
 
@@ -93,7 +93,7 @@ final class RecordSaver
         $input['alias'] = '';
 
         if (($input['title'] ?? null) === $record->title) {
-            $input['title'] = StringHelper::increment($record->title);
+            $input['title'] = $this->titles->next($type, $record->title);
         }
 
         $made = [];
@@ -225,8 +225,19 @@ final class RecordSaver
         $id = Transaction::run($this->db, function () use ($record, $row, $values, $chosen, $tags, $seen, $user): int {
             // The lock has to be the first query: from the first one on, MySQL shows this transaction the
             // data as it was then, and making a table object already runs a query.
+            $type = $this->structure->type($record->typeId ?? $row['type_id']);
+
+            if (isset($row['title']) && $row['title'] !== $record?->title) {
+                $this->titles->hold($type);
+            }
+
             if ($record !== null) {
                 $row['version'] = $this->lockVersion($record->id, $seen) + 1;
+            }
+
+            // Somebody else can have taken it since the form was checked.
+            if (isset($row['title']) && !$this->titles->allows($type, $row['title'], $record)) {
+                throw new InvalidRecord(['title' => Text::_('COM_JOOMCCK_ERROR_TITLE_TAKEN')]);
             }
 
             $table = $this->mvc->createTable('Record', 'Administrator');
@@ -367,6 +378,8 @@ final class RecordSaver
 
         if ($data->get('title') === '' && !$data->isRefused('title')) {
             $data->refuse('title', $form->input('title')->requiredText());
+        } elseif (!$data->isRefused('title') && !$this->titles->allows($type, (string) $data->get('title'), $record)) {
+            $data->refuse('title', Text::_('COM_JOOMCCK_ERROR_TITLE_TAKEN'));
         }
 
         return [$data, $chosen, $tags, $values];

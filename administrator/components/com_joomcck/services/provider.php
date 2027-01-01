@@ -37,6 +37,7 @@ use JoomCoder\Component\Joomcck\Administrator\Record\Ratings;
 use JoomCoder\Component\Joomcck\Administrator\Record\RecordSaver;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagChoice;
 use JoomCoder\Component\Joomcck\Administrator\Record\TagStore;
+use JoomCoder\Component\Joomcck\Administrator\Record\TitleRules;
 use JoomCoder\Component\Joomcck\Administrator\Settings\AppSettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\CategorySettings;
 use JoomCoder\Component\Joomcck\Administrator\Settings\Choices;
@@ -189,7 +190,8 @@ return new class () implements ServiceProviderInterface {
                 $c->get(TagStore::class),
                 $c->get(RecordFiles::class),
                 $c->get(Policy::class),
-                $c->get(RecordDetails::class)
+                $c->get(RecordDetails::class),
+                new TitleRules($c->get(DatabaseInterface::class))
             )
         );
         $container->share(

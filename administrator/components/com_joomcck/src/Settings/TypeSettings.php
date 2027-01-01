@@ -12,6 +12,7 @@ use JoomCoder\Component\Joomcck\Administrator\Form\Block;
 use JoomCoder\Component\Joomcck\Administrator\Form\Condition;
 use JoomCoder\Component\Joomcck\Administrator\Form\Form;
 use JoomCoder\Component\Joomcck\Administrator\Form\Input;
+use JoomCoder\Component\Joomcck\Administrator\Record\TitleRules;
 use JoomCoder\Component\Joomcck\Administrator\Structure\StructureRepository;
 use Joomla\CMS\Language\Text;
 
@@ -35,7 +36,7 @@ final class TypeSettings
                 Input::textarea('description', 3)->label(Text::_('JGLOBAL_DESCRIPTION'))->inLanguages(),
                 Input::menu('state')->label(Text::_('JSTATUS'))->required()->options($this->choices->states())->default(1)
             ),
-            ...Block::under('params', [$this->adding(), $this->details(), $this->categories($id), $this->rating(), $this->tags()])
+            ...Block::under('params', [$this->adding(), $this->titles(), $this->details(), $this->categories($id), $this->rating(), $this->tags()])
         );
     }
 
@@ -56,6 +57,15 @@ final class TypeSettings
             Input::toggle('preview', true)->label(Text::_('COM_JOOMCCK_PREVIEW'))->help(Text::_('COM_JOOMCCK_PREVIEW_DESC')),
             Input::toggle('drafts', true)->label(Text::_('COM_JOOMCCK_DRAFTS'))->help(Text::_('COM_JOOMCCK_DRAFTS_DESC')),
             Input::level('default_access')->label(Text::_('COM_JOOMCCK_DEFAULT_ACCESS'))->default(1)
+        );
+    }
+
+    private function titles(): Block
+    {
+        return Block::box(
+            Text::_('COM_JOOMCCK_TITLES'),
+            Input::number('title_max')->label(Text::_('COM_JOOMCCK_TITLE_MAX'))->help(Text::sprintf('COM_JOOMCCK_TITLE_MAX_DESC', TitleRules::LONGEST))->min(0)->max(TitleRules::LONGEST)->default(0),
+            Input::toggle('title_unique')->label(Text::_('COM_JOOMCCK_TITLE_UNIQUE'))->help(Text::_('COM_JOOMCCK_TITLE_UNIQUE_DESC'))
         );
     }
 

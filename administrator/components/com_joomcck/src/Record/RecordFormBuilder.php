@@ -50,7 +50,7 @@ final class RecordFormBuilder
     public function build(AppDefinition $app, TypeDefinition $type, Arrangement $form, ?Record $record, User $user, int $categoryId = 0): Form
     {
         $values = ['title' => $record->title ?? '', 'version' => (string) ($record->version ?? '')];
-        $inputs = ['title' => $this->titleInput()];
+        $inputs = ['title' => $this->titleInput($type)];
 
         if (($categories = $this->categoryInput($app, $type, $record, $user, $categoryId)) !== null) {
             [$inputs['categories'], $values['categories']] = $categories;
@@ -110,7 +110,7 @@ final class RecordFormBuilder
             return [];
         }
 
-        $inputs = ['title' => $this->titleInput()];
+        $inputs = ['title' => $this->titleInput($type)];
 
         foreach ($this->editableFields($type, $user, false) as $field) {
             $inputs['fields.' . $field->name] = $this->fieldInput($field);
@@ -135,7 +135,7 @@ final class RecordFormBuilder
             }
         }
 
-        return $path === 'title' ? $this->titleInput() : null;
+        return $path === 'title' ? $this->titleInput($type) : null;
     }
 
     /**
@@ -145,7 +145,7 @@ final class RecordFormBuilder
      */
     public function questions(?AppDefinition $app, TypeDefinition $type, ?User $user = null): array
     {
-        $inputs = ['title' => $this->titleInput()];
+        $inputs = ['title' => $this->titleInput($type)];
         $tree   = $app !== null && (int) $type->params->get('category_access', 1) !== 0 ? $this->structure->categories($app->id) : null;
 
         if ($tree !== null && !$tree->isEmpty()) {
@@ -199,9 +199,9 @@ final class RecordFormBuilder
         ));
     }
 
-    private function titleInput(): Input
+    private function titleInput(TypeDefinition $type): Input
     {
-        return Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(255);
+        return Input::text('title')->label(Text::_('JGLOBAL_TITLE'))->required()->max(TitleRules::longest($type));
     }
 
     private function tagInput(TypeDefinition $type): Input

@@ -152,7 +152,7 @@ In these cases the proposal is debatable, or somebody loses something.
 | F15 | Types with own fields, form and rules | Keep | Free | done | Same as in 6. |
 | F16 | One type used in several Apps | Keep | Free | done | Same as in 6. |
 | F17 | Title typed, built from fields, or none | Keep | Free | part | Typed, or filled in with other answers, also when nobody sees the question: see `forms.md`. The upgrade does not take this setting over yet. |
-| F18 | Unique titles, length of titles | Keep | Free | planned | Same as in 6. |
+| F18 | Unique titles, length of titles | Keep | Free | done | Most characters, and every title only once, in the settings of the content type. |
 | F19 | Previous and next links | Keep | Free | planned | Same as in 6. |
 | F20 | Field groups with title, text and icon | Keep | Free | planned | Same as in 6. |
 | F21 | Drag and drop builder, conditional fields | New | Free | part | One builder for forms, filters, the card and the page of a record. Forms and filters work today, with boxes, rows, tabs, steps, rules between questions and a preview. What people type is kept as a draft, they can look at the page before they save, and change single answers where they read them. See `forms.md`. |
@@ -678,9 +678,9 @@ Tab "Properties". 41 settings.
 | 126 | `default_extend` | Prolong for X days | Keep | Free | planned | Days added when a record is prolonged. |
 | 127 | `item_expire_access` | Change article access level on when expired | Keep | Free | planned | Access level a record gets when it expires. |
 | 128 | `item_title` | Record title mode | Keep | Free | part | Title typed by the author, built from fields, or none. Typed titles work today. |
-| 129 | `item_title_unique` | Unique title | Keep | Free | planned | Two records can't have the same title. |
+| 129 | `item_title_unique` | Unique title | Keep | Free | done | "Every title only once", in all Apps with this content type. Records in the trash do not count. |
 | 130 | `item_title_composite` | Composite title mask | Keep | Free | planned | Pattern of the title. It uses field names in place of field numbers. |
-| 131 | `item_title_limit` | Limit title characters | Keep | Free | planned | Most characters in the title. |
+| 131 | `item_title_limit` | Limit title characters | Keep | Free | done | Most characters in the title. |
 | 132 | `item_can_view_tag` | Who can view tags | Keep | Free | done | Who sees tags. |
 | 133 | `item_can_add_tag`, `item_can_attach_tag` | Who can add new/remove tags; Who can attach exist/remove tags | Merge | Free | done | One access setting, and a switch "Can add new tags". |
 | 134 | `item_tag_htmltags` | Tag cloud html tags | **Drop** | Free | - | Old way to size a tag cloud. CSS classes from small to large replace it. |

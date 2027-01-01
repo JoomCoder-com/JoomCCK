@@ -66,6 +66,10 @@ When none of the answers in a text is there yet, it stays empty.
 This is also how you make the title of a record from its fields: choose Title, fill it in with
 `{fields.kind} in {fields.city}`, and set "People can change it" to "No, and nobody sees it".
 
+The settings of the content type say how long a title can be, and whether every title can be there only once. They count in
+all its forms, and for titles made of answers too: one that is too long is cut. Records from before such a rule keep the
+title they have.
+
 **Questions people can't change.** A new record gets what the question is filled in with. A record that exists gets that
 too, or keeps what it has when nothing is filled in.
 
