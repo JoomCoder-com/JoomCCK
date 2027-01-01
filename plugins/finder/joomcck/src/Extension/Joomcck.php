@@ -38,6 +38,17 @@ final class Joomcck extends Adapter implements SubscriberInterface
     use DatabaseAwareTrait;
 
     /**
+     * Fields whose values are no text for everybody: passwords, sales, steps that open later.
+     */
+    private const NOT_INDEXED = ['passwd', 'paytodownload', 'paytoaccess', 'payvoucher', 'register', 'signature',
+        'related_access', 'dripcontent', 'j2store', 'q2c'];
+
+    /**
+     * Fields that store files.
+     */
+    private const FILE_FIELDS = ['uploads', 'gallery', 'image', 'audio', 'video'];
+
+    /**
      * The plugin identifier.
      *
      * @var    string
@@ -244,13 +255,7 @@ final class Joomcck extends Adapter implements SubscriberInterface
 
         // Handle JoomCCK records
         if ($context === 'com_joomcck.record' || $context === 'com_joomcck.form') {
-            // Check if the access levels are different.
-            if (!$isNew && $this->old_access != $row->access) {
-                // Process the change.
-                $this->itemAccessChange($row);
-            }
-
-            // Reindex the item.
+            // Reindex the item, with its access level and state.
             $this->reindex($row->id);
         }
 
@@ -276,13 +281,6 @@ final class Joomcck extends Adapter implements SubscriberInterface
     public function onFinderBeforeSave(Event $event): void
     {
         [$context, $row, $isNew] = $this->getEventValues($event, 'getContext', 'getItem', 'getIsNew');
-
-        // Handle JoomCCK records
-        if ($context === 'com_joomcck.record' || $context === 'com_joomcck.form') {
-            if (!$isNew) {
-                $this->checkItemAccess($row);
-            }
-        }
 
         // Handle JoomCCK category access
         if ($context === 'com_joomcck.category') {
@@ -360,10 +358,19 @@ final class Joomcck extends Adapter implements SubscriberInterface
         // Set basic properties
         $item->title  = $itemCCK->title;
         $item->alias  = $itemCCK->alias ?? '';
-        $item->access = $itemCCK->access;
+        $item->access = $this->getClosestAccess($itemCCK, $itemSection);
 
-        // Prepare body from fieldsdata - this is the aggregated field content
-        $item->body = $this->prepareFieldsData($itemCCK);
+        // Only what everybody who finds the record may read on its page.
+        $fields = $this->getFieldRows((int) $itemCCK->type_id);
+        $open   = array_filter($fields, fn($field) => $this->isOpenField($field, (int) $item->access));
+
+        // fieldsdata is the text of all searchable fields together. With a closed one in it, the
+        // values of the open fields are used instead.
+        $closedText = array_filter(
+            array_diff_key($fields, $open),
+            fn($field) => $field->published && $field->params->get('core.searchable')
+        );
+        $item->body = $closedText ? '' : $this->prepareFieldsData($itemCCK);
 
         // Prepare summary from metadata
         $item->summary = $itemCCK->meta_descr ?? '';
@@ -400,6 +407,12 @@ final class Joomcck extends Adapter implements SubscriberInterface
         // Translate the state. Records should only be published if the category is published.
         $catState    = $item->cat_state ?? 1;
         $item->state = $this->translateState($item->state, $catState);
+
+        // Nobody finds a record whose page is closed.
+        if ($itemCCK->hidden || empty($itemType->published) || empty($itemSection->published)
+            || !$itemSection->params->get('general.status', 1)) {
+            $item->state = 0;
+        }
 
         // Get configured taxonomies
         $defaultTaxonomies = ['type', 'section', 'category', 'language', 'author', 'tags'];
@@ -445,8 +458,8 @@ final class Joomcck extends Adapter implements SubscriberInterface
         }
 
         // Index custom fields if enabled
-        if ($this->params->get('index_custom_fields', 1)) {
-            $this->addCustomFieldsToIndex($item, $itemCCK, $itemType);
+        if ($closedText || $this->params->get('index_custom_fields', 1)) {
+            $this->addCustomFieldsToIndex($item, $itemCCK, $open);
         }
 
         // Get content extras
@@ -454,6 +467,78 @@ final class Joomcck extends Adapter implements SubscriberInterface
 
         // Index the item.
         $this->indexer->index($item);
+    }
+
+    /**
+     * The access level of a record in the index. Its page also needs the level of the section and of
+     * its categories, and the index has room for one: the most restrictive, as in
+     * joomcckCategoryAccessChange().
+     *
+     * @param   object  $record   The JoomCCK record object.
+     * @param   object  $section  The section of the record.
+     *
+     * @return  integer
+     *
+     * @since   6.4.11
+     */
+    private function getClosestAccess(object $record, object $section): int
+    {
+        $levels     = [(int) $record->access, (int) ($section->access ?? 1)];
+        $categories = \is_string($record->categories) ? json_decode($record->categories, true) : $record->categories;
+
+        foreach (array_filter(array_keys((array) $categories)) as $id) {
+            $levels[] = (int) (\ItemsStore::getCategory($id)->access ?? 1);
+        }
+
+        return max($levels);
+    }
+
+    /**
+     * The fields of a type, by id.
+     *
+     * @param   integer  $typeId  The id of the type.
+     *
+     * @return  array
+     *
+     * @since   6.4.11
+     */
+    private function getFieldRows(int $typeId): array
+    {
+        static $rows = [];
+
+        if (!isset($rows[$typeId])) {
+            $db    = $this->getDatabase();
+            $query = $db->getQuery(true)
+                ->select($db->quoteName(['id', 'field_type', 'published', 'params']))
+                ->from($db->quoteName('#__js_res_fields'))
+                ->where($db->quoteName('type_id') . ' = ' . $typeId);
+
+            $rows[$typeId] = $db->setQuery($query)->loadObjectList('id');
+
+            foreach ($rows[$typeId] as $row) {
+                $row->params = new Registry($row->params);
+            }
+        }
+
+        return $rows[$typeId];
+    }
+
+    /**
+     * Does the page of a record show this field to everybody who finds the record?
+     *
+     * @param   object   $field   A row of getFieldRows().
+     * @param   integer  $access  The access level of the record in the index.
+     *
+     * @return  boolean
+     *
+     * @since   6.4.11
+     */
+    private function isOpenField(object $field, int $access): bool
+    {
+        return $field->published
+            && !\in_array($field->field_type, self::NOT_INDEXED)
+            && ($field->params->get('core.show_intro') || $field->params->get('core.show_full'))
+            && \in_array((int) $field->params->get('core.field_view_access', 1), [1, $access]);
     }
 
     /**
@@ -557,20 +642,16 @@ final class Joomcck extends Adapter implements SubscriberInterface
     /**
      * Add custom field values to the index.
      *
-     * @param   Result       $item     The indexer result object.
-     * @param   object       $record   The JoomCCK record object.
-     * @param   object|null  $type     The content type object.
+     * @param   Result  $item    The indexer result object.
+     * @param   object  $record  The JoomCCK record object.
+     * @param   array   $open    The fields whose values may be found, by id.
      *
      * @return  void
      *
      * @since   5.0.0
      */
-    protected function addCustomFieldsToIndex(Result $item, object $record, ?object $type): void
+    protected function addCustomFieldsToIndex(Result $item, object $record, array $open): void
     {
-        if (!$type) {
-            return;
-        }
-
         // Get field values from record
         $fieldValues = [];
 
@@ -589,7 +670,11 @@ final class Joomcck extends Adapter implements SubscriberInterface
         // Extract text content from field values
         $fieldTexts = [];
 
-        foreach ($fieldValues as $fieldId => $value) {
+        foreach (array_intersect_key($fieldValues, $open) as $fieldId => $value) {
+            if (\in_array($open[$fieldId]->field_type, self::FILE_FIELDS)) {
+                $value = $this->getFileTexts($value);
+            }
+
             $textValue = $this->extractTextFromFieldValue($value);
 
             if (!empty($textValue)) {
@@ -600,6 +685,29 @@ final class Joomcck extends Adapter implements SubscriberInterface
         if (!empty($fieldTexts)) {
             $item->body .= ' ' . implode(' ', $fieldTexts);
         }
+    }
+
+    /**
+     * The texts people wrote for the files of a field, without names and paths on the server.
+     *
+     * @param   mixed  $value  The value of a file field.
+     *
+     * @return  array
+     *
+     * @since   6.4.11
+     */
+    private function getFileTexts($value): array
+    {
+        $value = (array) (\is_string($value) ? json_decode($value, true) : $value);
+        $texts = [];
+
+        array_walk_recursive($value, function ($text, $key) use (&$texts) {
+            if (\in_array($key, ['realname', 'title', 'description', 'image_title'], true)) {
+                $texts[] = (string) $text;
+            }
+        });
+
+        return $texts;
     }
 
     /**
@@ -726,13 +834,18 @@ final class Joomcck extends Adapter implements SubscriberInterface
         $query = $db->createQuery()
             ->select([
                 $db->quoteName('a.id'),
-                $db->quoteName('a.access'),
+                'GREATEST(' . $db->quoteName('a.access') . ', ' . $db->quoteName('s.access') . ') AS ' . $db->quoteName('access'),
             ])
             ->from($db->quoteName('#__js_res_record', 'a'))
             ->join(
                 'INNER',
                 $db->quoteName('#__js_res_record_category', 'rc')
                 . ' ON ' . $db->quoteName('rc.record_id') . ' = ' . $db->quoteName('a.id')
+            )
+            ->join(
+                'INNER',
+                $db->quoteName('#__js_res_sections', 's')
+                . ' ON ' . $db->quoteName('s.id') . ' = ' . $db->quoteName('a.section_id')
             )
             ->where($db->quoteName('rc.catid') . ' = :categoryId')
             ->bind(':categoryId', $row->id, ParameterType::INTEGER);
@@ -829,7 +942,9 @@ final class Joomcck extends Adapter implements SubscriberInterface
             $db->quoteName('#__users', 'u')
             . ' ON ' . $db->quoteName('u.id') . ' = ' . $db->quoteName('a.user_id')
         )
-        ->group($db->quoteName('a.id'));
+        ->group($db->quoteName('a.id'))
+        // Records are read in batches: without an order, MySQL 8 leaves some out.
+        ->order($db->quoteName('a.id'));
 
         return $query;
     }

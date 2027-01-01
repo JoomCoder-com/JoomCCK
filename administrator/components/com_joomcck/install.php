@@ -72,6 +72,7 @@ class com_joomcckInstallerScript
 
         if (version_compare($this->currentVersion, '6.4.11', '<')) {
             $this->_disableSvgIcons();
+            $this->_unlistHiddenRecords();
         }
 
         //$this->_joomcck();
@@ -138,6 +139,23 @@ class com_joomcckInstallerScript
         $db = \Joomla\CMS\Factory::getDbo();
         $db->setQuery("UPDATE `#__js_res_category_user` SET `icon` = '' WHERE `icon` LIKE '%.svg' OR `icon` LIKE '%/%' OR `icon` LIKE '%\\\\\\\\%'");
         $db->execute();
+    }
+
+    /**
+     * Before 6.4.11 hidden records were in the Smart Search index. They come back when they are shown
+     * again and indexed.
+     */
+    private function _unlistHiddenRecords()
+    {
+        $db = \Joomla\CMS\Factory::getDbo();
+
+        try {
+            $db->setQuery("UPDATE `#__finder_links` SET `state` = 0, `md5sum` = ''
+                WHERE `url` IN (SELECT CONCAT('index.php?option=com_joomcck&view=record&id=', `id`) FROM `#__js_res_record` WHERE `hidden` = 1)");
+            $db->execute();
+        } catch (\Exception $e) {
+            \Joomla\CMS\Factory::getApplication()->enqueueMessage($e->getMessage(), 'warning');
+        }
     }
 
     private function _createLink()

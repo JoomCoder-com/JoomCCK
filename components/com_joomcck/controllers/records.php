@@ -340,6 +340,7 @@ class JoomcckControllerRecords extends MControllerAdmin
 
 		$this->record->hidden = 1;
 		$this->record->store();
+		$this->_index();
 
 		ATlog::log($this->record, ATlog::REC_HIDDEN);
 
@@ -357,6 +358,7 @@ class JoomcckControllerRecords extends MControllerAdmin
 
 		$this->record->hidden = 0;
 		$this->record->store();
+		$this->_index();
 
 		ATlog::log($this->record, ATlog::REC_UNHIDDEN);
 
@@ -426,6 +428,7 @@ class JoomcckControllerRecords extends MControllerAdmin
 
 		$this->record->published = 0;
 		$this->record->store();
+		$this->_index();
 
 		if($this->record->user_id)
 		{
@@ -453,6 +456,7 @@ class JoomcckControllerRecords extends MControllerAdmin
 		$this->record->published = 1;
 		$this->record->pubtime   = \Joomla\CMS\Factory::getDate()->toSql();
 		$this->record->store();
+		$this->_index();
 
 		if($this->record->user_id)
 		{
@@ -622,6 +626,7 @@ class JoomcckControllerRecords extends MControllerAdmin
 		}
 
 		ATlog::log($this->record, ATlog::REC_DELETE);
+		$this->_index('onFinderAfterDelete');
 		$this->_finish(\Joomla\CMS\Language\Text::_('CMSG_RECDELETEDOK'));
 
 		\Joomla\CMS\Plugin\PluginHelper::importPlugin('mint');
@@ -654,6 +659,16 @@ class JoomcckControllerRecords extends MControllerAdmin
 			$url = $this->_getUrl();
 		}
 		$this->setRedirect(\Joomla\CMS\Router\Route::_($url, FALSE));
+	}
+
+	/**
+	 * Smart Search shows records from its index: update it now, or people find the record until the
+	 * next indexing.
+	 */
+	private function _index($event = 'onFinderAfterSave')
+	{
+		\Joomla\CMS\Plugin\PluginHelper::importPlugin('finder');
+		\Joomla\CMS\Factory::getApplication()->triggerEvent($event, array('com_joomcck.record', $this->record, FALSE));
 	}
 
 	protected function _finish($msg, $err = FALSE)
