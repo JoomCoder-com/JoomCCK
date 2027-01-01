@@ -17,8 +17,7 @@ final class ToldMessage
         public readonly Message $message,
         /** One sentence, without HTML */
         public readonly string $text,
-        /** The same as HTML: the title of the record is a link */
-        public readonly string $html,
+        private readonly string $html,
         /** Where it can be seen; empty when it is not there any more, or not for this person */
         public readonly string $url,
         /** The start of the comment it is about, or '' */
@@ -26,5 +25,11 @@ final class ToldMessage
         /** Is it about something this person can't see any more? Then the text only says that. */
         public readonly bool $isGone = false
     ) {
+    }
+
+    /** The same as the text, as HTML: the title of the record is a link. */
+    public function html(): string
+    {
+        return $this->html;
     }
 }

@@ -16,7 +16,6 @@ use Joomla\CMS\Language\Text;
 /** @var array $displayData */
 $page     = $displayData['page'];
 $messages = $page->messages();
-$pages    = $page->pages();
 $isNew    = array_filter($messages, static fn ($told) => !$told->message->isRead) !== [];
 $isRead   = array_filter($messages, static fn ($told) => $told->message->isRead) !== [];
 ?>
@@ -39,7 +38,7 @@ $isRead   = array_filter($messages, static fn ($told) => $told->message->isRead)
                         <?php if (!$told->message->isRead) : ?>
                             <span class="jcck-badge"><?php echo Text::_('COM_JOOMCCK_MESSAGE_IS_NEW'); ?></span>
                         <?php endif; ?>
-                        <?php echo $told->html; ?>
+                        <?php echo $told->html(); ?>
                     </p>
                     <?php if ($told->quote !== '') : ?>
                         <blockquote class="jcck-message-quote"><?php echo $this->escape($told->quote); ?></blockquote>
@@ -52,7 +51,7 @@ $isRead   = array_filter($messages, static fn ($told) => $told->message->isRead)
             </li>
         <?php endforeach; ?>
     </ul>
-    <?php if ($pages !== '') : ?>
-        <nav class="jcck-pagination" aria-label="<?php echo $this->escape(Text::_('JLIB_HTML_PAGINATION')); ?>"><?php echo $pages; ?></nav>
+    <?php if ($page->pages() !== '') : ?>
+        <nav class="jcck-pagination" aria-label="<?php echo $this->escape(Text::_('JLIB_HTML_PAGINATION')); ?>"><?php echo $page->pages(); ?></nav>
     <?php endif; ?>
 <?php endif; ?>

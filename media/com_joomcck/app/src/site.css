@@ -9,6 +9,7 @@
 .com-joomcck .jcck-title { @apply jcck:m-0; overflow-wrap: anywhere; }
 .com-joomcck .jcck-lead { @apply jcck:mt-2 jcck:mb-0 jcck:max-w-prose; color: var(--jcck-muted); }
 .com-joomcck .jcck-actions { @apply jcck:flex jcck:flex-wrap jcck:gap-2; }
+.com-joomcck .jcck-lead + .jcck-actions { @apply jcck:mt-4; }
 .com-joomcck .jcck-ask { position: relative; }
 .com-joomcck .jcck-ask summary { list-style: none; }
 .com-joomcck .jcck-ask summary::-webkit-details-marker { display: none; }

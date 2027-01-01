@@ -15,7 +15,6 @@ use Joomla\CMS\Language\Text;
 /** @var array $displayData */
 $page     = $displayData['page'];
 $followed = $page->followed();
-$pages    = $page->pages();
 ?>
 <p class="jcck-lead"><?php echo Text::_($followed === [] ? 'COM_JOOMCCK_FOLLOW_NOTHING' : 'COM_JOOMCCK_FOLLOW_LIST'); ?></p>
 <?php if ($followed !== []) : ?>
@@ -40,7 +39,7 @@ $pages    = $page->pages();
             </li>
         <?php endforeach; ?>
     </ul>
-    <?php if ($pages !== '') : ?>
-        <nav class="jcck-pagination" aria-label="<?php echo $this->escape(Text::_('JLIB_HTML_PAGINATION')); ?>"><?php echo $pages; ?></nav>
+    <?php if ($page->pages() !== '') : ?>
+        <nav class="jcck-pagination" aria-label="<?php echo $this->escape(Text::_('JLIB_HTML_PAGINATION')); ?>"><?php echo $page->pages(); ?></nav>
     <?php endif; ?>
 <?php endif; ?>

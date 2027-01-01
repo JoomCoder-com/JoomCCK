@@ -17,7 +17,6 @@ use Joomla\CMS\Language\Text;
 $edit  = $ui->editUrl($record);
 $trash = $ui->canTrash($record);
 $state = $ui->stateText($record);
-$follow = $ui->follow($record) . $ui->messages();
 $main  = $ui->categoriesOf($record)[0] ?? null;
 ?>
 <article class="com-joomcck jcck-page jcck-record jcck-app-<?php echo $this->escape($app->alias); ?>">
@@ -27,9 +26,8 @@ $main  = $ui->categoriesOf($record)[0] ?? null;
             <h1 class="jcck-title"><?php echo $this->escape($record->title); ?></h1>
             <?php echo $ui->change($record, 'title'); ?>
         </div>
-        <?php if ($edit !== '' || $trash || $follow !== '') : ?>
+        <?php if ($edit !== '' || $trash || $ui->isKnown()) : ?>
             <div class="jcck-actions">
-                <?php echo $follow; ?>
                 <?php if ($edit !== '') : ?>
                     <a class="jcck-button" href="<?php echo $this->escape($edit); ?>"><?php echo Text::_('JACTION_EDIT'); ?></a>
                 <?php endif; ?>
@@ -45,6 +43,8 @@ $main  = $ui->categoriesOf($record)[0] ?? null;
                         </form>
                     </details>
                 <?php endif; ?>
+                <?php echo $ui->follow($record); ?>
+                <?php echo $ui->messages(); ?>
             </div>
         <?php endif; ?>
     </header>
