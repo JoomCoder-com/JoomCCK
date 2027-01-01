@@ -705,7 +705,7 @@ class MECAccess
 			return FALSE;
 		}
 
-		if(!$restricted && !$owner && !in_array($record->access, $levels) && !self::isParentAuthor($record->parent_id, $record->parent))
+		if(!$restricted && !$owner && !in_array(self::recordAccess($record, $type), $levels) && !self::isParentAuthor($record->parent_id, $record->parent))
 		{
 			return FALSE;
 		}
@@ -720,18 +720,34 @@ class MECAccess
 			return FALSE;
 		}
 
-		$now   = \Joomla\CMS\Factory::getDate()->toUnix();
-		$ended = $record->extime && strpos((string) $record->extime, '0000-00-00') !== 0
-			&& \Joomla\CMS\Factory::getDate($record->extime)->toUnix() < $now;
-
-		if($ended && !$restricted && !in_array($section->params->get('general.show_past_records'), $levels))
+		if(self::isExpired($record) && !$restricted && !in_array($section->params->get('general.show_past_records'), $levels))
 		{
 			return FALSE;
 		}
 
-		$future = \Joomla\CMS\Factory::getDate($record->ctime)->toUnix() > $now;
+		$future = \Joomla\CMS\Factory::getDate($record->ctime)->toUnix() > \Joomla\CMS\Factory::getDate()->toUnix();
 
 		return !$future || $restricted || $owner || in_array($section->params->get('general.show_future_records'), $levels);
+	}
+
+	/**
+	 * Records of older versions have a zero date instead of NULL when they never expire.
+	 */
+	public static function isExpired($record)
+	{
+		return $record->extime && strpos((string) $record->extime, '0000-00-00') !== 0
+			&& \Joomla\CMS\Factory::getDate($record->extime)->toUnix() < \Joomla\CMS\Factory::getDate()->toUnix();
+	}
+
+	/**
+	 * The access level of a record. A type can have another level for expired records: it counts from
+	 * the expiry date on, and is stored in the record at the first visit after it (exalert = 1).
+	 */
+	public static function recordAccess($record, $type)
+	{
+		$expired = (int) $type->params->get('properties.item_expire_access');
+
+		return $expired && !$record->exalert && self::isExpired($record) ? $expired : $record->access;
 	}
 
 	/**

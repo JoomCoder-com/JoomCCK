@@ -257,7 +257,7 @@ class JoomcckViewRecord extends MViewBase
         $db = \Joomla\CMS\Factory::getDbo();
 
         if (
-            !in_array($item->access, $user->getAuthorisedViewLevels()) &&
+            !in_array(MECAccess::recordAccess($item, ItemsStore::getType($item->type_id)), $user->getAuthorisedViewLevels()) &&
             !MECAccess::allowRestricted($user, $section) &&
             !($user->get('id') == $item->user_id && $item->user_id)
         ) {
@@ -307,12 +307,8 @@ class JoomcckViewRecord extends MViewBase
         $ctreated = \Joomla\CMS\Factory::getDate($item->ctime)->toUnix();
         $now = \Joomla\CMS\Factory::getDate()->toUnix();
 
-        // Records of older versions have a zero date instead of NULL when they never expire.
-        $expires = $item->extime && strpos((string) $item->extime, '0000-00-00') !== 0;
-
         if (
-            $expires &&
-            $now > \Joomla\CMS\Factory::getDate($item->extime)->toUnix() &&
+            MECAccess::isExpired($item) &&
             !in_array($section->params->get('general.show_past_records'), $user->getAuthorisedViewLevels()) &&
             !MECAccess::allowRestricted($user, $section)
         ) {
